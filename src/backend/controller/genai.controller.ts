@@ -1,6 +1,6 @@
 import fs from "fs"
 import { GEN_AI_FEATURE, AI_MODEL } from "../../config/public.config.json"
-import { KirAIRoom, KirAIUser } from "../../frontend/helper/AccountKirAI"
+import { RikAIRoom, RikAIUser } from "../../frontend/helper/AccountRikAI"
 import { IMessageUpdateF } from "../../frontend/types/message.types"
 import AIChats from "../main/aichats"
 import cfg from "../main/cfg"
@@ -40,7 +40,7 @@ function getModel(uid: string): AIChat {
       model: AI_MODEL,
       history: aihistory,
       config: {
-        systemInstruction: ["From now, your name is KirAI", "Answer as concisely as possible", "Website user and you are currently on is named Kirimin and you only know about the website documentation is at https://github.com/devanka761/chat-app"]
+        systemInstruction: ["From now, your name is RikAI", "Answer as concisely as possible", "Website user and you are currently on is named RIK FREE CHAT and you only know about the website documentation is at https://github.com/RikChat/chat-app"]
       }
     })
     AIChats[uid] = {
@@ -55,7 +55,7 @@ function getModel(uid: string): AIChat {
 function transformChatToHistory(messages: IMessageF[]): Content[] {
   return messages.map((msg) => {
     return {
-      role: msg.id === KirAIUser.id ? "model" : "user",
+      role: msg.id === RikAIUser.id ? "model" : "user",
       parts: [{ text: msg.text }]
     }
   })
@@ -64,16 +64,16 @@ async function GetAIAnswer(uid: string, user_text: string, aichat: AIChat, chat_
   const aiAnswer = await aichat.model.sendMessage({
     message: user_text.trim(),
     config: {
-      systemInstruction: ["From now, your name is KirAI", "Answer as concisely as possible", "Website user and you are currently on is named Kirimin and you only know about the website documentation is at https://github.com/devanka761/chat-app"]
+      systemInstruction: ["From now, your name is RikAI", "Answer as concisely as possible", "Website user and you are currently on is named RIK FREE CHAT and you only know about the website documentation is at https://github.com/RikChat/chat-app"]
     }
   })
   AIChats[uid].rate++
   AIChats[uid].ts = Date.now() + 1000 * 60 * 60 * 2
 
-  const ai_text = aiAnswer.text || "**KirAI** Error"
+  const ai_text = aiAnswer.text || "**RikAI** Error"
 
   const newchat: IMessageF = {
-    userid: KirAIUser.id,
+    userid: RikAIUser.id,
     reply: chat_id,
     id: "ai" + chat_id,
     timestamp: Date.now(),
@@ -81,15 +81,15 @@ async function GetAIAnswer(uid: string, user_text: string, aichat: AIChat, chat_
   }
   const data: IMessageUpdateF = {
     chat: newchat,
-    roomdata: KirAIRoom,
-    users: [KirAIUser, getUser(uid, uid)]
+    roomdata: RikAIRoom,
+    users: [RikAIUser, getUser(uid, uid)]
   }
 
-  zender(KirAIUser.id, uid, "sendmessage", data)
-  webhookSender.genai({ userid: KirAIUser.id, chatid: chat_id, text: ai_text })
+  zender(RikAIUser.id, uid, "sendmessage", data)
+  webhookSender.genai({ userid: RikAIUser.id, chatid: chat_id, text: ai_text })
   const chatsdb = (db.fileGet(`ai${uid}`, "kirai") || {}) as IMessageKeyB
 
-  chatsdb["ai" + chat_id] = minimizeMessage(KirAIUser.id, newchat)
+  chatsdb["ai" + chat_id] = minimizeMessage(RikAIUser.id, newchat)
   db.fileSet(`ai${uid}`, "kirai", chatsdb)
 }
 
@@ -108,16 +108,16 @@ export function sendAIChat(uid: string, user_text?: string): IRepTempB {
 
   const chat_id = "m" + Date.now().toString(36)
 
-  zender(KirAIUser.id, uid, "sendmessage", {
+  zender(RikAIUser.id, uid, "sendmessage", {
     chat: {
-      userid: KirAIUser.id,
+      userid: RikAIUser.id,
       reply: chat_id,
       id: "ai" + chat_id,
       timestamp: Date.now(),
       text: "⌛ ⌛ 🚀 🚀"
     },
-    roomdata: KirAIRoom,
-    users: [KirAIUser, getUser(uid, uid)]
+    roomdata: RikAIRoom,
+    users: [RikAIUser, getUser(uid, uid)]
   })
 
   const newchat = {
@@ -128,8 +128,8 @@ export function sendAIChat(uid: string, user_text?: string): IRepTempB {
   }
   const data: IMessageUpdateF = {
     chat: newchat,
-    roomdata: KirAIRoom,
-    users: [KirAIUser, getUser(uid, uid)]
+    roomdata: RikAIRoom,
+    users: [RikAIUser, getUser(uid, uid)]
   }
   const chatsdb = (db.fileGet(`ai${uid}`, "kirai") || {}) as IMessageKeyB
 

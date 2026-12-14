@@ -7,7 +7,7 @@ import ReplyBuilder from "../../props/room/ReplyBuilder"
 import AttachmentBuilder from "../../props/room/AttachmentBuilder"
 import EditBuilder from "../../props/room/EditBuilder"
 import MessageWritter from "../../props/room/MessageWritter"
-import { KirAIRoom } from "../../../helper/AccountKirAI"
+import { RikAIRoom } from "../../../helper/AccountRikAI"
 
 export default class RoomForm {
   readonly role: string
@@ -43,8 +43,8 @@ export default class RoomForm {
     this.btnImage = kel("div", "btn btn-image", { e: `<i class="fa-solid fa-camera-retro"></i>` })
     const eactions = kel("div", "actions", { e: [this.btnAttach, this.btnImage] })
     const einput = kel("div", "input", { e: [/*eemoji,*/ etextbox] })
-    if (this.room.data.id !== KirAIRoom.id) einput.append(eactions)
-    this.btnVoice = kel("div", "btn btn-voice", { e: `<i class="fa-solid fa-${this.room.data.id === KirAIRoom.id ? "paper-plane-top" : "microphone"}"></i>` })
+    if (this.room.data.id !== RikAIRoom.id) einput.append(eactions)
+    this.btnVoice = kel("div", "btn btn-voice", { e: `<i class="fa-solid fa-${this.room.data.id === RikAIRoom.id ? "paper-plane-top" : "microphone"}"></i>` })
     const evoice = kel("div", "voice", { e: this.btnVoice })
     this.el = kel("div", "field", { e: [einput, evoice] })
   }
@@ -60,7 +60,7 @@ export default class RoomForm {
         this.textarea.focus()
         return
       }
-      if (this.room.data.id === KirAIRoom.id) return
+      if (this.room.data.id === RikAIRoom.id) return
       this.clearForm()
       this.room.recorder.run(this.bottom)
     }
@@ -87,7 +87,7 @@ export default class RoomForm {
     this.clearForm()
   }
   private sendMessage(): void {
-    if (this.room.id === KirAIRoom.id) return this.sendAIMessage()
+    if (this.room.id === RikAIRoom.id) return this.sendAIMessage()
     const text = this.textarea.value.toString()
 
     if (this.isLocked) return
@@ -182,7 +182,7 @@ export default class RoomForm {
       this.btnVoice.innerHTML = `<i class="fa-solid fa-paper-plane-top"></i>`
     } else if (this.canSend && this.textarea.value.trim().length < 1 && !this.attachment?.src) {
       this.canSend = false
-      this.btnVoice.innerHTML = `<i class="fa-solid fa-${this.room.data.id === KirAIRoom.id ? "paper-plane-top" : "microphone"}"></i>`
+      this.btnVoice.innerHTML = `<i class="fa-solid fa-${this.room.data.id === RikAIRoom.id ? "paper-plane-top" : "microphone"}"></i>`
     }
     // const eattach: HTMLDivElement | null = this.bottom.querySelector(".attach")
     const attachHeight: number = this.attachment?.html.clientHeight || 0

@@ -3,11 +3,11 @@ import xhr from "./xhr"
 
 export const lang: LangObject = {}
 
-class KiriminLangs {
+class RikFreeChatLangs {
   readonly fileKey: string
   public currLang: Languages
   constructor() {
-    this.fileKey = "kirimin_lang"
+    this.fileKey = "rikfreechat_lang"
     this.currLang = "id"
   }
   save(): void {
@@ -32,4 +32,4 @@ class KiriminLangs {
   }
 }
 
-export const klang = new KiriminLangs()
+export const klang = new RikFreeChatLangs()

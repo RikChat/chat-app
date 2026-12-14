@@ -16,15 +16,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/devanka761/chat-app.git"
+    "url": "git+https://github.com/RikChat/chat-app.git"
   },
   "keywords": [],
-  "author": "Devanka761 <contact@devanka.id> (https://devanka.id/)",
+  "author": "RIK FREE CHAT",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/devanka761/chat-app/issues"
+    "url": "https://github.com/RikChat/chat-app/issues"
   },
-  "homepage": "https://github.com/devanka761/chat-app#readme",
+  "homepage": "https://github.com/RikChat/chat-app#readme",
   "dependencies": {
     "@google/genai": "^1.11.0",
     "@vercel/blob": "^2.9.0",

@@ -18,7 +18,7 @@ export default class HeaderBar implements PrimaryClass {
   private headerOptions?: HTMLDivElement | null
   constructor() {
     this.role = "header"
-    this.appname = "KIRIMIN"
+    this.appname = "RIK FREE CHAT"
     this.isLocked = false
   }
   private createElement(): void {
@@ -68,9 +68,9 @@ export default class HeaderBar implements PrimaryClass {
   private setInitialName(): void {
     const hasNavId = _navlist.find((nav) => nav.id === userState.center?.role)
     if (hasNavId) {
-      this.AppName = lang[hasNavId.txt] || "KIRIMIN"
+      this.AppName = lang[hasNavId.txt] || "RIK FREE CHAT"
     } else {
-      this.AppName = "KIRIMIN"
+      this.AppName = "RIK FREE CHAT"
     }
   }
   update(): void {}

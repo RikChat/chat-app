@@ -1,17 +1,17 @@
 import { IRoomDataF, IUserF } from "../types/db.types"
 
-export const KirAIRoom: IRoomDataF = {
+export const RikAIRoom: IRoomDataF = {
   id: "420",
-  long: "Kirimin AI",
+  long: "RIK FREE CHAT AI",
   short: "kirai",
   type: "user",
   badges: [5]
 }
-export const KirAIUser: IUserF = {
+export const RikAIUser: IUserF = {
   id: "420",
   username: "kirai",
-  displayname: "Kirimin AI",
-  bio: "Kirimin Chat Bot",
+  displayname: "RIK FREE CHAT AI",
+  bio: "RIK FREE CHAT Bot",
   isFriend: 0,
   badges: [5]
 }

@@ -1,7 +1,5 @@
-# CHAT APP - Kirimin v3.0.0
-- Live Demo: [Kirimin](https://kirimin.devanka.id/)
-- Support Me: [Donasi Saweria](https://saweria.co/devanka)
-- Subscribe: YouTube [Devanka 761](https://www.youtube.com/@devanka761)
+# CHAT APP - RIK FREE CHAT v3.0.0
+- Live Demo: [RIK FREE CHAT](https://chat-app-sigma-pearl.vercel.app/)
 ## FEATURES
 1. Private, group, and global chats
 2. Support for text, image, video, audio, and other documents
@@ -54,7 +52,7 @@ npm install
   // Enable Discord OAuth login method
   // If true, edit DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET inside `.env`
 
-  "SAVE_VERSION": "Kirimin20250726",
+  "SAVE_VERSION": "RIK FREE CHAT20250726",
   // Sync users localstorage save version to the latest stable version. If outdated, old save file will be destroyed and generated a new one.
 }
 ```

@@ -23,7 +23,7 @@ class UserState {
     this.currcenter = null
     this.currcontent = null
     this.currMedia = null
-    this.saveKey = "Kirimin_Local"
+    this.saveKey = "RikFreeChat_Local"
   }
   set header(newheader: HeaderBar | null) {
     this.currheader = newheader

@@ -115,7 +115,7 @@ export class SocketClient {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   send(data: any): void {
     if (this.ws && this.ws.readyState === this.ws.OPEN) {
-      this.ws.send(JSON.stringify({ ...data, identifier: "kirimin" }))
+      this.ws.send(JSON.stringify({ ...data, identifier: "rikfreechat" }))
     }
   }
   init(s: IAccountB /*s: { id: string; host: string }*/): void {

@@ -15,7 +15,7 @@ import noMessage from "../../helper/noMessage"
 import xhr from "../../helper/xhr"
 import adap from "../../main/adaptiveState"
 import Room from "../content/Room"
-import { KirAIRoom } from "../../helper/AccountKirAI"
+import { RikAIRoom } from "../../helper/AccountRikAI"
 
 const typeOrder: { [key: string]: number } = {
   all: 1,
@@ -53,7 +53,7 @@ export default class Chats implements PrimaryClass {
       return 0
     })
     cdb
-      .filter((ch) => ch.r.id !== KirAIRoom.id && (ch.r.type === "group" || (ch.m && ch.m.length >= 1)))
+      .filter((ch) => ch.r.id !== RikAIRoom.id && (ch.r.type === "group" || (ch.m && ch.m.length >= 1)))
       .forEach((ch) => {
         const unread = ch.m.filter((ct) => {
           return ct.userid !== db.me.id && ct.type !== "deleted" && ct.type !== "call" && !ct.readers?.includes(db.me.id)
@@ -81,7 +81,7 @@ export default class Chats implements PrimaryClass {
     btnGenAI.onclick = async () => {
       if (this.isLocked) return
 
-      const hasAIChat = db.c.find((ch) => ch.r.id === KirAIRoom.id)
+      const hasAIChat = db.c.find((ch) => ch.r.id === RikAIRoom.id)
       if (hasAIChat) {
         this.setGlobalChats(hasAIChat)
         this.isLocked = false
@@ -211,7 +211,7 @@ export default class Chats implements PrimaryClass {
     this.writeIfEmpty()
   }
   update(s: { chat: IMessageF; users: IUserF[]; roomdata: IRoomDataF }): void {
-    if (s.roomdata.id === KirAIRoom.id) return
+    if (s.roomdata.id === RikAIRoom.id) return
     let card = this.list.get(s.roomdata.id)
     if (!card) {
       card = new ChatBuilder({ data: s.roomdata, users: s.users, chat: s.chat, parent: this }).run()

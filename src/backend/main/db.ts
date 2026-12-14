@@ -6,7 +6,7 @@ const stgpath: string = "./dist/stg"
 
 const filefolders: string[] = ["room", "kirai"]
 
-class DevankaLocal {
+class RikFreeChatLocal {
   public ref: Databases
   constructor() {
     this.ref = { u: {}, t: {}, c: {}, p: {}, v: {}, k: {} }
@@ -73,4 +73,4 @@ class DevankaLocal {
     }
   }
 }
-export default new DevankaLocal()
+export default new RikFreeChatLocal()

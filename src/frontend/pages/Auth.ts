@@ -59,10 +59,10 @@ export default class Auth {
     this.el.innerHTML = `
     <div class="splash">
       <div class="icon">
-        <img src="/assets/kirimin_icon.png" alt="KIRIMIN" />
+        <img src="/assets/rik-free-chat-icon.png" alt="RIK FREE CHAT" />
       </div>
       <div class="title">
-        <h1>KIRIMIN MESSENGER</h1>
+        <h1>RIK FREE CHAT</h1>
       </div>
       <div class="splash-loader">
         <p><i class="fa-solid fa-circle-notch fa-spin"></i> Initializing ...</p>
@@ -135,7 +135,7 @@ class SignEmail {
     this.el = kel("div", "box")
     this.el.innerHTML = `
     <div class="top">
-      <p>KIRIMIN</p>
+      <p>RIK FREE CHAT</p>
     </div>
     <form action="/x/auth/sign-in" method="post" class="form" id="sign-in-form">
       <div class="field">
@@ -238,7 +238,7 @@ class SignCode {
     this.el = kel("div", "box")
     this.el.innerHTML = `
     <div class="top">
-      <p>KIRIMIN</p>
+      <p>RIK FREE CHAT</p>
     </div>
     <form action="/x/auth/verify" method="post" class="form" id="verify-form">
       <div class="field">

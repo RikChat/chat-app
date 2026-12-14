@@ -2,11 +2,12 @@ import crypto from "crypto"
 import { NextFunction, Request, Response } from "express"
 import cfg from "./cfg"
 
-const COOKIE = "kirimin_session"
+const COOKIE = "rikfreechat_session"
+const LEGACY_COOKIE = "kirimin_session"
 const MAX_AGE = 1000 * 60 * 60 * 24 * 30
 
 function secret(): string {
-  return (cfg.SESSION_SECRET as string) || "kirimin-dev-secret-change-me"
+  return (cfg.SESSION_SECRET as string) || "rikfreechat-dev-secret-change-me"
 }
 function sign(payload: string): string {
   return crypto.createHmac("sha256", secret()).update(payload).digest("base64url")
@@ -36,8 +37,8 @@ export default function cookieSession(req: Request, res: Response, next: NextFun
   const found = raw
     .split(";")
     .map((c) => c.trim())
-    .find((c) => c.startsWith(`${COOKIE}=`))
-  const data = found ? decode(decodeURIComponent(found.slice(COOKIE.length + 1))) : null
+    .find((c) => c.startsWith(`${COOKIE}=`) || c.startsWith(`${LEGACY_COOKIE}=`))
+  const data = found ? decode(decodeURIComponent(found.slice(found.indexOf("=") + 1))) : null
 
   let destroyed = false
   const session: { user?: unknown; destroy: (cb?: () => void) => void } = {

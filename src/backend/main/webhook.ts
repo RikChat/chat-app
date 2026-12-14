@@ -1,7 +1,7 @@
 import { webhook } from "../../config/server.config.json"
 import { AI_LEARN, USER_LOG } from "../../config/discord.config.json"
 import cfg from "./cfg"
-import { KirAIUser } from "../../frontend/helper/AccountKirAI"
+import { RikAIUser } from "../../frontend/helper/AccountRikAI"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function sendToDiscord(channel_id: string, message: any) {
@@ -22,7 +22,7 @@ const colors = { blurple: 5793265, red: 16739950, lime: 7130225, yellow: 1328342
 
 const webhookSender = {
   genai(s: { userid: string; text: string; chatid: string }) {
-    if (s.userid === KirAIUser.id) {
+    if (s.userid === RikAIUser.id) {
       sendToDiscord(AI_LEARN, { content: `**Answer to #${s.chatid}**\n${s.text}` })
     } else {
       sendToDiscord(AI_LEARN, {

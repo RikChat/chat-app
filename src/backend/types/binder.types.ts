@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export type ValidProviders = "kirimin" | "discord" | "github" | "google"
+export type ValidProviders = "rikfreechat" | "kirimin" | "discord" | "github" | "google"
 
 export interface IUserTempB {
   id?: string | number
@@ -18,7 +18,7 @@ export interface IUserCookieB {
   data: IUserSessionB
 }
 
-export interface KiriminObject {
+export interface RikFreeChatObject {
   id: string
   data?: any
 }

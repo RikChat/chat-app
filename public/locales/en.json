@@ -41,7 +41,7 @@
   "SIGN_OTP": "6 Digits Code",
   "SIGN_HEAD_BACK": "<span>Head back and start over</span>",
   "SIGN_HEAD_BACK_CONFIRM": "Head back and start over?",
-  "SIGN_HELP_01": "All accounts from other login methods such as Google, GitHub, Discord, and Facebook have been migrated to Kirimin accounts.<br/><br/>Now, your account can be accessed using the same email address that connected to your previous login method.",
+  "SIGN_HELP_01": "All accounts from other login methods such as Google, GitHub, Discord, and Facebook have been migrated to RIK FREE CHAT accounts.<br/><br/>Now, your account can be accessed using the same email address that connected to your previous login method.",
   "AUTH_SUCCESS_01": "We have sent you an email for your 6-digit verification code. Check the spam folder if it does not appear in your inbox.",
   "AUTH_VERIFICATION_OTP": "First time here? Create a password of at least 6 characters. Otherwise enter your account password.",
   "AUTH_EMAIL": "Email",
@@ -124,7 +124,7 @@
   "INV_MEMBERS_LENGTH": "Member(s)",
   "CONTENT_EDIT": "Edit Message",
   "CONTENT_EMPTY": "Cannot send empty message",
-  "CONTENT_NO_MEDIA_DEVICES": "Please allow Kirimin to access your microphone in order to use this feature",
+  "CONTENT_NO_MEDIA_DEVICES": "Please allow RIK FREE CHAT to access your microphone in order to use this feature",
   "CONTENT_WANT_TO_DELETE": "Delete this message?",
   "CONTENT_CONFIRM_DELETE": "DELETE",
   "CONTENT_SENDING": "Sending",
@@ -173,7 +173,7 @@
   "CLOUD_TIMEOUT": "Timeout: Failed connecting to the server",
   "CLOUD_NETWORK_ERR": "Error: Failed to connect to the server",
   "CLOUD_DISCONNECTED": "Error: Disconnected from the server",
-  "CLOUD_INCOMPATIBLE": "Error: Your current browser does not support some or all Kirimin features",
+  "CLOUD_INCOMPATIBLE": "Error: Your current browser does not support some or all RIK FREE CHAT features",
   "CLOUD_OUTDATED": "Your app version is outdated. Please update to continue.",
   "NOTIP_RECEIVE_MSG": "sent a message",
   "NOTIP_RECIEVE_FRIEND_REQUESTS": "sent a friend request",
@@ -196,7 +196,7 @@
   "SDATE_AGO": "ago",
   "COPY_TEXT": "Copied:<br/><b>{TEXT}</b>",
   "SET_CHOOSE_LANG": "Choose Language",
-  "SET_CHOOSE_LANG_DONE": "Kirimin needs to be refreshed to apply changes",
+  "SET_CHOOSE_LANG_DONE": "RIK FREE CHAT needs to be refreshed to apply changes",
   "SET_COLOR": "Color Theme",
   "SET_CHOOSE_COLOR": "Choose Color Theme",
   "SET_COLOR_DARK": "Dark Color",
@@ -235,5 +235,5 @@
   "CONTACT_request": "Friend Requests",
   "INC_VOICE": "Incoming Voice Call",
   "INC_VIDEO": "Incoming Video Call",
-  "AI_RATE_LIMIT": "You have exceeded <strong>KirAI</strong>'s quota limit.<br/>Please wait <strong>{TIME}</strong> to chat with <strong>KirAI</strong> again."
+  "AI_RATE_LIMIT": "You have exceeded <strong>RikAI</strong>'s quota limit.<br/>Please wait <strong>{TIME}</strong> to chat with <strong>RikAI</strong> again."
 }

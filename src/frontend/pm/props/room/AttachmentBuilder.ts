@@ -91,7 +91,7 @@ export default class AttachmentBuilder {
     this.clearMedia()
     const p = kel("p")
     const file_extension = text.match(file_format_regex)?.[1]
-    const parse_extension = file_extension ? `.${file_extension}` : ".dvnkz"
+    const parse_extension = file_extension ? `.${file_extension}` : ".rikfree"
     const parse_name = text.replace(parse_extension, "")
     p.innerText = parse_name + (file_extension ? `.${file_extension}` : "")
     const parent = kel("div", "document", { e: p })

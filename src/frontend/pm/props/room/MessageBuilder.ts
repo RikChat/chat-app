@@ -16,7 +16,7 @@ import OptionMsgBuilder from "./OptionMsgBuilder"
 import AudioBuilder from "./AudioBuilder"
 import { escapeHTML, escapeWhiteSpace, renderer } from "../../../helper/escaper"
 import CallMsgBuilder from "./CallMsgBuilder"
-import { KirAIRoom } from "../../../helper/AccountKirAI"
+import { RikAIRoom } from "../../../helper/AccountRikAI"
 
 const statusIcon: TStatusIcon = {
   pending: '<i class="fa-duotone fa-solid fa-spinner-third fa-spin"></i>',
@@ -235,7 +235,7 @@ export default class MessageBuilder {
     }
     if (this.s.edited) this.textEdidted.innerHTML = `(${lang.CONTENT_EDITED})`
     if (this.s.text) {
-      if (this.user.id === KirAIRoom.id) {
+      if (this.user.id === RikAIRoom.id) {
         this.textMessage.innerHTML = marked.use({ renderer, gfm: true, breaks: true }).parse(escapeHTML(this.s.text)).toString()
       } else {
         this.textMessage.innerText = escapeWhiteSpace(this.s.text)
@@ -379,7 +379,7 @@ export default class MessageBuilder {
   }
   clickListener(...args: MessageOptionType[]): void {
     this.el.onclick = (e) => {
-      if (this.room.data.id === KirAIRoom.id) return
+      if (this.room.data.id === RikAIRoom.id) return
       const { target } = e
       if (target instanceof Node) {
         if (this.optmenu?.contains(target)) return
@@ -408,7 +408,7 @@ export default class MessageBuilder {
     this.lastStatus = statusText
     if (statusText === "failed") {
       this.clickListener("retry", "cancel")
-      this.sendStatus.innerHTML = this.room.data.id === KirAIRoom.id ? "" : `${statusIcon[statusText]}`
+      this.sendStatus.innerHTML = this.room.data.id === RikAIRoom.id ? "" : `${statusIcon[statusText]}`
       this.sendStatus.classList.add("btn")
       this.el.classList.add("error")
       this.timestamp.innerHTML = lang.FAILED
@@ -424,7 +424,7 @@ export default class MessageBuilder {
   }
   setText(txt: string): void {
     this.s.text = txt
-    if (this.user.id === KirAIRoom.id) {
+    if (this.user.id === RikAIRoom.id) {
       this.textMessage.innerHTML = marked.use({ renderer, gfm: true, breaks: true }).parse(escapeHTML(this.s.text)).toString()
     } else {
       this.textMessage.innerText = escapeWhiteSpace(this.s.text)

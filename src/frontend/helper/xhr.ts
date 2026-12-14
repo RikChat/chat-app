@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// import { KiriminHttpResponse } from "../types/helper.types"
+// import { RikFreeChatHttpResponse } from "../types/helper.types"
 
 import { IRepB, IReqType } from "../../backend/types/validate.types"
 

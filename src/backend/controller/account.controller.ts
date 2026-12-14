@@ -74,7 +74,7 @@ export function getMe(uid: string): IRepTempB {
   return { code: 200, data: data }
 }
 
-const dvnkzName = ["dvnkz", "dvnkz_", "devanka", "devanka761", "devanka7", "devanka76"]
+const reservedName = ["rikfreechat", "rikfreechat_", "rikchat", "rikfree"]
 
 export function setUsername(uid: string, s: { uname: string }): IRepTempB {
   const udb = db.ref.u[uid]
@@ -85,7 +85,7 @@ export function setUsername(uid: string, s: { uname: string }): IRepTempB {
   if (!s.uname.match(unamevalid)) return { code: 400, msg: "ACC_FAIL_UNAME_FORMAT" }
   if (s.uname.toLowerCase().match(unamedeny)) return { code: 400, msg: "ACC_FAIL_CLAIMED" }
   if (s.uname.toLowerCase().includes("admin")) return { code: 400, msg: "ACC_FAIL_CLAIMED" }
-  if (dvnkzName.find((usr) => usr === s.uname)) return { code: 400, msg: "ACC_FAIL_CLAIMED" }
+  if (reservedName.find((usr) => usr === s.uname)) return { code: 400, msg: "ACC_FAIL_CLAIMED" }
   if (s.uname === udb.uname) return { code: 200, data: { text: s.uname } }
 
   db.ref.u[uid].uname = s.uname

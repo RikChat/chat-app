@@ -29,7 +29,7 @@ function passwordOk(uid: string, password: string): boolean {
 }
 function findUserByEmail(email: string): string | undefined {
   return Object.keys(db.ref.u).find((key) =>
-    db.ref.u[key].data.find((snap) => snap.provider === "kirimin" && snap.email === email)
+    db.ref.u[key].data.find((snap) => (snap.provider === "rikfreechat" || snap.provider === "kirimin") && snap.email === email)
   )
 }
 
@@ -62,7 +62,7 @@ export function authVerify(s: SivalKeyType): IRepTempB {
     }
     return {
       code: 200,
-      data: { user: { id: existing, data: { id: existing, email: s.email, provider: "kirimin" } } }
+      data: { user: { id: existing, data: { id: existing, email: s.email, provider: "rikfreechat" } } }
     }
   }
   const result = processUser(s.email, "")
@@ -73,13 +73,13 @@ export function authVerify(s: SivalKeyType): IRepTempB {
 }
 
 export function processUser(email: string, dbkey: string): IRepTempB {
-  const provider: ValidProviders = "kirimin"
+  const provider: ValidProviders = "rikfreechat"
 
   const udb = db.ref.u
   const data: { user: UserProcess } = { user: { data: { provider, email } } }
   let ukey: string | undefined = Object.keys(udb).find((key) =>
     udb[key].data.find((snap) => {
-      return snap.provider === provider && snap.email === email
+      return (snap.provider === provider || snap.provider === "kirimin") && snap.email === email
     })
   )
   if (!ukey) {

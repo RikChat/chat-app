@@ -41,7 +41,7 @@
   "SIGN_OTP": "Kode 6 Digit",
   "SIGN_HEAD_BACK": "<span>Kembali mulai dari awal</span>",
   "SIGN_HEAD_BACK_CONFIRM": " Kembali mulai dari awal?",
-  "SIGN_HELP_01": "Semua akun dari metode-metode login lain seperti Google, GitHub, Discord, dan Facebook telah kami migrasi menjadi akun Kirimin.<br/><br/>Sehingga akun tersebut tentu saja bisa diakses menggunakan email yang sama dengan email yang sebelumnya terhubung ke metode login tersebut.",
+  "SIGN_HELP_01": "Semua akun dari metode-metode login lain seperti Google, GitHub, Discord, dan Facebook telah kami migrasi menjadi akun RIK FREE CHAT.<br/><br/>Sehingga akun tersebut tentu saja bisa diakses menggunakan email yang sama dengan email yang sebelumnya terhubung ke metode login tersebut.",
   "AUTH_SUCCESS_01": "Kami telah mengirimkan email yang berisi kode verifikasi 6 digit. Periksa folder spam jika tidak muncul di kontak masuk.",
   "AUTH_VERIFICATION_OTP": "Kalau baru pertama kali, buat password minimal 6 karakter. Kalau sudah punya akun, masukkan password akunmu.",
   "AUTH_EMAIL": "Email",
@@ -126,7 +126,7 @@
   "INV_MEMBERS_LENGTH": "Anggota",
   "CONTENT_EDIT": "Edit Pesan",
   "CONTENT_EMPTY": "Tidak dapat mengirim pesan kosong",
-  "CONTENT_NO_MEDIA_DEVICES": "Harap izinkan Kirimin untuk mengakses mikrofon agar dapat menggunakan fitur ini",
+  "CONTENT_NO_MEDIA_DEVICES": "Harap izinkan RIK FREE CHAT untuk mengakses mikrofon agar dapat menggunakan fitur ini",
   "CONTENT_WANT_TO_DELETE": "Beneran mau hapus pesan ini?",
   "CONTENT_CONFIRM_DELETE": "HAPUS",
   "CONTENT_SENDING": "Mengirim",
@@ -175,7 +175,7 @@
   "CLOUD_TIMEOUT": "Timeout: Gagal menghubungkan ke server",
   "CLOUD_NETWORK_ERR": "Error: Gagal terhubung ke server",
   "CLOUD_DISCONNECTED": "Error: Koneksi terputus dari server",
-  "CLOUD_INCOMPATIBLE": "Error: Browser yang kamu gunakan tidak support dengan beberapa fitur Kirimin",
+  "CLOUD_INCOMPATIBLE": "Error: Browser yang kamu gunakan tidak support dengan beberapa fitur RIK FREE CHAT",
   "CLOUD_OUTDATED": "Versi app kamu perlu diperbarui untuk dapat digunakan kembali",
   "NOTIP_RECEIVE_MSG": "mengirim pesan",
   "NOTIP_RECIEVE_FRIEND_REQUESTS": "mengirim permintaan pertemanan",
@@ -237,5 +237,5 @@
   "CONTACT_request": "Permintaan Pertemanan",
   "INC_VOICE": "Panggilan Suara Masuk",
   "INC_VIDEO": "Panggilan Video Masuk",
-  "AI_RATE_LIMIT": "Kamu saat ini sudah melebihi batas kuota <strong>KirAI</strong>.<br/>Silakan tunggu <strong>{TIME}</strong> untuk dapat mengobrol bersama <strong>KirAI</strong> kembali."
+  "AI_RATE_LIMIT": "Kamu saat ini sudah melebihi batas kuota <strong>RikAI</strong>.<br/>Silakan tunggu <strong>{TIME}</strong> untuk dapat mengobrol bersama <strong>RikAI</strong> kembali."
 }

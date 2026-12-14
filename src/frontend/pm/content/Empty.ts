@@ -19,9 +19,9 @@ export default class Empty implements PrimaryClass {
     this.el.innerHTML = `
     <div class="title">
       <div class="img">
-        <img src="/assets/kirimin_icon.png" alt="Kirimin" width="75" />
+        <img src="/assets/rik-free-chat-icon.png" alt="RIK FREE CHAT" width="75" />
       </div>
-      <h1>KIRIMIN</h1>
+      <h1>RIK FREE CHAT</h1>
     </div>
     <div class="desc">
       <p>${lang.LANDING}</p>

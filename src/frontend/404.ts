@@ -29,7 +29,7 @@ function spriteImage(): Promise<HTMLImageElement> {
   return new Promise((resolve) => {
     const img = new Image()
     img.onload = () => resolve(img)
-    img.src = "/assets/dvnkzkulonicon.png"
+    img.src = "/assets/rikfreechat-icon-404.png"
   })
 }
 function draw(img: HTMLImageElement): void {

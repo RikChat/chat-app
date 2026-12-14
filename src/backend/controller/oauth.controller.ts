@@ -7,7 +7,7 @@ const HOST: string = isProd ? `https://${cfg.APP_HOST}` : `http://localhost:${cf
 const CallBackURL = {
   google: {
     prod(state: string): string {
-      return `https://accounts.google.com/o/oauth2/auth?redirect_uri=https%3A%2F%2Fkirimin.devanka.id%2Fx%2Fauth%2Fgoogle%2Fcallback&client_id=${cfg.GOOGLE_CLIENT_ID}&access_type=offline&response_type=code&prompt=consent&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile&state=${state}`
+      return `https://accounts.google.com/o/oauth2/auth?redirect_uri=https%3A%2F%2Fchat-app-sigma-pearl.vercel.app%2Fx%2Fauth%2Fgoogle%2Fcallback&client_id=${cfg.GOOGLE_CLIENT_ID}&access_type=offline&response_type=code&prompt=consent&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile&state=${state}`
     },
     dev(state: string): string {
       return `https://accounts.google.com/o/oauth2/auth?redirect_uri=http%3A%2F%2Flocalhost%3A7000%2Fx%2Fauth%2Fgoogle%2Fcallback&client_id=${cfg.GOOGLE_CLIENT_ID}&access_type=offline&response_type=code&prompt=consent&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile&state=${state}`
@@ -23,7 +23,7 @@ const CallBackURL = {
   },
   discord: {
     prod(state: string): string {
-      return `https://discord.com/oauth2/authorize?client_id=${cfg.DISCORD_CLIENT_ID}&response_type=code&redirect_uri=https%3A%2F%2Fkirimin.devanka.id%2Fx%2Fauth%2Fdiscord%2Fcallback&scope=identify+email&state=${state}`
+      return `https://discord.com/oauth2/authorize?client_id=${cfg.DISCORD_CLIENT_ID}&response_type=code&redirect_uri=https%3A%2F%2Fchat-app-sigma-pearl.vercel.app%2Fx%2Fauth%2Fdiscord%2Fcallback&scope=identify+email&state=${state}`
     },
     dev(state: string): string {
       return `https://discord.com/oauth2/authorize?client_id=${cfg.DISCORD_CLIENT_ID}&response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A7000%2Fx%2Fauth%2Fdiscord%2Fcallback&scope=identify+email&state=${state}`
@@ -70,7 +70,7 @@ const RedirectURL: { [key: string]: (v: string) => Promise<any> } = {
         client_id: cfg.GITHUB_CLIENT_ID,
         client_secret: cfg.GITHUB_CLIENT_SECRET,
         code: code,
-        redirect_uri: `https://kirimin.devanka.id/x/auth/github/callback`
+        redirect_uri: `https://chat-app-sigma-pearl.vercel.app/x/auth/github/callback`
       })
     })
       .then((res) => res.json())
@@ -141,7 +141,7 @@ export function isProviderValid(provider: string): boolean {
   return false
 }
 export function getOAuthUrl(provider: "google" | "github" | "discord") {
-  const appname = "kirimin"
+  const appname = "rikfreechat"
   const state = Buffer.from(JSON.stringify({ appname })).toString("base64")
   const redirectUrl = CallBackURL[provider][isProd ? "prod" : "dev"](state)
   return redirectUrl

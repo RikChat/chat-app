@@ -6,7 +6,7 @@ import { IChatB, IMessageKeyB } from "../types/db.types"
 import { IRepTempB } from "../types/validate.types"
 import { getUser } from "./profile.controller"
 import zender from "../main/zender"
-import { KirAIRoom, KirAIUser } from "../../frontend/helper/AccountKirAI"
+import { RikAIRoom, RikAIUser } from "../../frontend/helper/AccountRikAI"
 
 export function createGroup(uid: string, s: { name: string }): IRepTempB {
   const cdb = db.ref.c
@@ -228,11 +228,11 @@ export function getGlobalChats(uid: string): IRepTempB {
 export function getAIChats(uid: string): IRepTempB {
   const chatsdb = (db.fileGet(`ai${uid}`, "kirai") || {}) as IMessageKeyB
 
-  const users: IUserF[] = [KirAIUser, getUser(uid, uid)]
+  const users: IUserF[] = [RikAIUser, getUser(uid, uid)]
 
   const data: IChatsF = {
     u: users,
-    r: KirAIRoom,
+    r: RikAIRoom,
     m: Object.keys(chatsdb).map((msgkey) => {
       const rawData = chatsdb[msgkey]
       return normalizeMessage(msgkey, rawData)
