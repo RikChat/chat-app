@@ -5,7 +5,7 @@ import path from "path"
 import express, { Application, NextFunction, Request, Response } from "express"
 import { WebSocketServer } from "ws"
 import cookieSession from "./main/cookieSession"
-import { ensureLoaded, reloadIfStale, saveState } from "./main/blobSync"
+import { ensureLoaded, forceReload, reloadIfStale, saveState } from "./main/blobSync"
 import authRouter from "./routes/auth.route"
 import accountRouter from "./routes/account.route"
 import profileRouter from "./routes/profile.route"
@@ -52,6 +52,12 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     await ensureLoaded()
     if (req.method === "GET" && (req.path === "/x/auth/isUser" || req.path === "/x/room/get-global")) {
       await reloadIfStale(10000)
+    }
+    // Akun baru bisa terdaftar di instance lain dan belum ada di memori
+    // instance ini; muat ulang dari Blob supaya login tidak gagal 400.
+    const sessionUid = (req as Request & { session?: { user?: { id?: string } } }).session?.user?.id
+    if (sessionUid && !db.ref.u[sessionUid]) {
+      await forceReload()
     }
   } catch (err) {
     console.error(err)

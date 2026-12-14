@@ -92,6 +92,13 @@ export async function ensureLoaded(): Promise<void> {
   await loadPromise
 }
 
+export async function forceReload(): Promise<void> {
+  await ensureLoaded()
+  if (!enabled()) return
+  lastSyncAt = Date.now()
+  await loadFromBlob().catch((err) => console.error("blobSync forceReload:", err))
+}
+
 export async function reloadIfStale(maxAgeMs: number): Promise<void> {
   await ensureLoaded()
   if (!enabled() || Date.now() - lastSyncAt < maxAgeMs) return
