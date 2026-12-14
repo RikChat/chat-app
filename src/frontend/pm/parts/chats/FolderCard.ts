@@ -9,8 +9,8 @@ export default class FolderCard {
   readonly role: string
   public isLocked: boolean
   public chats: Chats
-  private el: HTMLDivElement
-  public name: HTMLElement
+  private el: HTMLButtonElement
+  public name: HTMLSpanElement
   public eunread: HTMLElement | null | undefined
   private typeName: TChatsTypeF
   private num?: number
@@ -22,17 +22,22 @@ export default class FolderCard {
     this.num = s.num
   }
   createElement(): void {
-    this.name = kel("i", "name", { e: lang[`FOLDER_${this.typeName}`] })
-    this.el = kel("div", "card", { e: this.name })
+    this.name = kel("span", "name", { e: lang[`FOLDER_${this.typeName}`] })
+    this.el = kel("button", "card folder-chip", {
+      a: { type: "button", "aria-pressed": "false", "data-filter": this.typeName },
+      e: this.name
+    })
   }
   clickListener(): void {
     this.el.onclick = () => this.chats.setTypeList(this.typeName)
   }
   highlight(): void {
     this.el.classList.add("on")
+    this.el.setAttribute("aria-pressed", "true")
   }
   off(): void {
     this.el.classList.remove("on")
+    this.el.setAttribute("aria-pressed", "false")
   }
   updateUnread(): void {
     if (this.typeName === "all") return
@@ -54,7 +59,7 @@ export default class FolderCard {
     }
 
     if (!this.eunread) {
-      this.eunread = kel("i", "num")
+      this.eunread = kel("span", "num")
     }
     if (!this.el.contains(this.eunread)) this.el.append(this.eunread)
 
@@ -63,7 +68,7 @@ export default class FolderCard {
   get json() {
     return { type: this.typeName, unread: this.num }
   }
-  get html(): HTMLDivElement {
+  get html(): HTMLButtonElement {
     return this.el
   }
   run(): this {

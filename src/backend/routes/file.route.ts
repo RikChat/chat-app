@@ -1,5 +1,6 @@
 import express, { Request, Response, Router } from "express"
 import { groupFile, langFile, postFile, roomFile, userFile } from "../controller/file.controller"
+import { storyFile } from "../controller/stories.controller"
 import { isUser } from "../main/middlewares"
 
 const router: Router = express.Router()
@@ -81,3 +82,13 @@ router.get("/post/:postid/:postimg", (req: Request, res: Response) => {
 })
 
 export default router
+
+router.get("/story/:storyid/:filename", (req: Request, res: Response) => {
+  const { storyid, filename } = req.params as { [key: string]: string }
+  const file = storyFile(<string>req.user?.id, storyid, filename)
+  if (file) {
+    res.sendFile(file, { root: "./", headers: { "Cache-Control": "private, max-age=3600" } })
+    return
+  }
+  res.sendStatus(404)
+})

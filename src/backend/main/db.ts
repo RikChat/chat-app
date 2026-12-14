@@ -9,7 +9,7 @@ const filefolders: string[] = ["room", "kirai"]
 class RikFreeChatLocal {
   public ref: Databases
   constructor() {
-    this.ref = { u: {}, t: {}, c: {}, p: {}, v: {}, k: {} }
+    this.ref = { u: {}, t: {}, c: {}, p: {}, s: {}, v: {}, k: {} }
   }
   load(): void {
     if (!fs.existsSync(dirpath)) fs.mkdirSync(dirpath)
@@ -26,7 +26,7 @@ class RikFreeChatLocal {
           fs.writeFileSync(`${dirpath}/${fileKey}.json`, JSON.stringify(this.ref[fileKey]), "utf-8")
         }
         const filebuffer = fs.readFileSync(`${dirpath}/${fileKey}.json`, "utf-8")
-        this.ref[fileKey] = JSON.parse(filebuffer)
+        this.ref[fileKey] = JSON.parse(filebuffer) || {}
         if (fileKey === "u") {
           Object.keys(this.ref[fileKey]).forEach((objkey) => {
             const k = objkey as keyof IUserB

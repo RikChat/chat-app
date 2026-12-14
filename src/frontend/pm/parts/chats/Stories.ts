@@ -1,0 +1,524 @@
+import { escapeHTML } from "../../../helper/escaper"
+import { kel, eroot } from "../../../helper/kel"
+import { lang } from "../../../helper/lang"
+import modal from "../../../helper/modal"
+import xhr from "../../../helper/xhr"
+import db from "../../../manager/db"
+import { IUserF } from "../../../types/db.types"
+import { IStoryF, IStoryGroupF } from "../../../types/stories.types"
+
+const STORY_COLORS = ["#6c3bff", "#1b0a6b", "#d6336c", "#f08c00", "#0ca678", "#17141f"]
+const STORY_DURATION = 5000
+
+function avatarUrl(user?: IUserF): string {
+  return user?.image ? `/file/user/${user.image}` : "/assets/user.jpg?v=2"
+}
+
+function relativeTime(ts: number): string {
+  const diff = Math.max(0, Date.now() - ts)
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 1) return lang.STORY_JUST_NOW || "baru saja"
+  if (minutes < 60) return `${minutes} ${lang.STORY_MINUTES_AGO || "mnt lalu"}`
+  const hours = Math.floor(minutes / 60)
+  return `${hours} ${lang.STORY_HOURS_AGO || "jam lalu"}`
+}
+
+async function compressStoryImage(file: File): Promise<{ src: string; name: string }> {
+  if (file.type === "image/gif" && file.size <= 2500000) {
+    const src = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result?.toString() || "")
+      reader.onerror = () => reject(new Error("read"))
+      reader.readAsDataURL(file)
+    })
+    return { src, name: file.name }
+  }
+  // Sama seperti foto chat: sisi terpanjang maks 1600px, JPEG kualitas
+  // menurun sampai aman di bawah batas server.
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions).catch(() => createImageBitmap(file))
+  const maxSide = 1600
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+  const width = Math.max(1, Math.round(bitmap.width * scale))
+  const height = Math.max(1, Math.round(bitmap.height * scale))
+  const canvas = document.createElement("canvas")
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext("2d")
+  if (!ctx) throw new Error("canvas")
+  ctx.fillStyle = "#ffffff"
+  ctx.fillRect(0, 0, width, height)
+  ctx.drawImage(bitmap, 0, 0, width, height)
+  bitmap.close()
+  let src = canvas.toDataURL("image/jpeg", 0.85)
+  for (const quality of [0.75, 0.65, 0.55]) {
+    if (src.length < 2400000) break
+    src = canvas.toDataURL("image/jpeg", quality)
+  }
+  const base = file.name.replace(/\.[a-zA-Z0-9]+$/, "") || "story"
+  return { src, name: `${base}.jpg` }
+}
+
+export default class Stories {
+  private el: HTMLDivElement
+  private groups: IStoryGroupF[] = []
+  private refreshTimer: number | null = null
+  private viewer: StoryViewer | null = null
+  private destroyed = false
+
+  constructor() {
+    this.el = kel("div", "story-bar", { a: { "aria-label": lang.STORY_TITLE || "Story" } })
+    this.render()
+  }
+
+  get html(): HTMLDivElement {
+    return this.el
+  }
+
+  async load(): Promise<void> {
+    const res = await xhr.get("/x/stories").catch(() => null)
+    if (this.destroyed) return
+    if (res?.ok && Array.isArray(res.data?.groups)) {
+      this.groups = res.data.groups as IStoryGroupF[]
+    }
+    this.render()
+  }
+
+  start(): void {
+    void this.load()
+    this.refreshTimer = window.setInterval(() => void this.load(), 60000)
+  }
+
+  destroy(): void {
+    this.destroyed = true
+    if (this.refreshTimer) window.clearInterval(this.refreshTimer)
+    this.viewer?.close()
+  }
+
+  private myGroup(): IStoryGroupF | undefined {
+    return this.groups.find((group) => group.mine)
+  }
+
+  private render(): void {
+    this.el.innerHTML = ""
+    const mine = this.myGroup()
+    const myButton = kel("button", `story-item story-mine${mine?.stories.length ? " has-story" : ""}`, {
+      a: { type: "button", "aria-label": lang.STORY_MINE || "Story Saya" }
+    })
+    myButton.innerHTML = `
+      <span class="story-ring ${mine?.stories.length ? "seen" : "empty"}">
+        <img src="${escapeHTML(db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg?v=2")}" alt="" />
+        <span class="story-add" role="button" aria-label="${escapeHTML(lang.STORY_ADD || "Tambah Story")}"><i class="fa-solid fa-plus"></i></span>
+      </span>
+      <span class="story-name">${escapeHTML(lang.STORY_MINE || "Story Saya")}</span>`
+    const addBadge = myButton.querySelector(".story-add") as HTMLElement
+    addBadge.onclick = (event) => {
+      event.stopPropagation()
+      this.openCreator()
+    }
+    myButton.onclick = () => {
+      if (mine?.stories.length) this.openViewer(this.groups.indexOf(mine), 0)
+      else this.openCreator()
+    }
+    this.el.append(myButton)
+
+    this.groups
+      .filter((group) => !group.mine && group.stories.length)
+      .forEach((group) => {
+        const button = kel("button", "story-item", {
+          a: { type: "button", "aria-label": `${lang.STORY_TITLE || "Story"} ${group.user.displayname || group.user.username}` }
+        })
+        button.innerHTML = `
+          <span class="story-ring ${group.hasUnseen ? "unseen" : "seen"}">
+            <img src="${escapeHTML(avatarUrl(group.user))}" alt="" onerror="this.src='/assets/user.jpg?v=2'" />
+          </span>
+          <span class="story-name">${escapeHTML(group.user.displayname || group.user.username)}</span>`
+        button.onclick = () => {
+          const firstUnseen = group.stories.findIndex((story) => !story.seen)
+          this.openViewer(this.groups.indexOf(group), firstUnseen >= 0 ? firstUnseen : 0)
+        }
+        this.el.append(button)
+      })
+  }
+
+  private openViewer(groupIndex: number, storyIndex: number): void {
+    const playable = this.groups.filter((group) => group.stories.length)
+    if (!playable.length) return
+    const selected = this.groups[groupIndex]
+    const playableIndex = Math.max(0, playable.indexOf(selected))
+    this.viewer?.close()
+    this.viewer = new StoryViewer(playable, playableIndex, storyIndex, {
+      onSeen: (group, story) => {
+        story.seen = true
+        group.hasUnseen = group.stories.some((item) => !item.seen)
+        this.render()
+      },
+      onDeleted: () => void this.load(),
+      onClose: () => {
+        this.viewer = null
+        this.render()
+      }
+    })
+    this.viewer.open()
+  }
+
+  private openCreator(): void {
+    const overlay = kel("div", "story-creator")
+    overlay.innerHTML = `
+      <div class="story-sheet" role="dialog" aria-modal="true" aria-label="${escapeHTML(lang.STORY_CREATE || "Buat Story")}">
+        <div class="story-sheet-head">
+          <strong>${escapeHTML(lang.STORY_CREATE || "Buat Story")}</strong>
+          <button type="button" class="story-icon-btn story-close" aria-label="${escapeHTML(lang.CANCEL || "Batal")}"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="story-tabs" role="tablist">
+          <button type="button" class="story-tab on" data-tab="photo"><i class="fa-regular fa-image"></i> ${escapeHTML(lang.STORY_PHOTO || "Foto")}</button>
+          <button type="button" class="story-tab" data-tab="text"><i class="fa-solid fa-font"></i> ${escapeHTML(lang.STORY_TEXT || "Teks")}</button>
+        </div>
+        <div class="story-pane story-pane-photo">
+          <button type="button" class="story-photo-pick">
+            <i class="fa-regular fa-image"></i>
+            <span>${escapeHTML(lang.STORY_CHOOSE_PHOTO || "Pilih Foto")}</span>
+          </button>
+          <img class="story-photo-preview" alt="" hidden />
+          <input class="story-caption" type="text" maxlength="140" placeholder="${escapeHTML(lang.STORY_CAPTION || "Tambahkan keterangan...")}" autocomplete="off" />
+          <input class="story-file" type="file" accept="image/*" hidden />
+        </div>
+        <div class="story-pane story-pane-text" hidden>
+          <div class="story-text-preview" style="background:${STORY_COLORS[0]}">
+            <textarea maxlength="280" placeholder="${escapeHTML(lang.STORY_WRITE || "Tulis story...")}"></textarea>
+          </div>
+          <div class="story-colors">
+            ${STORY_COLORS.map((color, index) => `<button type="button" class="story-color${index === 0 ? " on" : ""}" data-color="${color}" style="background:${color}" aria-label="Warna ${index + 1}"></button>`).join("")}
+          </div>
+        </div>
+        <button type="button" class="story-publish">${escapeHTML(lang.STORY_PUBLISH || "Bagikan Story")}</button>
+        <p class="story-hint">${escapeHTML(lang.STORY_HINT || "Story hanya bisa dilihat teman dan hilang setelah 24 jam.")}</p>
+      </div>`
+    eroot().append(overlay)
+
+    let mode: "photo" | "text" = "photo"
+    let photo: { src: string; name: string } | null = null
+    let color = STORY_COLORS[0]
+    let busy = false
+    const close = () => overlay.remove()
+    const publish = overlay.querySelector(".story-publish") as HTMLButtonElement
+    const fileInput = overlay.querySelector(".story-file") as HTMLInputElement
+    const preview = overlay.querySelector(".story-photo-preview") as HTMLImageElement
+    const pick = overlay.querySelector(".story-photo-pick") as HTMLButtonElement
+    const caption = overlay.querySelector(".story-caption") as HTMLInputElement
+    const textarea = overlay.querySelector("textarea") as HTMLTextAreaElement
+    const textPreview = overlay.querySelector(".story-text-preview") as HTMLDivElement
+
+    const syncPublish = () => {
+      publish.disabled = busy || (mode === "photo" ? !photo : !textarea.value.trim())
+    }
+    syncPublish()
+
+    ;(overlay.querySelector(".story-close") as HTMLButtonElement).onclick = close
+    overlay.onclick = (event) => {
+      if (event.target === overlay) close()
+    }
+    overlay.querySelectorAll<HTMLButtonElement>(".story-tab").forEach((tab) => {
+      tab.onclick = () => {
+        mode = tab.dataset.tab === "text" ? "text" : "photo"
+        overlay.querySelectorAll(".story-tab").forEach((item) => item.classList.toggle("on", item === tab))
+        ;(overlay.querySelector(".story-pane-photo") as HTMLDivElement).hidden = mode !== "photo"
+        ;(overlay.querySelector(".story-pane-text") as HTMLDivElement).hidden = mode !== "text"
+        syncPublish()
+        if (mode === "text") textarea.focus()
+      }
+    })
+    pick.onclick = () => fileInput.click()
+    preview.onclick = () => fileInput.click()
+    fileInput.onchange = async () => {
+      const file = fileInput.files?.[0]
+      if (!file) return
+      busy = true
+      publish.textContent = lang.STORY_PROCESSING || "Memproses foto..."
+      syncPublish()
+      try {
+        photo = await compressStoryImage(file)
+        preview.src = photo.src
+        preview.hidden = false
+        pick.hidden = true
+      } catch {
+        photo = null
+        await modal.alert(lang.IMG_ERR || lang.ERROR || "Foto tidak bisa diproses")
+      } finally {
+        busy = false
+        publish.textContent = lang.STORY_PUBLISH || "Bagikan Story"
+        syncPublish()
+      }
+    }
+    textarea.oninput = syncPublish
+    overlay.querySelectorAll<HTMLButtonElement>(".story-color").forEach((button) => {
+      button.onclick = () => {
+        color = button.dataset.color || STORY_COLORS[0]
+        textPreview.style.background = color
+        overlay.querySelectorAll(".story-color").forEach((item) => item.classList.toggle("on", item === button))
+        textarea.focus()
+      }
+    })
+    publish.onclick = async () => {
+      if (busy) return
+      busy = true
+      publish.textContent = lang.STORY_PUBLISHING || "Mengunggah..."
+      syncPublish()
+      const payload =
+        mode === "photo" && photo
+          ? { type: "image", file: photo.src, name: photo.name, caption: caption.value.trim() }
+          : { type: "text", text: textarea.value.trim(), bg: color }
+      const res = await xhr.upload("/x/stories/new", payload, true).catch(() => null)
+      busy = false
+      if (!res?.ok) {
+        publish.textContent = lang.STORY_PUBLISH || "Bagikan Story"
+        syncPublish()
+        await modal.alert(lang[res?.msg || ""] || lang.ERROR || "Story gagal dibagikan")
+        return
+      }
+      close()
+      await this.load()
+    }
+  }
+}
+
+type ViewerCallbacks = {
+  onSeen: (group: IStoryGroupF, story: IStoryF) => void
+  onDeleted: () => void
+  onClose: () => void
+}
+
+class StoryViewer {
+  private el: HTMLDivElement
+  private groups: IStoryGroupF[]
+  private groupIndex: number
+  private storyIndex: number
+  private callbacks: ViewerCallbacks
+  private timer: number | null = null
+  private startedAt = 0
+  private elapsedBeforePause = 0
+  private paused = false
+  private closed = false
+  private holdTimer: number | null = null
+  private held = false
+
+  constructor(groups: IStoryGroupF[], groupIndex: number, storyIndex: number, callbacks: ViewerCallbacks) {
+    this.groups = groups
+    this.groupIndex = groupIndex
+    this.storyIndex = storyIndex
+    this.callbacks = callbacks
+    this.el = kel("div", "story-viewer")
+  }
+
+  open(): void {
+    eroot().append(this.el)
+    document.addEventListener("keydown", this.onKeyDown)
+    this.render()
+  }
+
+  close(): void {
+    if (this.closed) return
+    this.closed = true
+    this.stopTimer()
+    document.removeEventListener("keydown", this.onKeyDown)
+    this.el.remove()
+    this.callbacks.onClose()
+  }
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === "Escape") this.close()
+    if (event.key === "ArrowRight") this.next()
+    if (event.key === "ArrowLeft") this.previous()
+  }
+
+  private group(): IStoryGroupF {
+    return this.groups[this.groupIndex]
+  }
+
+  private story(): IStoryF {
+    return this.group().stories[this.storyIndex]
+  }
+
+  private stopTimer(): void {
+    if (this.timer) window.clearInterval(this.timer)
+    this.timer = null
+  }
+
+  private startTimer(): void {
+    this.stopTimer()
+    this.startedAt = Date.now()
+    this.paused = false
+    this.timer = window.setInterval(() => {
+      if (this.paused || this.closed) return
+      const elapsed = this.elapsedBeforePause + (Date.now() - this.startedAt)
+      const fill = this.el.querySelector<HTMLElement>(".story-progress .segment.current i")
+      if (fill) fill.style.width = `${Math.min(100, (elapsed / STORY_DURATION) * 100)}%`
+      if (elapsed >= STORY_DURATION) this.next()
+    }, 50)
+  }
+
+  private pause(): void {
+    if (this.paused) return
+    this.elapsedBeforePause += Date.now() - this.startedAt
+    this.paused = true
+    this.el.classList.add("paused")
+  }
+
+  private resume(): void {
+    if (!this.paused || this.closed) return
+    this.startedAt = Date.now()
+    this.paused = false
+    this.el.classList.remove("paused")
+  }
+
+  private render(): void {
+    const group = this.group()
+    const story = this.story()
+    if (!group || !story) {
+      this.close()
+      return
+    }
+    this.elapsedBeforePause = 0
+    const viewerNames = (story.viewers || []).map((viewer) => viewer.displayname || viewer.username).join(", ")
+    this.el.innerHTML = `
+      <div class="story-stage ${story.type === "text" ? "is-text" : "is-image"}" ${story.type === "text" ? `style="background:${escapeHTML(story.bg || STORY_COLORS[0])}"` : ""}>
+        ${story.type === "image" && story.image ? `<img class="story-media" src="${escapeHTML(story.image)}" alt="" />` : ""}
+        ${story.type === "text" ? `<div class="story-text-content">${escapeHTML(story.text || "")}</div>` : ""}
+        <div class="story-shade"></div>
+        <div class="story-progress">
+          ${group.stories
+            .map(
+              (_, index) =>
+                `<span class="segment ${index < this.storyIndex ? "done" : index === this.storyIndex ? "current" : ""}"><i style="width:${index < this.storyIndex ? 100 : 0}%"></i></span>`
+            )
+            .join("")}
+        </div>
+        <div class="story-viewer-head">
+          <img src="${escapeHTML(avatarUrl(group.user))}" alt="" onerror="this.src='/assets/user.jpg?v=2'" />
+          <div class="story-viewer-names">
+            <strong>${escapeHTML(group.mine ? lang.STORY_MINE || "Story Saya" : group.user.displayname || group.user.username)}</strong>
+            <span>${escapeHTML(relativeTime(story.ts))}</span>
+          </div>
+          ${
+            group.mine
+              ? `<button type="button" class="story-viewer-btn story-delete" aria-label="${escapeHTML(lang.STORY_DELETE || "Hapus Story")}"><i class="fa-regular fa-trash-can"></i></button>`
+              : ""
+          }
+          <button type="button" class="story-viewer-btn story-viewer-close" aria-label="${escapeHTML(lang.CANCEL || "Tutup")}"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        ${story.caption ? `<div class="story-viewer-caption">${escapeHTML(story.caption)}</div>` : ""}
+        ${
+          group.mine
+            ? `<div class="story-viewers" title="${escapeHTML(viewerNames)}"><i class="fa-regular fa-eye"></i> ${story.viewerCount || 0} ${escapeHTML(lang.STORY_VIEWERS || "dilihat")}${viewerNames ? ` • ${escapeHTML(viewerNames)}` : ""}</div>`
+            : ""
+        }
+        <button type="button" class="story-tap story-tap-prev" aria-label="${escapeHTML(lang.STORY_PREVIOUS || "Story sebelumnya")}"></button>
+        <button type="button" class="story-tap story-tap-next" aria-label="${escapeHTML(lang.STORY_NEXT || "Story berikutnya")}"></button>
+      </div>`
+
+    const closeButton = this.el.querySelector(".story-viewer-close") as HTMLButtonElement
+    closeButton.onclick = (event) => {
+      event.stopPropagation()
+      this.close()
+    }
+    const deleteButton = this.el.querySelector(".story-delete") as HTMLButtonElement | null
+    if (deleteButton) {
+      deleteButton.onclick = async (event) => {
+        event.stopPropagation()
+        this.pause()
+        const confirmed = await modal.confirm({
+          msg: lang.STORY_DELETE_CONFIRM || "Hapus story ini?",
+          okx: lang.STORY_DELETE || "Hapus Story",
+          cancelx: lang.CANCEL || "Batal"
+        })
+        if (!confirmed) {
+          this.resume()
+          return
+        }
+        const res = await xhr.post(`/x/stories/delete/${encodeURIComponent(story.id)}`).catch(() => null)
+        if (!res?.ok) {
+          this.resume()
+          await modal.alert(lang[res?.msg || ""] || lang.ERROR || "Story gagal dihapus")
+          return
+        }
+        group.stories.splice(this.storyIndex, 1)
+        this.callbacks.onDeleted()
+        if (!group.stories.length) {
+          this.groups.splice(this.groupIndex, 1)
+          if (!this.groups.length) {
+            this.close()
+            return
+          }
+          if (this.groupIndex >= this.groups.length) this.groupIndex = this.groups.length - 1
+          this.storyIndex = 0
+        } else if (this.storyIndex >= group.stories.length) {
+          this.storyIndex = group.stories.length - 1
+        }
+        this.render()
+      }
+    }
+
+    const stage = this.el.querySelector(".story-stage") as HTMLDivElement
+    stage.onpointerdown = (event) => {
+      if ((event.target as HTMLElement).closest(".story-viewer-head")) return
+      this.held = false
+      this.holdTimer = window.setTimeout(() => {
+        this.held = true
+        this.pause()
+      }, 180)
+    }
+    const release = () => {
+      if (this.holdTimer) window.clearTimeout(this.holdTimer)
+      this.holdTimer = null
+      if (this.held) this.resume()
+    }
+    stage.onpointerup = release
+    stage.onpointercancel = release
+    stage.onpointerleave = release
+
+    ;(this.el.querySelector(".story-tap-prev") as HTMLButtonElement).onclick = () => {
+      if (!this.held) this.previous()
+      this.held = false
+    }
+    ;(this.el.querySelector(".story-tap-next") as HTMLButtonElement).onclick = () => {
+      if (!this.held) this.next()
+      this.held = false
+    }
+
+    if (!group.mine && !story.seen) {
+      story.seen = true
+      this.callbacks.onSeen(group, story)
+      void xhr.post(`/x/stories/view/${encodeURIComponent(story.id)}`).catch(() => null)
+    }
+    this.startTimer()
+  }
+
+  private next(): void {
+    if (this.closed) return
+    if (this.storyIndex < this.group().stories.length - 1) {
+      this.storyIndex++
+      this.render()
+      return
+    }
+    if (this.groupIndex < this.groups.length - 1) {
+      this.groupIndex++
+      this.storyIndex = 0
+      this.render()
+      return
+    }
+    this.close()
+  }
+
+  private previous(): void {
+    if (this.closed) return
+    if (this.storyIndex > 0) {
+      this.storyIndex--
+      this.render()
+      return
+    }
+    if (this.groupIndex > 0) {
+      this.groupIndex--
+      this.storyIndex = this.groups[this.groupIndex].stories.length - 1
+      this.render()
+    }
+  }
+}

@@ -10,6 +10,7 @@ import ChatBuilder from "../props/chats/ChatBuilder"
 import { kel, epm, qutor } from "../../helper/kel"
 import { TChatsTypeF } from "../../types/room.types"
 import FolderCard from "../parts/chats/FolderCard"
+import Stories from "../parts/chats/Stories"
 import FolderAPI from "../props/chats/FolderAPI"
 import noMessage from "../../helper/noMessage"
 import xhr from "../../helper/xhr"
@@ -33,12 +34,15 @@ export default class Chats implements PrimaryClass {
   list: ChatsAPI
   private folders: FolderAPI
   private type_list: HTMLDivElement
+  private stories: Stories
+  private searchQuery = ""
   constructor() {
     this.king = "center"
     this.role = "chats"
     this.isLocked = false
     this.list = new ChatsAPI({ data: [] })
     this.folders = new FolderAPI({ data: [] })
+    this.stories = new Stories()
   }
   private createElement(): void {
     this.el = kel("div", "Chats pmcenter")
@@ -48,18 +52,15 @@ export default class Chats implements PrimaryClass {
     search.innerHTML = `<div class="chat-search-pill"><i class="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="Search message..." autocomplete="off" /></div><div class="btn-compose" role="button" aria-label="Chat baru"><i class="fa-regular fa-pen-to-square"></i></div>`
     const searchInput = search.querySelector("input") as HTMLInputElement
     searchInput.oninput = () => {
-      const q = searchInput.value.trim().toLowerCase()
-      this.card_list.querySelectorAll(":scope > .card, :scope > .btn-global, :scope > .btn-genai").forEach((card) => {
-        const el = card as HTMLElement
-        el.style.display = !q || (el.textContent || "").toLowerCase().includes(q) ? "" : "none"
-      })
+      this.searchQuery = searchInput.value.trim().toLowerCase()
+      this.applyChatFilter()
     }
     const compose = search.querySelector(".btn-compose") as HTMLElement
     compose.onclick = () => {
       const navFind = qutor(".nav-find")
       if (navFind) navFind.click()
     }
-    this.el.append(search, this.type_list, this.card_list)
+    this.el.append(search, this.stories.html, this.type_list, this.card_list)
   }
   private writeChatList(): void {
     const cdb: IChatsF[] = db.c.sort((a, b) => {
@@ -192,25 +193,25 @@ export default class Chats implements PrimaryClass {
   }
   public setTypeList(chatType: TChatsTypeF = "all"): void {
     this.folders.enabled = chatType
-    if (chatType === "user" || chatType === "group") {
-      this.list.entries.forEach((chat) => {
-        if (chat.data.type === chatType) {
-          chat.show()
-        } else {
-          chat.hide()
-        }
-      })
-    } else if (chatType === "unread") {
-      this.list.entries.forEach((chat) => {
-        if (chat.unread < 1) {
-          chat.hide()
-        } else {
-          chat.show()
-        }
-      })
-    } else {
-      this.list.entries.forEach((chat) => chat.show())
-    }
+    this.applyChatFilter()
+  }
+  private applyChatFilter(): void {
+    const chatType = this.folders.enabled
+    this.list.entries.forEach((chat) => {
+      const matchesType =
+        chatType === "all" ||
+        (chatType === "unread" ? chat.unread >= 1 : chat.data.type === chatType)
+      const matchesSearch = !this.searchQuery || (chat.html.textContent || "").toLowerCase().includes(this.searchQuery)
+      if (matchesType && matchesSearch) chat.show()
+      else chat.hide()
+    })
+    this.card_list.querySelectorAll(":scope > .btn-global, :scope > .btn-genai").forEach((card) => {
+      const el = card as HTMLElement
+      el.style.display = !this.searchQuery || (el.textContent || "").toLowerCase().includes(this.searchQuery) ? "" : "none"
+    })
+  }
+  refreshStories(): void {
+    void this.stories.load()
   }
   updateData(roomdata: IRoomDataF): void {
     const card = this.list.get(roomdata.id)
@@ -247,6 +248,7 @@ export default class Chats implements PrimaryClass {
     this.folders.entries.forEach((folder) => folder.updateUnread())
   }
   async destroy(instant?: boolean): Promise<void> {
+    this.stories.destroy()
     this.el.classList.add("out")
     if (!instant) await modal.waittime()
     this.isLocked = false
@@ -264,6 +266,7 @@ export default class Chats implements PrimaryClass {
     epm().append(this.el)
     this.writeTypeList()
     this.writeChatList()
+    this.stories.start()
     this.setTypeList(this.folders.enabled)
   }
 }

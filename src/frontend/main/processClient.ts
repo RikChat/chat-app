@@ -25,6 +25,11 @@ class ProcessClient {
   private presence(s: IZender): void {
     if (s.userid) applyPresence(s.userid as string, Boolean(s.online), s.lastSeen as number | undefined)
   }
+  private storyupdate(): void {
+    if (userState.center?.role === "chats") {
+      ;(userState.center as Chats).refreshStories()
+    }
+  }
   private avatarOf(image?: string): string {
     return image ? `/file/user/${image}` : "/assets/user.jpg?v=2"
   }
@@ -140,6 +145,9 @@ class ProcessClient {
     if (userState.center?.role === "friends") {
       const friendCenter = userState.center as Friends
       friendCenter.update(user.isFriend || 0, { user, room })
+    }
+    if (userState.center?.role === "chats") {
+      ;(userState.center as Chats).refreshStories()
     }
   }
   private cancelfriend(s: { user: IUserF }): void {

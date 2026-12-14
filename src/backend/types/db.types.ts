@@ -89,6 +89,18 @@ export interface Post {
   c?: PostCommentKeyObject
 }
 
+export interface Story {
+  u: string
+  ts: number
+  exp: number
+  ty: "image" | "text"
+  img?: string
+  txt?: string
+  cap?: string
+  bg?: string
+  v?: string[]
+}
+
 export interface Call {
   t: 1 | 0
   o: string
@@ -101,6 +113,7 @@ export type Databases = {
   t: { [key: string]: TemporaryAuth }
   c: { [key: string]: IChatB }
   p: { [key: string]: Post }
+  s: { [key: string]: Story }
   v: { [key: string]: Call }
   k: { v?: number; g?: number }
 }

@@ -14,6 +14,7 @@ import roomRouter from "./routes/room.route"
 import fileRouter from "./routes/file.route"
 import inviteRouter from "./routes/invite.route"
 import postsRouter from "./routes/posts.route"
+import storiesRouter from "./routes/stories.route"
 import cfg from "./main/cfg"
 import db from "./main/db"
 import { sessionUserBinder } from "./main/binder"
@@ -50,8 +51,11 @@ app.use(cookieSession)
 app.use(async (req: Request, res: Response, next: NextFunction) => {
   try {
     await ensureLoaded()
-    if (req.method === "GET" && (req.path === "/x/auth/isUser" || req.path === "/x/room/get-global")) {
-      await reloadIfStale(10000)
+    if (
+      req.method === "GET" &&
+      (req.path === "/x/auth/isUser" || req.path === "/x/room/get-global" || req.path === "/x/stories" || req.path.startsWith("/file/story/"))
+    ) {
+      await reloadIfStale(5000)
     }
     // Akun baru bisa terdaftar di instance lain dan belum ada di memori
     // instance ini; muat ulang dari Blob supaya login tidak gagal 400.
@@ -95,6 +99,7 @@ app.use("/x/profile", profileRouter)
 app.use("/x/group", groupRouter)
 app.use("/x/room", roomRouter)
 app.use("/x/posts", postsRouter)
+app.use("/x/stories", storiesRouter)
 app.use("/file", fileRouter)
 app.use("/invite", inviteRouter)
 
