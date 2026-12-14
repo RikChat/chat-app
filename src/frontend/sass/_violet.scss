@@ -213,18 +213,6 @@ body {
             border-radius: 50%;
           }
 
-          // Titik status di kanan bawah avatar.
-          &::after {
-            content: "";
-            position: absolute;
-            right: 13px;
-            bottom: 3px;
-            width: 11px;
-            height: 11px;
-            border-radius: 50%;
-            background: #2fbf9b;
-            border: 2px solid var(--ios-surface-solid);
-          }
         }
 
         .detail {
@@ -620,43 +608,112 @@ body {
           }
         }
 
-        // Foto/video: kartu ungu dengan gambar + caption di dalam.
+        // Foto/video TANPA frame: gambar tampil langsung membulat,
+        // caption jadi bubble teks terpisah di bawah gambar,
+        // jam + ceklis kecil di bawahnya.
         &.msg-image,
         &.msg-video {
           .field {
-            background: var(--ios-bubble-in);
-            padding: 9px;
-            border-radius: 22px;
-            border-bottom-left-radius: 8px;
+            background: transparent;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
+            max-width: min(78%, 340px);
+            overflow: visible;
 
-            .attach .img {
-              border-radius: 16px;
+            .sender {
+              padding: 0 4px 3px;
+            }
 
-              img,
-              video {
-                border-radius: 16px;
+            .attach {
+              margin: 0;
+
+              .img {
+                background: var(--ios-fill);
+                border-radius: 20px;
+                overflow: hidden;
+                line-height: 0;
+
+                img,
+                video {
+                  display: block;
+                  width: 100%;
+                  max-width: 340px;
+                  max-height: 440px;
+                  object-fit: cover;
+                  border-radius: 20px;
+                }
               }
             }
 
             .text {
-              background: transparent;
-              padding: 9px 7px 2px;
-              margin: 0;
-              width: auto;
+              margin-top: 5px;
+              padding: 10px 15px;
+              border-radius: 20px;
+              border-bottom-left-radius: 7px;
+              background: var(--ios-bubble-in);
+              color: var(--ios-text);
+              box-shadow: 0 4px 14px rgba(43, 22, 110, 0.05);
+              width: fit-content;
+              max-width: 100%;
             }
 
             .time {
-              padding: 0;
+              position: static;
+              display: flex;
+              align-items: center;
+              gap: 5px;
+              margin-top: 5px;
+              padding: 0 4px;
+              font-size: 12px;
+              color: var(--ios-tertiary);
+
+              .status-sent {
+                color: var(--ios-tertiary);
+              }
+
+              .status-read {
+                color: var(--violet);
+              }
+
+              .status-failed {
+                color: var(--ios-red);
+              }
             }
           }
 
           &.me .field {
-            background: var(--violet);
+            background: transparent;
+            box-shadow: none;
 
             .text {
-              background: transparent;
+              background: var(--violet);
               color: #fff;
-              margin-left: 0;
+              border-bottom-left-radius: 20px;
+              border-bottom-right-radius: 7px;
+              margin-left: auto;
+              box-shadow: 0 8px 20px rgba(108, 59, 255, 0.28);
+            }
+
+            .time {
+              justify-content: flex-end;
+              color: var(--ios-tertiary);
+
+              .status-sent {
+                color: var(--ios-tertiary);
+              }
+
+              .status-read {
+                color: var(--violet);
+              }
+            }
+          }
+
+          &.error .field {
+            background: transparent;
+
+            .time {
+              color: var(--ios-red);
             }
           }
         }
@@ -1043,4 +1100,161 @@ body {
 
 .notip {
   border-radius: 20px;
+}
+
+// ---------- Presence sungguhan: hijau online, abu-abu offline ----------
+.presence-dot {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #b9b4c7;
+  border: 2.5px solid var(--ios-surface-solid);
+  box-sizing: content-box;
+  z-index: 2;
+  transition: background 0.25s ease;
+
+  &.online {
+    background: #22c55e;
+  }
+}
+
+.Chats .card-list .card .left .img,
+.Friends .card .left .img,
+.Find .card .left .img,
+.Calls .card .left .img {
+  position: relative;
+
+  .presence-dot {
+    right: 13px;
+    bottom: 2px;
+  }
+}
+
+.Room .top .left .user .img {
+  position: relative;
+  flex: 0 0 auto;
+
+  .presence-dot {
+    right: 0;
+    bottom: 0;
+    width: 11px;
+    height: 11px;
+  }
+}
+
+.Room .top .left .user .names .dname {
+  &.is-online {
+    color: #16a34a;
+    font-weight: 600;
+  }
+
+  &.is-offline {
+    color: var(--ios-secondary);
+    font-weight: 400;
+  }
+}
+
+.Profile .wall .img {
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+
+  .presence-dot {
+    right: 6px;
+    bottom: 6px;
+    width: 16px;
+    height: 16px;
+    border-width: 3px;
+  }
+}
+
+.Profile .wall .presence-line {
+  text-align: center;
+  font-size: 14px;
+  margin-top: 2px;
+
+  &.is-online {
+    color: #16a34a;
+    font-weight: 600;
+  }
+
+  &.is-offline {
+    color: var(--ios-secondary);
+  }
+}
+
+.Group .members li .left .imgwrap {
+  position: relative;
+  display: inline-block;
+  flex: 0 0 auto;
+  line-height: 0;
+
+  .presence-dot {
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    border-width: 2px;
+  }
+}
+
+// ---------- Rapikan bubble lain ala referensi violet ----------
+// Pesan suara: kartu putih/ungu rapi, jam di bawah seperti bubble lain.
+.Room .mid .chatlist .card {
+  &.msg-voice,
+  &.msg-audio,
+  &.msg-file {
+    .field {
+      .attach {
+        margin: 0;
+      }
+
+      .time {
+        position: static;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 4px;
+        padding: 0 2px;
+      }
+    }
+
+    &.me .field .time {
+      justify-content: flex-end;
+    }
+  }
+
+  // Nama pengirim di grup + kutipan reply tidak menabrak bubble.
+  .field {
+    .sender {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--violet);
+      margin-bottom: 3px;
+    }
+
+    .embed {
+      border-left: 3px solid var(--violet);
+      background: var(--violet-soft);
+      border-radius: 10px;
+      padding: 6px 9px;
+      margin-bottom: 6px;
+      font-size: 13.5px;
+    }
+  }
+
+  &.me .field {
+    .sender {
+      color: #fff;
+    }
+
+    .embed {
+      border-left-color: rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+    }
+  }
 }

@@ -5,6 +5,7 @@ import modal from "../helper/modal"
 import noMessage from "../helper/noMessage"
 import notip from "../helper/notip"
 import db from "../manager/db"
+import { applyPresence } from "../manager/presence"
 import negotiator from "../manager/negotiator"
 import ForceClose from "../pages/ForceClose"
 import Calls from "../pm/center/Calls"
@@ -21,6 +22,9 @@ import { ICallUpdateF } from "../types/peer.types"
 import userState from "./userState"
 
 class ProcessClient {
+  private presence(s: IZender): void {
+    if (s.userid) applyPresence(s.userid as string, Boolean(s.online), s.lastSeen as number | undefined)
+  }
   private newLoggedIn(): void {
     // <i class="fa-solid fa-user-secret"></i>
     new ForceClose({

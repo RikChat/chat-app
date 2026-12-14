@@ -3,6 +3,7 @@ import { setBio, setDisplayname, setImg, setUsername } from "../controller/accou
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 import validate from "../main/validate"
+import { fetchPresence, markOffline, markOnline } from "../main/presence"
 
 // set-username set-displayname set-bio set-img
 const router: Router = express.Router()
@@ -44,6 +45,25 @@ router.post("/set-img", express.json({ limit: "10MB" }), (req: Request, res: Res
   }
   const setImage = rep(setImg(<string>req.user?.id, req.body))
   res.status(setImage.code).json(setImage)
+  return
+})
+
+// Presence: heartbeat frontend tiap 20 detik + polling status teman.
+router.post("/presence", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
+  const uid = <string>req.user?.id
+  if (req.body?.state === "offline") markOffline(uid)
+  else markOnline(uid)
+  res.json(rep({ code: 200, data: { ok: true } }))
+  return
+})
+router.get("/presence", async (req: Request, res: Response) => {
+  const ids = String(req.query.ids || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .slice(0, 100)
+  const presence = await fetchPresence(ids)
+  res.json(rep({ code: 200, data: { presence } }))
   return
 })
 

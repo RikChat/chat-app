@@ -13,6 +13,7 @@ import VCall from "../media/VCall"
 import OptionRoomTabBuilder from "./OptionRoomTabBuilder"
 import setbadge from "../../../helper/setbadge"
 import { RikAIRoom } from "../../../helper/AccountRikAI"
+import { applyPresence, knownPresence, presenceDot, presenceText } from "../../../manager/presence"
 
 export default class RoomTab {
   readonly role: string
@@ -51,6 +52,7 @@ export default class RoomTab {
     this.img.alt = this.data.long
     this.img.src = this.data.image ? `/file/${folder}/${this.data.image}` : `/assets/${folder}.jpg`
     const imgParent = kel("div", "img", { e: this.img })
+    if (this.data.type === "user") imgParent.append(presenceDot(this.data.id))
 
     this.userName = kel("p", "uname")
     const namesParent = kel("div", "names", { e: [this.userName] })
@@ -82,7 +84,17 @@ export default class RoomTab {
       setbadge(this.userName, this.data.badges)
     }
 
-    if (this.displayName) this.displayName.innerText = this.data.type === "user" ? `@${this.data.short}` : ""
+    if (this.displayName && this.data.type === "user") {
+      // Baris kedua header = status sungguhan: Online hijau /
+      // Terakhir terlihat ... abu. @username tetap di title.
+      if (typeof this.data.online === "boolean") applyPresence(this.data.id, this.data.online, this.data.lastSeen)
+      const info = knownPresence(this.data.id)
+      this.displayName.dataset.presenceText = this.data.id
+      this.displayName.innerText = presenceText(info)
+      this.displayName.classList.toggle("is-online", info.online)
+      this.displayName.classList.toggle("is-offline", !info.online)
+      this.displayName.title = `@${this.data.short}`
+    }""
 
     if (this.data.image) {
       const folder = this.data.type === "user" ? "user" : "group"

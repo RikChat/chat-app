@@ -6,6 +6,7 @@ import userState from "../../../main/userState"
 import Calls from "../../../pm/center/Calls"
 import Profile from "../../../pm/content/Profile"
 import { IMessageF, IUserF } from "../../../types/db.types"
+import { applyPresence, presenceDot } from "../../../manager/presence"
 
 export default class CallBuilder {
   private el: HTMLDivElement
@@ -33,6 +34,8 @@ export default class CallBuilder {
 
     const ecimg = kel("div", "img")
     ecimg.append(this.img)
+    if (typeof this.user.online === "boolean") applyPresence(this.user.id, this.user.online, this.user.lastSeen)
+    ecimg.append(presenceDot(this.user.id))
 
     this.username = kel("div", "name")
     this.username.innerText = this.user.displayname || this.user.username

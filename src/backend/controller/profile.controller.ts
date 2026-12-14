@@ -2,6 +2,7 @@ import { IUserF } from "../../frontend/types/db.types"
 import db from "../main/db"
 import { convertUser } from "../main/helper"
 import zender from "../main/zender"
+import { presenceOf } from "../main/presenceStore"
 import { IRepTempB } from "../types/validate.types"
 
 function isFriend(uid: string, userid: string): number {
@@ -22,6 +23,9 @@ export function getUser(uid: string, userid: string): IUserF {
     displayname: <string>udb.dname,
     isFriend: isFriend(uid, userid)
   }
+  const presence = presenceOf(userid)
+  data.online = presence.online
+  if (presence.lastSeen) data.lastSeen = presence.lastSeen
   if (udb.b) data.badges = udb.b
   if (udb.bio) data.bio = udb.bio
   if (udb.img) data.image = udb.img

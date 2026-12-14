@@ -12,6 +12,7 @@ import Account from "../../content/Account"
 import Group from "../../content/Group"
 import Profile from "../../content/Profile"
 import Room from "../../content/Room"
+import { applyPresence, presenceDot } from "../../../manager/presence"
 
 export default class Member {
   public isLocked: boolean
@@ -44,7 +45,10 @@ export default class Member {
     if (src) this.user.image = src
     if (!this.left.contains(this.img)) {
       this.img = new Image()
-      this.left.append(this.img)
+      const wrap = kel("span", "imgwrap", { e: this.img })
+      if (typeof this.user.online === "boolean") applyPresence(this.user.id, this.user.online, this.user.lastSeen)
+      wrap.append(presenceDot(this.user.id))
+      this.left.append(wrap)
     }
 
     this.img.onerror = () => (this.img.src = "/assets/user.jpg")

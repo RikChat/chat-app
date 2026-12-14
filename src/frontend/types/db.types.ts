@@ -29,6 +29,8 @@ export interface IUserF {
   bio?: string
   image?: string
   isFriend?: number
+  online?: boolean
+  lastSeen?: number
 }
 export type MessageTypeF = "text" | "image" | "video" | "audio" | "file" | "deleted" | "call" | "voice"
 
@@ -61,6 +63,8 @@ export interface IRoomDataF {
   badges?: number[]
   type: TRoomTypeF
   link?: string
+  online?: boolean
+  lastSeen?: number
 }
 export interface IChatsF {
   r: IRoomDataF

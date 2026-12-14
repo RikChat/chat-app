@@ -14,6 +14,7 @@ import adap from "../../main/adaptiveState"
 import VCall from "../parts/media/VCall"
 import Tab from "../parts/header/Tab"
 import { RikAIRoom } from "../../helper/AccountRikAI"
+import { applyPresence, knownPresence, presenceDot, presenceText } from "../../manager/presence"
 
 export default class Profile implements PrimaryClass {
   readonly role: string
@@ -55,6 +56,7 @@ export default class Profile implements PrimaryClass {
     this.renDname()
     this.renImage()
     this.renUname()
+    this.renPresence()
     this.renBio()
     this.el.append(this.wall)
   }
@@ -74,6 +76,18 @@ export default class Profile implements PrimaryClass {
     img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg"
     img.alt = this.user.username
     eimage.prepend(img)
+    if (typeof this.user.online === "boolean") applyPresence(this.user.id, this.user.online, this.user.lastSeen)
+    eimage.append(presenceDot(this.user.id))
+  }
+  renPresence(): void {
+    let epresence = qutor(".presence-line", this.wall)
+    if (!epresence) epresence = kel("div", "chp presence-line")
+    if (!this.wall.contains(epresence)) this.wall.append(epresence)
+    const info = knownPresence(this.user.id)
+    epresence.dataset.presenceText = this.user.id
+    epresence.innerText = presenceText(info)
+    epresence.classList.toggle("is-online", info.online)
+    epresence.classList.toggle("is-offline", !info.online)
   }
   renUname(): void {
     let euname = qutor(".username", this.wall)
@@ -106,7 +120,9 @@ export default class Profile implements PrimaryClass {
         short: this.user.username,
         type: "user",
         badges: this.user.badges,
-        image: this.user.image
+        image: this.user.image,
+        online: this.user.online,
+        lastSeen: this.user.lastSeen
       }
       const classBefore = this.classBefore?.role === "room" ? this.classBefore.classBefore : this
       adap.swipe(new Room({ data: roomDetail, users: [this.user], card: this.card, classBefore }))

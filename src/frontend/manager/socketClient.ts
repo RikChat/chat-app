@@ -11,6 +11,7 @@ import processClient from "../main/processClient"
 import userState from "../main/userState"
 import ForceClose from "../pages/ForceClose"
 import db from "./db"
+import { startPresence } from "./presence"
 
 function socketError(err: Event) {
   console.error(err)
@@ -145,6 +146,7 @@ export class SocketClient {
     if (s.peer?.iceServers?.length) peerConfiguration.config = s.peer
 
     this.start()
+    startPresence()
   }
   run(s: IAccountB): this {
     this.init(s)

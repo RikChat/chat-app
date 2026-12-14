@@ -5,6 +5,7 @@ import { IWritterF } from "../../frontend/types/message.types"
 import { IMessageF, IMessageTempF, IRoomDataF } from "../../frontend/types/db.types"
 import { IMessageB } from "../types/db.types"
 import db from "./db"
+import { presenceOf } from "./presenceStore"
 
 export const peerKey: string = crypto.randomBytes(16).toString("hex")
 
@@ -123,13 +124,16 @@ export function minimizeMessage(uid: string, s: IMessageTempF): IMessageB {
 
 export function convertUser(user_id: string): IRoomDataF {
   const user = db.ref.u[user_id]
+  const presence = presenceOf(user_id)
   return {
     id: user_id,
     short: user.uname,
     long: user.dname,
     image: user.img,
     badges: user.b,
-    type: "user"
+    type: "user",
+    online: presence.online,
+    lastSeen: presence.lastSeen
   }
 }
 export function convertGroup(group_id: string): IRoomDataF {

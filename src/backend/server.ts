@@ -25,6 +25,7 @@ import { forceExitCall, terminateAllCalls } from "./controller/call.controller"
 import serverConfig from "../config/server.config.json"
 import { startModelRemover } from "./controller/genai.controller"
 import webhookSender from "./main/webhook"
+import { markOnline } from "./main/presence"
 
 if (!fs.existsSync("./dist")) fs.mkdirSync("./dist", { recursive: true })
 db.load()
@@ -55,7 +56,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
   } catch (err) {
     console.error(err)
   }
-  if (req.method !== "GET") {
+  if (req.method !== "GET" && req.path !== "/x/account/presence") {
     const originalEnd = res.end.bind(res)
     let ended = false
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -179,6 +180,7 @@ wss.on("connection", async (ws, req) => {
   console.log(`Connected     ${client.id}`)
 
   webhookSender.userLog({ userid: userExist, online: true })
+  markOnline(userExist)
 
   ws.on("error", (err: Error) => {
     console.error(err)
@@ -198,6 +200,9 @@ wss.on("connection", async (ws, req) => {
 
   ws.on("close", () => {
     webhookSender.userLog({ userid: userExist, online: false })
+    // Bukan markOffline: WebSocket Vercel putus berkala lalu reconnect,
+    // heartbeat frontend yang menentukan offline sungguhan (jendela 50 dtk).
+    markOnline(userExist)
     const userid = Object.keys(db.ref.u).find((k) => db.ref.u[k].socket === client.id)
     if (userid) {
       delete db.ref.u[userid].socket

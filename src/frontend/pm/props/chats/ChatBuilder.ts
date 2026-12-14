@@ -7,6 +7,7 @@ import userState from "../../../main/userState"
 import Chats from "../../../pm/center/Chats"
 import Room from "../../../pm/content/Room"
 import { IMessageF, IRoomDataF, IUserF } from "../../../types/db.types"
+import { applyPresence, presenceDot } from "../../../manager/presence"
 
 export default class ChatBuilder {
   private el: HTMLDivElement
@@ -41,6 +42,10 @@ export default class ChatBuilder {
 
     const ecimg = kel("div", "img")
     ecimg.append(this.img)
+    if (this.data.type === "user") {
+      if (typeof this.data.online === "boolean") applyPresence(this.data.id, this.data.online, this.data.lastSeen)
+      ecimg.append(presenceDot(this.data.id))
+    }
 
     this.username = kel("div", "name")
     this.username.innerText = this.data.long || this.data.short

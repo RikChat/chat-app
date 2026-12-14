@@ -5,6 +5,7 @@ import userState from "../../../main/userState"
 import Profile from "../../../pm/content/Profile"
 import { IUserF } from "../../../types/db.types"
 import { PrimaryClass } from "../../../types/userState.types"
+import { applyPresence, presenceDot } from "../../../manager/presence"
 
 export default class FriendBuilder {
   private el: HTMLDivElement
@@ -29,6 +30,8 @@ export default class FriendBuilder {
 
     const ecimg = kel("div", "img")
     ecimg.append(this.img)
+    if (typeof this.user.online === "boolean") applyPresence(this.user.id, this.user.online, this.user.lastSeen)
+    ecimg.append(presenceDot(this.user.id))
 
     this.userName = kel("div", "name")
     this.userName.innerText = this.user.displayname || this.user.username
