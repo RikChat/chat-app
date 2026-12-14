@@ -1,6 +1,6 @@
 {
   "name": "mondin",
-  "version": "3.0.0",
+  "version": "3.1.20",
   "description": "",
   "main": "./dist/bundle/backend/server.js",
   "scripts": {
@@ -20,7 +20,7 @@
   },
   "keywords": [],
   "author": "RIK FREE CHAT",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "bugs": {
     "url": "https://github.com/RikChat/chat-app/issues"
   },

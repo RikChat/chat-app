@@ -26,6 +26,12 @@ $bg3: #5d6d80;
     }
     .title {
       text-align: center;
+      h2 {
+        font-size: 1rem;
+        font-weight: normal;
+        color: v.$softwhite;
+        margin-top: 4px;
+      }
       h1 {
         word-break: break-all;
         word-break: break-word;

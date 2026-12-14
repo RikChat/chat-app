@@ -77,6 +77,11 @@ body {
               background-color: v.$pm2;
               color: v.$white;
             }
+            &.api {
+              background-color: transparent;
+              color: v.$pm1;
+              border: 1px solid v.$pm1;
+            }
             &.hide {
               display: none;
             }
@@ -110,6 +115,84 @@ body {
       .box {
         max-width: 800px;
         margin: 0 auto;
+        .mock-chat {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          padding: 20px 0;
+          .mock-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            &.you {
+              justify-content: flex-end;
+              .mock-bubble {
+                background-color: v.$pm2;
+                border-bottom-right-radius: 2px;
+              }
+            }
+            &.bot {
+              justify-content: flex-start;
+              .mock-bubble {
+                background-color: v.$px2;
+                border-bottom-left-radius: 2px;
+              }
+            }
+          }
+          .mock-avatar {
+            flex-shrink: 0;
+            img {
+              width: 40px;
+              height: 40px;
+              border-radius: 50%;
+              object-fit: cover;
+            }
+          }
+          .mock-bubble {
+            max-width: 75%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            color: v.$white;
+            p {
+              padding: 0;
+              line-height: 1.6;
+              text-align: left;
+              text-align-last: left;
+            }
+            .mock-time {
+              display: block;
+              margin-top: 6px;
+              font-size: 0.75rem;
+              color: v.$softwhite;
+              text-align: right;
+            }
+          }
+          .mock-name {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: v.$pm1;
+            margin-bottom: 4px;
+            &.you-name {
+              text-align: right;
+              padding-right: 50px;
+              color: v.$softwhite;
+            }
+          }
+        }
+        .packages {
+          padding: 10px 0 30px;
+          h2 {
+            font-size: 1.1rem;
+            color: v.$white;
+            margin: 24px 0 8px;
+          }
+          p {
+            font-family: monospace, monospace;
+            font-size: 0.85rem;
+            line-height: 2;
+            word-break: break-word;
+          }
+        }
         .cre {
           img {
             padding: 40px 0;

@@ -63,6 +63,7 @@ export default class Auth {
       </div>
       <div class="title">
         <h1>RIK FREE CHAT</h1>
+        <h2>${appConfig.APP_VERSION}</h2>
       </div>
       <div class="splash-loader">
         <p><i class="fa-solid fa-circle-notch fa-spin"></i> Initializing ...</p>
@@ -156,7 +157,7 @@ class SignEmail {
           <button class="btn btn-login">${lang.AUTH_LOGIN}</button>
         </div>
       </div>
-      <div class="field center">
+      <div class="field center field-or">
         <div class="txt center">${lang.OR}</div>
       </div>
       <div class="field other-providers">
@@ -168,11 +169,14 @@ class SignEmail {
   }
   private formListener(): void {
     const eProviders: HTMLElement = this.el.querySelector(".other-providers") as HTMLElement
-    Object.keys(appConfig)
-      .filter((k) => k.includes("USE_OAUTH") && appConfig[k] === true)
-      .forEach((k) => {
-        eProviders.append(loginProvider(k as LoginProvider))
-      })
+    const activeProviders = Object.keys(appConfig).filter((k) => k.includes("USE_OAUTH") && appConfig[k] === true)
+    if (activeProviders.length < 1) {
+      eProviders.remove()
+      this.el.querySelector(".field-or")?.remove()
+    }
+    activeProviders.forEach((k) => {
+      eProviders.append(loginProvider(k as LoginProvider))
+    })
 
     const form: HTMLFormElement = this.el.querySelector("#sign-in-form") as HTMLFormElement
     const btnLang: HTMLElement = this.el.querySelector(".btn-lang") as HTMLElement
