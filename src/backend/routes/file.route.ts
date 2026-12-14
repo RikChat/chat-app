@@ -8,7 +8,7 @@ router.get("/locales/:langid", express.json({ limit: "100KB" }), (req: Request, 
   const { langid } = req.params as { [key: string]: string }
   const file = langFile(langid)
   if (file) {
-    res.sendFile(file, { root: "./" })
+    res.sendFile(file)
     return
   }
   res.status(404).json({ ok: false, code: 404, msg: "NOT_FOUND" })

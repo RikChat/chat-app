@@ -1,4 +1,5 @@
 import fs from "fs"
+import path from "path"
 import db from "../main/db"
 import { TRoomTypeF } from "../../frontend/types/room.types"
 
@@ -32,9 +33,16 @@ export function roomFile(uid: string, roomtype: TRoomTypeF, roomid: string, file
   return `./dist/stg/room/${roomkey}/${filename}`
 }
 export function langFile(langid: string) {
-  const langpath = `./public/locales/${langid}.json`
-  if (!fs.existsSync(langpath)) return null
-  return langpath
+  if (!/^[a-z]{2}$/.test(langid)) return null
+  // cwd di Vercel adalah /tmp (folder kerja), jadi path relatif ./public
+  // tidak ketemu. Cari folder public dari lokasi file ini (hasil bundle
+  // ada di dist/bundle/backend/controller, source di src/backend/controller).
+  const candidates = [
+    path.resolve(__dirname, "../../../..", "public", "locales", `${langid}.json`),
+    path.resolve(__dirname, "../../..", "public", "locales", `${langid}.json`),
+    path.resolve(process.cwd(), "public", "locales", `${langid}.json`)
+  ]
+  return candidates.find((p) => fs.existsSync(p)) || null
 }
 
 export function postFile(postid: string, filename: string): string | null {

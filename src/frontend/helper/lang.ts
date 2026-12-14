@@ -8,7 +8,7 @@ class KiriminLangs {
   public currLang: Languages
   constructor() {
     this.fileKey = "kirimin_lang"
-    this.currLang = "en"
+    this.currLang = "id"
   }
   save(): void {
     window.localStorage.setItem(this.fileKey, JSON.stringify({ lang: this.currLang }))
@@ -20,9 +20,15 @@ class KiriminLangs {
   }
   async load(): Promise<void> {
     const file = this.read()
-    this.currLang = file && file.lang === "id" ? "id" : "en"
-    const newLang = await xhr.get(`/file/locales/${this.currLang}`)
-    Object.keys(newLang).forEach((k) => (lang[k] = newLang[k]))
+    this.currLang = file && file.lang === "en" ? "en" : "id"
+    let newLang = await xhr.get(`/file/locales/${this.currLang}`)
+    if (!newLang || newLang.ok === false || !newLang.LOADING) {
+      // Cadangan: file statis locales yang ikut terdeploy di folder public.
+      newLang = await xhr.get(`/locales/${this.currLang}.json`)
+    }
+    if (newLang && newLang.LOADING) {
+      Object.keys(newLang).forEach((k) => (lang[k] = newLang[k]))
+    }
   }
 }
 
