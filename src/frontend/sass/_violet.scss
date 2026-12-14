@@ -1258,3 +1258,147 @@ body {
     }
   }
 }
+
+// ---------- Menu konteks rapi (titik tiga ruang chat, header, menu pesan) ----------
+// Penyebab menu titik tiga rusak: aturan tombol ikon header
+// (.Room .top .btn { width:40px; height:40px; display:grid }) ikut
+// menimpa item menu, jadi tiap item menyempit 40px dan teksnya bertumpuk.
+// Blok ini lapisan terakhir: semua menu konteks satu pola iOS/violet.
+.header .header-options,
+.Room .top .options,
+.Room .mid .chatlist .card .optmenu {
+  position: absolute;
+  z-index: 60;
+  width: max-content;
+  min-width: 232px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 0.5px solid var(--glass-border, var(--ios-separator));
+  box-shadow: 0 18px 44px rgba(43, 22, 110, 0.18);
+  color: var(--ios-text);
+
+  .btn {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    height: auto;
+    min-height: 48px;
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ios-text);
+    font-size: 15.5px;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    white-space: nowrap;
+    box-sizing: border-box;
+
+    i {
+      flex: 0 0 22px;
+      width: 22px;
+      margin: 0;
+      text-align: center;
+      font-size: 17px;
+      line-height: 1;
+      color: var(--violet);
+    }
+
+    span {
+      flex: 1 1 auto;
+      min-width: 0;
+      white-space: nowrap;
+    }
+
+    // Separator hairline antar item, mulai setelah ikon seperti iOS.
+    & + .btn::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 48px;
+      right: 14px;
+      height: 0.5px;
+      background: var(--ios-separator);
+    }
+
+    &:hover,
+    &:active {
+      background: var(--violet-soft);
+      color: var(--violet-deep, var(--violet));
+
+      &::before {
+        opacity: 0;
+      }
+    }
+
+    &.selected {
+      background: var(--violet-soft);
+      color: var(--violet);
+      font-weight: 700;
+    }
+
+    // Aksi merusak berwarna merah seperti iOS.
+    &.btn-room-tab-clear,
+    &.opt-delete,
+    &.opt-cancel {
+      color: var(--ios-red, #ff3b30);
+
+      i {
+        color: var(--ios-red, #ff3b30);
+      }
+
+      &:hover,
+      &:active {
+        background: rgba(255, 59, 48, 0.1);
+        color: var(--ios-red, #ff3b30);
+      }
+    }
+  }
+}
+
+// Posisi: nempel kanan, tidak keluar tepi layar HP.
+.Room .top .options {
+  top: 80px;
+  right: 2px;
+}
+
+.header .header-options {
+  right: 12px;
+}
+
+.Room .mid .chatlist .card .optmenu {
+  min-width: 220px;
+}
+
+// Tombol aksi profil (tambah/hapus teman) ikon + teks sejajar di tengah.
+.Profile .wall .options .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  white-space: nowrap;
+
+  i {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+  }
+}
+
+// Separator lama (::after) dimatikan agar tidak dobel dengan hairline baru.
+.header .header-options .btn::after,
+.Room .top .options .btn::after,
+.Room .mid .chatlist .card .optmenu .btn::after {
+  display: none;
+}
