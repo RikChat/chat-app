@@ -28,6 +28,7 @@ export interface IUserB {
   b?: number[]
   data: IUserTempB[]
   socket?: string
+  pw?: string
   zzz?: SivalKeyType[]
   req?: string[]
   lu?: number

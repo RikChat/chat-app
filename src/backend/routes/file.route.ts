@@ -5,7 +5,7 @@ import { isUser } from "../main/middlewares"
 const router: Router = express.Router()
 
 router.get("/locales/:langid", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
-  const { langid } = req.params
+  const { langid } = req.params as { [key: string]: string }
   const file = langFile(langid)
   if (file) {
     res.sendFile(file, { root: "./" })
@@ -18,7 +18,7 @@ router.get("/locales/:langid", express.json({ limit: "100KB" }), (req: Request, 
 router.use(isUser)
 
 router.get("/user/:imgsrc", (req: Request, res: Response) => {
-  const { imgsrc } = req.params
+  const { imgsrc } = req.params as { [key: string]: string }
   const file = userFile(imgsrc)
   if (file) {
     res.sendFile(file, { root: "./" })
@@ -28,7 +28,7 @@ router.get("/user/:imgsrc", (req: Request, res: Response) => {
   return
 })
 router.get("/group/:imgsrc", (req: Request, res: Response) => {
-  const { imgsrc } = req.params
+  const { imgsrc } = req.params as { [key: string]: string }
   const file = groupFile(<string>req.user?.id, imgsrc)
   if (file) {
     res.sendFile(file, { root: "./" })
@@ -38,7 +38,7 @@ router.get("/group/:imgsrc", (req: Request, res: Response) => {
   return
 })
 router.get("/media/:roomtype/:roomid/:filename", (req: Request, res: Response) => {
-  const { roomid, roomtype, filename } = req.params
+  const { roomid, roomtype, filename } = req.params as { [key: string]: string }
   if (roomtype !== "user" && roomtype !== "group") {
     res.sendStatus(404)
     return
@@ -52,7 +52,7 @@ router.get("/media/:roomtype/:roomid/:filename", (req: Request, res: Response) =
   return
 })
 router.get("/post/:postid/:postimg", (req: Request, res: Response) => {
-  const { postid, postimg } = req.params
+  const { postid, postimg } = req.params as { [key: string]: string }
   const file = postFile(postid, postimg)
   if (file) {
     res.sendFile(file, { root: "./" })

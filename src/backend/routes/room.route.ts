@@ -15,8 +15,8 @@ router.post("/sendMessage/:chat_type/:chat_id", express.json({ limit: "10mb" }),
     return
   }
 
-  const { chat_type, chat_id } = req.params
-  const setroom = rep(await sendMessage(req.user?.id as string, chat_id, chat_type, req.body))
+  const { chat_type, chat_id } = req.params as { [key: string]: string }
+  const setroom = rep(await sendMessage(req.user?.id as string, chat_id, chat_type as "user" | "group", req.body))
   res.status(setroom.code).json(setroom)
   return
 })
@@ -25,13 +25,13 @@ router.post("/delMessage/:chat_type/:chat_id/:message_id", express.json({ limit:
     res.status(404).json({ ok: false, msg: "ROOM_TYPE_NOT_FOUND" })
     return
   }
-  const { chat_type, chat_id, message_id } = req.params
+  const { chat_type, chat_id, message_id } = req.params as { [key: string]: string }
   const setroom = rep(delMessage(req.user?.id as string, chat_id, chat_type, message_id))
   res.status(setroom.code).json(setroom)
   return
 })
 router.post("/clear/:room_type/:room_id", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
-  const { room_type, room_id } = req.params
+  const { room_type, room_id } = req.params as { [key: string]: string }
   const clearroom = rep(clearHistory(req.user?.id as string, room_type, room_id))
   res.status(clearroom.code).json(clearroom)
   return

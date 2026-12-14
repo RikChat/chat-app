@@ -14,7 +14,7 @@ router.post("/new-post", express.json({ limit: "10MB" }), (req: Request, res: Re
 })
 
 router.post("/delete-post/:postid", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
-  const { postid } = req.params
+  const { postid } = req.params as { [key: string]: string }
   const removePost = rep(deletePost(req.user?.id as string, postid))
 
   res.status(removePost.code).json(removePost)
@@ -22,20 +22,20 @@ router.post("/delete-post/:postid", express.json({ limit: "100KB" }), (req: Requ
 })
 
 router.post("/comment/add/:postid", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
-  const { postid } = req.params
+  const { postid } = req.params as { [key: string]: string }
   const addComment = rep(setNewComment(req.user?.id as string, postid, req.body))
   res.status(addComment.code).json(addComment)
   return
 })
 
 router.post("/comment/delete/:postid/:commentid", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
-  const { postid, commentid } = req.params
+  const { postid, commentid } = req.params as { [key: string]: string }
   const delComment = rep(deleteComment(req.user?.id as string, postid, commentid))
   res.status(delComment.code).json(delComment)
   return
 })
 router.get("/comments/:postid", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
-  const { postid } = req.params
+  const { postid } = req.params as { [key: string]: string }
   const getComments = rep(getAllComments(req.user?.id as string, postid))
   res.status(getComments.code).json(getComments)
   return

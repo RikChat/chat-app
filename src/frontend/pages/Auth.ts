@@ -259,7 +259,7 @@ class SignCode {
           <label for="code">${lang.AUTH_OTP_CODE}:</label>
         </div>
         <div class="inp">
-          <input type="number" class="otp" name="code" id="code" autocomplete="off" placeholder="-------" required/>
+          <input type="password" name="code" id="code" autocomplete="current-password" placeholder="••••••" minlength="6" required/>
         </div>
         <div class="sm">
           <i>${lang.AUTH_VERIFICATION_OTP}</i>

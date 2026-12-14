@@ -49,20 +49,20 @@ router.post("/reset-link", express.json({ limit: "100KB" }), (req: Request, res:
 })
 
 router.post("/kick/:roomid/:userid", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
-  const { roomid, userid } = req.params
+  const { roomid, userid } = req.params as { [key: string]: string }
   const memberKick = rep(kickMember(req.user?.id as string, userid, roomid))
   res.status(memberKick.code).json(memberKick)
 })
 
 router.post("/leave/:id", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
-  const { id } = req.params
+  const { id } = req.params as { [key: string]: string }
   const leaveGroup = rep(setLeave(req.user?.id as string, id))
   res.status(leaveGroup.code).json(leaveGroup)
   return
 })
 
 router.post("/join/:id", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
-  const { id } = req.params
+  const { id } = req.params as { [key: string]: string }
   const joinedGroup = rep(joinGroup(req.user?.id as string, id, req.body?.link || "null"))
   res.status(joinedGroup.code).json(joinedGroup)
   return

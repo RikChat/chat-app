@@ -56,7 +56,7 @@ router.post("/ignorefriend", (req: Request, res: Response) => {
 })
 
 router.get("/search/:search_id", (req: Request, res: Response) => {
-  const setfriend = rep(searchUser(<string>req.user?.id, req.params.search_id))
+  const setfriend = rep(searchUser(<string>req.user?.id, req.params.search_id as string))
   res.status(setfriend.code).json(setfriend)
   return
 })

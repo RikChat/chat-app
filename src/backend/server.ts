@@ -1,9 +1,11 @@
 process.env["NODE_TLS_REJECT_UNAUTHORIZED"] = "0"
 import fs from "fs"
+import http from "http"
+import path from "path"
 import express, { Application, NextFunction, Request, Response } from "express"
 import { WebSocketServer } from "ws"
-import session from "express-session"
-import SessionFileStore, { FileStore } from "session-file-store"
+import cookieSession from "./main/cookieSession"
+import { ensureLoaded, reloadIfStale, saveState } from "./main/blobSync"
 import authRouter from "./routes/auth.route"
 import accountRouter from "./routes/account.route"
 import profileRouter from "./routes/profile.route"
@@ -24,11 +26,7 @@ import serverConfig from "../config/server.config.json"
 import { startModelRemover } from "./controller/genai.controller"
 import webhookSender from "./main/webhook"
 
-if (!fs.existsSync("./dist")) fs.mkdirSync("./dist")
-if (!fs.existsSync("./dist/sessions")) {
-  fs.mkdirSync("./dist/sessions")
-  console.log("Sessions Reloaded!")
-}
+if (!fs.existsSync("./dist")) fs.mkdirSync("./dist", { recursive: true })
 db.load()
 if (!db.ref.k.v) {
   db.ref.k.v = 1
@@ -44,21 +42,42 @@ terminateAllCalls()
 
 const app: Application = express()
 
-const SessionFileStorage: FileStore = SessionFileStore(session)
+app.use(cookieSession)
 
-app.use(
-  session({
-    secret: cfg.SESSION_SECRET as string,
-    resave: false,
-    saveUninitialized: false,
-    cookie: { maxAge: 1000 * 60 * 60 * 24 * 30, sameSite: "strict" },
-    store: new SessionFileStorage({ path: "./dist/sessions", logFn() {} })
-  })
-)
+// Muat data persisten (Blob) sebelum request pertama; simpan setelah
+// request yang mengubah data, sebelum respons dikirim.
+app.use(async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await ensureLoaded()
+    if (req.method === "GET" && (req.path === "/x/auth/isUser" || req.path === "/x/room/get-global")) {
+      await reloadIfStale(10000)
+    }
+  } catch (err) {
+    console.error(err)
+  }
+  if (req.method !== "GET") {
+    const originalEnd = res.end.bind(res)
+    let ended = false
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    res.end = ((...args: any[]) => {
+      if (ended) return (originalEnd as any)(...args)
+      ended = true
+      saveState()
+        .catch((err) => console.error(err))
+        .finally(() => (originalEnd as any)(...args))
+      return res
+    }) as typeof res.end
+  }
+  next()
+})
 
 app.use(sessionUserBinder)
 
-app.use(express.static("public"))
+const projectRoot = [path.resolve(__dirname, "../../.."), path.resolve(__dirname, "../..")].find((dir) =>
+  fs.existsSync(path.join(dir, "views"))
+) as string
+app.use(express.static(path.join(projectRoot, "public")))
+app.set("views", path.join(projectRoot, "views"))
 app.set("view engine", "ejs")
 
 const PORT: number = cfg.APP_PORT as number
@@ -126,15 +145,20 @@ app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
   return
 })
 
-const server = app.listen(PORT, () => {
-  startModelRemover()
-  console.log(`ONLINE >> http://localhost:${PORT}`)
-  console.log(`APP >> http://localhost:${PORT}/app`)
-})
+const server = http.createServer(app)
+if (!process.env.VERCEL) {
+  server.listen(PORT, () => {
+    startModelRemover()
+    console.log(`ONLINE >> http://localhost:${PORT}`)
+    console.log(`APP >> http://localhost:${PORT}/app`)
+  })
+}
+export default server
 
 const wss = new WebSocketServer({ server })
 
-wss.on("connection", (ws, req) => {
+wss.on("connection", async (ws, req) => {
+  await ensureLoaded().catch((err) => console.error(err))
   const { query } = parse(req.url!, true)
   const clientId = query.id?.toString()
   if (!clientId) {
@@ -166,6 +190,7 @@ wss.on("connection", (ws, req) => {
     try {
       const msg = JSON.parse(data.toString())
       processSocketMessages({ ...msg, from: clientId, uid: userid })
+      saveState().catch((err) => console.error(err))
     } catch (err) {
       console.error("Failed to parse JSON:", err)
     }

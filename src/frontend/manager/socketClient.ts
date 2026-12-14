@@ -36,6 +36,7 @@ export class SocketClient {
   private start(): void {
     this.ws = new WebSocket(`ws${window.location.protocol === "https:" ? "s" : ""}://${this.host}?id=${this.id}`)
 
+    this.ws.addEventListener("open", () => { this.attemp = 0 })
     this.ws.addEventListener("error", socketError)
     this.ws.addEventListener("message", socketMessage)
     this.ws.addEventListener("close", () => this.onClosed(), { once: true })
@@ -47,20 +48,11 @@ export class SocketClient {
   async reconnect(): Promise<void> {
     this.lockAll()
     this.attemp++
-    if (this.attemp >= 4) {
-      new ForceClose({
-        msg_1: '<i class="fa-duotone fa-solid fa-wifi-slash"></i>',
-        msg_2: lang.CLOUD_TIMEOUT,
-        action_url: "/app",
-        action_text: "RELOAD"
-      })
-      return
-    }
-    if (this.attemp <= 1) {
+    if (this.attemp === 1) {
       notip({ ic: "plug-circle-xmark", a: "DISCONNECTED", c: "4" })
       await modal.waittime(5000)
     }
-    if (this.attemp <= 3) notip({ ic: "circle-notch fa-spin", a: `RECONNECTING #${this.attemp}`, c: "5" })
+    notip({ ic: "circle-notch fa-spin", a: `RECONNECTING #${this.attemp}`, c: "5" })
 
     const reconnectUser = await xhr.get("/x/auth/isUser")
 

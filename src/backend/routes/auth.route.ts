@@ -50,7 +50,7 @@ router.get("/logout", (req: Request, res: Response) => {
 })
 
 router.get("/:provider/callback", async (req: Request, res: Response) => {
-  const { provider } = req.params
+  const { provider } = req.params as { [key: string]: string }
   if (!provider) {
     res.status(400).json({ ok: false, code: 400 })
     return
@@ -92,7 +92,7 @@ router.get("/:provider/callback", async (req: Request, res: Response) => {
 })
 
 router.get("/:provider", cdUser, (req: Request, res: Response) => {
-  const { provider } = req.params
+  const { provider } = req.params as { [key: string]: string }
   if (!isProviderValid(provider)) {
     res.status(400).json({ ok: false, code: 400 })
     return
