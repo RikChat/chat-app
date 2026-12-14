@@ -74,7 +74,10 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
       if (ended) return (originalEnd as any)(...args)
       ended = true
       const saving = saveState().catch((err) => console.error(err))
-      const bounded = new Promise<void>((resolve) => setTimeout(resolve, 2000))
+      // Story harus sudah tersinkron sebelum respons selesai, supaya teman
+      // yang membuka daftar Story di instance lain langsung melihatnya.
+      const saveWaitMs = req.path === "/x/stories/new" || req.path.startsWith("/x/stories/delete/") ? 15000 : req.path.startsWith("/x/stories/view/") ? 5000 : 2000
+      const bounded = new Promise<void>((resolve) => setTimeout(resolve, saveWaitMs))
       Promise.race([saving, bounded]).finally(() => (originalEnd as any)(...args))
       return res
     }) as typeof res.end
