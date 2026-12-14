@@ -1,1 +1,18 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","buildCommand":"npm run build","functions":{"api/index.js":{"includeFiles":"dist/bundle/**,views/**,public/**,src/backend/html/**","maxDuration":300}},"installCommand":"npm install","rewrites":[{"destination":"/api/index.js","source":"/(.*)"}]}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "dist/bundle/**,views/**,public/**,src/backend/html/**",
+      "maxDuration": 300
+    }
+  },
+  "installCommand": "npm install",
+  "rewrites": [
+    {
+      "destination": "/api/index.js",
+      "source": "/(.*)"
+    }
+  ],
+  "outputDirectory": "public"
+}
