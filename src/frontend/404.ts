@@ -1,3 +1,4 @@
+import "@fortawesome/fontawesome-free/css/all.min.css"
 import "./sass/404.scss"
 
 const canvas = <HTMLCanvasElement>document.querySelector(".icon")

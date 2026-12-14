@@ -116,6 +116,15 @@ module.exports = {
         }
       },
       {
+        test: /\.css$/i,
+        use: [MiniCssExtractPlugin.loader, "css-loader"]
+      },
+      {
+        test: /\.(woff2?|ttf|eot)$/i,
+        type: "asset/resource",
+        generator: { filename: "fonts/[name][ext]" }
+      },
+      {
         test: /\.s[ac]ss$/i,
         use: [MiniCssExtractPlugin.loader, "css-loader", "sass-loader"]
       }

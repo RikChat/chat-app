@@ -1,0 +1,26 @@
+// Font Awesome Free self-hosted menggantikan CDN Pro (site-assets 403 di domain kita).
+// Style Pro (duotone/light/thin/sharp) dipetakan ke Free Solid, ikon Pro ke padanan Free.
+.fa-duotone,
+.fa-light,
+.fa-thin,
+.fa-sharp,
+.fa-sharp-duotone {
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+}
+.fa-camera-polaroid::before { content: "\f083"; } // camera-retro
+.fa-code-simple::before { content: "\f121"; } // code
+.fa-do-not-enter::before { content: "\f05e"; } // ban
+.fa-filter-list::before { content: "\f0b0"; } // filter
+.fa-handshake-simple-slash::before { content: "\f2b5"; } // handshake
+.fa-paper-plane-top::before { content: "\f1d8"; } // paper-plane
+.fa-pencil-mechanical::before { content: "\f303"; } // pencil
+.fa-phone-hangup::before { content: "\f3dd"; } // phone-slash
+.fa-sign-posts-wrench::before { content: "\f7d9"; } // screwdriver-wrench
+.fa-sparkles::before { content: "\f72b"; } // wand-magic-sparkles
+.fa-spinner-third::before { content: "\f110"; } // spinner
+.fa-trash-xmark::before { content: "\f2ed"; } // trash-can
+.fa-user-crown::before { content: "\f521"; } // crown
+.fa-volume::before { content: "\f028"; } // volume-high
+.fa-arrow-down-left::before { content: "\f063"; } // arrow-down
+.fa-arrow-up-right::before { content: "\f062"; } // arrow-up
