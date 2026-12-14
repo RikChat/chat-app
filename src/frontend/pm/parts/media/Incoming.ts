@@ -35,8 +35,8 @@ export default class Incoming {
     const eimg = kel("div", "img")
 
     const img = new Image()
-    img.onerror = () => (img.src = "/assets/user.jpg")
-    img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg"
+    img.onerror = () => (img.src = "/assets/user.jpg?v=2")
+    img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg?v=2"
     img.alt = this.user.username
     eimg.append(img)
 

@@ -75,8 +75,8 @@ export default class Account implements PrimaryClass {
     }
     if (outer.firstChild) outer.firstChild.remove()
     const img = new Image()
-    img.onerror = () => (img.src = "/assets/user.jpg")
-    img.src = db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg"
+    img.onerror = () => (img.src = "/assets/user.jpg?v=2")
+    img.src = db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg?v=2"
     img.alt = db.me.username
     outer.prepend(img)
   }

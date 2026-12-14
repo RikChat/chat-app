@@ -22,7 +22,7 @@ export const renderer: Partial<Renderer> = {
     return `<code>${text}</code>`
   },
   image({ href, title, text }) {
-    let out = `<img src="${href}" alt="${text}" onerror="this.src='/assets/error.jpg'"`
+    let out = `<img src="${href}" alt="${text}" onerror="this.src='/assets/error.jpg?v=2'"`
     if (title) {
       out += ` title="${escapeHTML(title)}"`
     }

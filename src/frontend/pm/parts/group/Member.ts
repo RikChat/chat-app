@@ -51,9 +51,9 @@ export default class Member {
       this.left.append(wrap)
     }
 
-    this.img.onerror = () => (this.img.src = "/assets/user.jpg")
+    this.img.onerror = () => (this.img.src = "/assets/user.jpg?v=2")
     this.img.alt = this.user.username
-    this.img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg"
+    this.img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg?v=2"
   }
   setUname(uname?: string): void {
     if (uname) this.user.username = uname

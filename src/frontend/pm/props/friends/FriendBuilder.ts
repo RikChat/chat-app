@@ -24,8 +24,8 @@ export default class FriendBuilder {
 
     this.img = new Image()
     this.img.alt = this.user.username
-    this.img.onerror = () => (this.img.src = `/assets/user.jpg`)
-    this.img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg"
+    this.img.onerror = () => (this.img.src = `/assets/user.jpg?v=2`)
+    this.img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg?v=2"
     this.img.width = 50
 
     const ecimg = kel("div", "img")

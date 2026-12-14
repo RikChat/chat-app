@@ -31,7 +31,7 @@ export default class Invites {
     const imgparent = kel("div", "img")
     this.img = new Image()
     this.img.alt = "Group"
-    this.img.src = "/assets/group.jpg"
+    this.img.src = "/assets/group.jpg?v=2"
     imgparent.append(this.img)
     const title = kel("div", "title")
     this.gname = kel("p", "name")
@@ -75,7 +75,7 @@ export default class Invites {
     this.img.alt = group.short
 
     if (group.image) {
-      this.img.onerror = () => (this.img.src = "/assets/group.jpg")
+      this.img.onerror = () => (this.img.src = "/assets/group.jpg?v=2")
       this.img.alt = group.short
       this.img.src = `/file/group/${group.image}`
     }

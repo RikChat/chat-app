@@ -1402,3 +1402,201 @@ body {
 .Room .mid .chatlist .card .optmenu .btn::after {
   display: none;
 }
+
+// ---------- Halaman Profil: satu kartu menyatu ala iOS/violet ----------
+.Profile .wall {
+  .profile-card {
+    max-width: 500px;
+    margin-inline: auto;
+    padding: 26px 20px 22px;
+    text-align: center;
+
+    .img {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      margin: 0 auto;
+
+      img {
+        width: 112px;
+        height: 112px;
+        border-radius: 50%;
+        object-fit: cover;
+        display: block;
+        box-shadow: 0 10px 24px rgba(108, 59, 255, 0.25);
+      }
+
+      .presence-dot {
+        right: 6px;
+        bottom: 6px;
+        width: 17px;
+        height: 17px;
+        border-width: 3.5px;
+      }
+    }
+
+    .displayname {
+      margin-top: 14px;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--ios-text);
+      word-break: break-word;
+    }
+
+    .username {
+      margin-top: 3px;
+      font-size: 15px;
+      color: var(--ios-secondary);
+      word-break: break-all;
+    }
+
+    .presence-line {
+      margin-top: 5px;
+      font-size: 13.5px;
+
+      &.is-online {
+        color: #16a34a;
+        font-weight: 600;
+      }
+
+      &.is-offline {
+        color: var(--ios-secondary);
+      }
+    }
+
+    .bio {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 0.5px solid var(--ios-separator);
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ios-text);
+      text-align: center;
+      word-break: break-word;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+
+      p {
+        margin: 0;
+      }
+    }
+  }
+
+  // Tiga tombol aksi sejajar satu baris, sama lebar.
+  .actions {
+    max-width: 500px;
+    margin-inline: auto;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 14px;
+    background: transparent;
+    box-shadow: none;
+
+    .btn {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 14px 4px 12px;
+      border: 0;
+      border-radius: 20px;
+      background: var(--ios-surface-solid);
+      box-shadow: 0 5px 16px rgba(43, 22, 110, 0.05);
+      color: var(--ios-text);
+      cursor: pointer;
+
+      i {
+        font-size: 21px;
+        color: var(--violet);
+      }
+
+      span {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: normal;
+      }
+
+      &:active {
+        background: var(--violet-soft);
+      }
+    }
+  }
+
+  // Hapus Pertemanan / tambah teman: baris rapi terpisah.
+  .options {
+    max-width: 500px;
+    margin-inline: auto;
+    padding: 6px;
+    overflow: hidden;
+
+    .btn {
+      width: 100%;
+      border-radius: 16px;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--ios-text);
+      cursor: pointer;
+
+      &.sr {
+        color: #e0243c;
+
+        i {
+          color: #e0243c;
+        }
+      }
+
+      &.sb {
+        color: var(--violet);
+
+        i {
+          color: var(--violet);
+        }
+      }
+
+      &.sg {
+        color: #16a34a;
+
+        i {
+          color: #16a34a;
+        }
+      }
+    }
+
+    .note {
+      padding: 12px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--ios-secondary);
+    }
+  }
+}
+
+// Halaman Akun: avatar bulat rapi, pola kartu sama.
+.Account .wall .userphoto {
+  background: transparent;
+  box-shadow: none;
+
+  .outer-img {
+    width: 112px;
+    height: 112px;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: 0 10px 24px rgba(108, 59, 255, 0.25);
+
+    img {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+    }
+  }
+}

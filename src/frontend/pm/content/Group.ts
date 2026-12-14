@@ -92,8 +92,8 @@ export default class Group implements PrimaryClass {
     }
     if (outer.firstChild) outer.firstChild.remove()
     const img = new Image()
-    img.onerror = () => (img.src = "/assets/group.jpg")
-    img.src = this.group.image ? `/file/group/${this.group.image}` : "/assets/group.jpg"
+    img.onerror = () => (img.src = "/assets/group.jpg?v=2")
+    img.src = this.group.image ? `/file/group/${this.group.image}` : "/assets/group.jpg?v=2"
     img.alt = this.group.short
     outer.prepend(img)
   }

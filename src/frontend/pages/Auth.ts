@@ -141,8 +141,8 @@ class SignEmail {
     this.el.innerHTML = `
     <div class="onboard-hero">
       <div class="onboard-circles">
-        <div class="circle navy"><img src="/assets/user.jpg" alt="" /></div>
-        <div class="circle violet"><img src="/assets/group.jpg" alt="" /></div>
+        <div class="circle navy"><img src="/assets/user.jpg?v=2" alt="" /></div>
+        <div class="circle violet"><img src="/assets/group.jpg?v=2" alt="" /></div>
         <div class="circle violet"><i class="fa-solid fa-comments"></i></div>
         <div class="circle navy"><img src="/assets/ctbg.png" alt="" /></div>
       </div>

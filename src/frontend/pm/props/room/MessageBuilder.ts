@@ -112,9 +112,9 @@ export default class MessageBuilder {
     }
     if (this.avatar && this.isNewUser) {
       this.img = new Image()
-      this.img.onerror = () => (this.img.src = "/assets/user.jpg")
+      this.img.onerror = () => (this.img.src = "/assets/user.jpg?v=2")
       this.img.alt = this.user.username
-      this.img.src = this.user.image ? `/file/user/${this.user.image}` : `/assets/user.jpg`
+      this.img.src = this.user.image ? `/file/user/${this.user.image}` : `/assets/user.jpg?v=2`
       this.avatar.append(this.img)
     }
   }

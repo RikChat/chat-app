@@ -25,6 +25,7 @@ export default class Profile implements PrimaryClass {
   private room?: Room
   private card?: FriendBuilder
   private wall: HTMLDivElement
+  private cardEl: HTMLDivElement
   private actions: HTMLDivElement
   private options?: HTMLDivElement | null
   private btnBack: HTMLDivElement
@@ -53,8 +54,10 @@ export default class Profile implements PrimaryClass {
   }
   writeWall(): void {
     this.wall = kel("div", "wall")
-    this.renDname()
+    this.cardEl = kel("div", "chp profile-card")
+    this.wall.append(this.cardEl)
     this.renImage()
+    this.renDname()
     this.renUname()
     this.renPresence()
     this.renBio()
@@ -67,22 +70,22 @@ export default class Profile implements PrimaryClass {
     if (this.user.id !== RikAIRoom.id) this.renOptions()
   }
   renImage(): void {
-    let eimage = qutor(".img", this.wall)
-    if (!eimage) eimage = kel("div", "chp img")
-    if (!this.wall.contains(eimage)) this.wall.append(eimage)
+    let eimage = qutor(".img", this.cardEl)
+    if (!eimage) eimage = kel("div", "img")
+    if (!this.cardEl.contains(eimage)) this.cardEl.append(eimage)
     while (eimage.lastChild) eimage.lastChild.remove()
     const img = new Image()
-    img.onerror = () => (img.src = "/assets/user.jpg")
-    img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg"
+    img.onerror = () => (img.src = "/assets/user.jpg?v=2")
+    img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg?v=2"
     img.alt = this.user.username
     eimage.prepend(img)
     if (typeof this.user.online === "boolean") applyPresence(this.user.id, this.user.online, this.user.lastSeen)
     eimage.append(presenceDot(this.user.id))
   }
   renPresence(): void {
-    let epresence = qutor(".presence-line", this.wall)
-    if (!epresence) epresence = kel("div", "chp presence-line")
-    if (!this.wall.contains(epresence)) this.wall.append(epresence)
+    let epresence = qutor(".presence-line", this.cardEl)
+    if (!epresence) epresence = kel("div", "presence-line")
+    if (!this.cardEl.contains(epresence)) this.cardEl.append(epresence)
     const info = knownPresence(this.user.id)
     epresence.dataset.presenceText = this.user.id
     epresence.innerText = presenceText(info)
@@ -90,22 +93,22 @@ export default class Profile implements PrimaryClass {
     epresence.classList.toggle("is-offline", !info.online)
   }
   renUname(): void {
-    let euname = qutor(".username", this.wall)
-    if (!euname) euname = kel("div", "chp username")
-    if (!this.wall.contains(euname)) this.wall.append(euname)
+    let euname = qutor(".username", this.cardEl)
+    if (!euname) euname = kel("div", "username")
+    if (!this.cardEl.contains(euname)) this.cardEl.append(euname)
     euname.innerText = `@${this.user.username}`
     if (this.user.badges) setbadge(euname, this.user.badges)
   }
   renDname(): void {
-    let edname = qutor(".displayname", this.wall)
-    if (!edname) edname = kel("div", "chp displayname")
-    if (!this.wall.contains(edname)) this.wall.append(edname)
+    let edname = qutor(".displayname", this.cardEl)
+    if (!edname) edname = kel("div", "displayname")
+    if (!this.cardEl.contains(edname)) this.cardEl.append(edname)
     edname.innerText = this.user.displayname
   }
   renBio(): void {
-    let ebio = qutor(".bio", this.wall)
-    if (!ebio) ebio = kel("div", "chp bio")
-    if (!this.wall.contains(ebio)) this.wall.append(ebio)
+    let ebio = qutor(".bio", this.cardEl)
+    if (!ebio) ebio = kel("div", "bio")
+    if (!this.cardEl.contains(ebio)) this.cardEl.append(ebio)
     let p = qutor("p", ebio)
     if (!p) p = kel("p")
     if (!ebio.contains(p)) ebio.append(p)

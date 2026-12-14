@@ -40,9 +40,9 @@ export default class PostCard {
     const euser = kel("div", "user")
     const imgparent = kel("div", "img")
     const img = new Image()
-    img.onerror = () => (img.src = "/assets/user.jpg")
+    img.onerror = () => (img.src = "/assets/user.jpg?v=2")
     img.alt = this.user.username
-    img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg"
+    img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg?v=2"
     imgparent.append(img)
     const names = kel("div", "name")
     const displayName = kel("div", "dname")
@@ -65,7 +65,7 @@ export default class PostCard {
     mediaPreloader.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>'
     media.append(mediaPreloader)
     const img = new Image()
-    img.onerror = () => (img.src = "/assets/error.jpg")
+    img.onerror = () => (img.src = "/assets/error.jpg?v=2")
     img.onload = () => mediaPreloader.remove()
     img.alt = this.post.img
     img.src = `/file/post/${this.post.id}/${this.post.img}`
