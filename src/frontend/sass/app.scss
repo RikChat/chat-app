@@ -21,3 +21,4 @@
 @use "./nrw";
 // Lapisan iOS harus paling akhir agar menimpa tema lama + aturan mobile.
 @use "./ios";
+@use "./iosfull";

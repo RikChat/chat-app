@@ -1,0 +1,524 @@
+// RIK FREE CHAT — redesign FULL iOS (di atas lapisan _ios.scss).
+// Acuan: iMessage / Messages iOS — large title, navigation bar blur,
+// daftar chat hairline, bubble berekor, tab bar iOS, dark mode sistem.
+
+:root {
+  color-scheme: light dark;
+  --ios-room-bg: #ffffff;
+  --ios-bubble-out: #007aff;
+  --ios-large-title: 34px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ios-bg: #000000;
+    --ios-surface: rgba(28, 28, 30, 0.82);
+    --ios-surface-solid: #1c1c1e;
+    --ios-fill: #2c2c2e;
+    --ios-separator: rgba(84, 84, 88, 0.55);
+    --ios-text: #ffffff;
+    --ios-secondary: #aeaeb2;
+    --ios-tertiary: #8e8e93;
+    --ios-blue: #0a84ff;
+    --ios-green: #30d158;
+    --ios-red: #ff453a;
+    --ios-bubble-in: #26252a;
+    --ios-room-bg: #000000;
+    --ios-bubble-out: #0a84ff;
+    --ios-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  .Chats .card-list .card:hover {
+    background: #2c2c2e;
+  }
+  .Room .bottom .field .input {
+    background: #1c1c1e;
+  }
+  .Auth .box .form .field .inp input:focus {
+    background: #2c2c2e;
+  }
+  .nav .box .btn.unseen::after {
+    border-color: #1c1c1e;
+  }
+  .Room .mid .chatlist .card.error .field {
+    background: #3a2321;
+  }
+  .Room .mid .chatlist .card .field .vc {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+// ---------- Large title navigation bar ----------
+.header {
+  height: 96px;
+
+  .header-identification {
+    height: 96px;
+    align-items: flex-end;
+    padding-bottom: 6px;
+    box-sizing: border-box;
+
+    .title {
+      font-size: var(--ios-large-title);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      padding: 0 8px 2px 16px;
+    }
+
+    .actions {
+      padding: 0 10px 0 0;
+
+      .btn {
+        background: rgba(120, 120, 128, 0.14);
+        width: 36px;
+        height: 36px;
+        font-size: 17px;
+      }
+    }
+  }
+
+  .header-options {
+    top: 100px;
+  }
+}
+
+.pmcenter {
+  top: 96px;
+  height: calc(100% - 96px);
+}
+
+// ---------- Daftar chat ala Messages ----------
+.Chats {
+  background: var(--ios-room-bg);
+
+  .type-list {
+    padding: 8px 16px 4px;
+
+    .card {
+      background: rgba(120, 120, 128, 0.14);
+    }
+  }
+
+  .card-list {
+    padding: 4px 0 8px;
+
+    .card {
+      padding: 8px 16px 8px 10px;
+      border-bottom: 0;
+      position: relative;
+
+      // Separator hairline mulai setelah avatar, seperti iOS.
+      &::after {
+        content: "";
+        position: absolute;
+        left: 76px;
+        right: 0;
+        bottom: 0;
+        height: 0.5px;
+        background: var(--ios-separator);
+        opacity: 0.65;
+      }
+
+      .left {
+        .img {
+          padding: 4px 8px 4px 6px;
+
+          img {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            object-fit: cover;
+          }
+        }
+
+        .detail {
+          .name {
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+          }
+
+          .last {
+            font-size: 15px;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+
+            .tick {
+              font-size: 12px;
+              color: var(--ios-tertiary);
+              margin-right: 2px;
+
+              &.tick-read {
+                color: var(--ios-blue);
+              }
+            }
+          }
+        }
+      }
+
+      .right {
+        .last {
+          font-size: 14px;
+        }
+      }
+    }
+  }
+}
+
+// ---------- Ruang chat ala iMessage ----------
+.Room {
+  background: var(--ios-room-bg);
+
+  .top {
+    height: 64px;
+    position: relative;
+
+    .left {
+      .btn-back {
+        font-size: 22px;
+        width: 34px;
+      }
+
+      // Avatar + nama di tengah navigation bar seperti iMessage.
+      .user {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        max-width: 46%;
+
+        .img {
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
+        .names {
+          text-align: center;
+          min-width: 0;
+
+          .uname {
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .dname {
+            display: none;
+          }
+        }
+      }
+    }
+
+    .right {
+      margin-left: auto;
+
+      .btn {
+        width: 38px;
+        height: 38px;
+        font-size: 19px;
+      }
+    }
+
+    .options {
+      top: 68px;
+    }
+  }
+
+  .mid {
+    height: calc(100% - (64px + 58px + env(safe-area-inset-bottom)));
+
+    .chatlist {
+      padding: 14px 18px 10px;
+      background: var(--ios-room-bg);
+
+      .card {
+        margin-top: 2px;
+
+        &.follow {
+          margin-top: 2px;
+        }
+
+        &:not(.follow) {
+          margin-top: 12px;
+        }
+
+        .field {
+          position: relative;
+          max-width: min(74%, 540px);
+          padding: 8px 14px 7px;
+          border-radius: 19px;
+          border-bottom-left-radius: 19px;
+          border-bottom-right-radius: 19px;
+          font-size: 17px;
+
+          .text {
+            font-size: 17px;
+            line-height: 1.32;
+            letter-spacing: -0.01em;
+          }
+
+          // Jam + ceklis di kanan bawah bubble, selalu kelihatan.
+          .time {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+            margin-top: 3px;
+            font-size: 11px;
+            line-height: 1;
+
+            .status {
+              display: inline-flex;
+              align-items: center;
+              min-height: 12px;
+
+              .tick-svg {
+                display: block;
+              }
+
+              i {
+                font-size: 12px;
+              }
+            }
+          }
+        }
+
+        // Ekor bubble iMessage hanya di pesan terakhir grup pengirim.
+        &.tail .field::before {
+          content: "";
+          position: absolute;
+          bottom: 0;
+          left: -7px;
+          width: 18px;
+          height: 18px;
+          background: var(--ios-bubble-in);
+          border-bottom-right-radius: 16px 14px;
+          z-index: -1;
+        }
+
+        &.tail .field::after {
+          content: "";
+          position: absolute;
+          bottom: 0;
+          left: -26px;
+          width: 26px;
+          height: 18px;
+          background: var(--ios-room-bg);
+          border-bottom-right-radius: 10px;
+          z-index: -1;
+        }
+
+        &.me {
+          .field {
+            background: var(--ios-bubble-out);
+            border-bottom-left-radius: 19px;
+            border-bottom-right-radius: 19px;
+
+            .time {
+              color: rgba(255, 255, 255, 0.72);
+
+              .status-pending {
+                color: rgba(255, 255, 255, 0.75);
+              }
+
+              .status-sent {
+                color: rgba(255, 255, 255, 0.78);
+              }
+
+              .status-read {
+                color: #ffffff;
+              }
+
+              .status-failed {
+                color: #ffd60a;
+              }
+            }
+          }
+
+          &.tail .field::before {
+            left: auto;
+            right: -7px;
+            background: var(--ios-bubble-out);
+            border-bottom-right-radius: 0;
+            border-bottom-left-radius: 16px 14px;
+          }
+
+          &.tail .field::after {
+            left: auto;
+            right: -26px;
+            border-bottom-right-radius: 0;
+            border-bottom-left-radius: 10px;
+          }
+        }
+
+        &.error .field {
+          .time .status-failed {
+            color: var(--ios-red);
+          }
+        }
+      }
+    }
+  }
+
+  // Composer iMessage: tombol + abu, input pill, kirim biru bulat.
+  .bottom {
+    .field {
+      align-items: flex-end;
+
+      .input {
+        border-radius: 21px;
+        padding: 2px 4px 2px 14px;
+
+        .actions .btn {
+          width: 32px;
+          height: 32px;
+          background: rgba(120, 120, 128, 0.16);
+          color: var(--ios-secondary);
+          font-size: 16px;
+        }
+      }
+
+      .voice .btn {
+        width: 34px;
+        height: 34px;
+        margin-bottom: 4px;
+        font-size: 16px;
+        box-shadow: none;
+      }
+    }
+  }
+}
+
+// ---------- Menu konteks ala iOS (action sheet / context menu) ----------
+.Room .mid .chatlist .card .optmenu,
+.Room .top .options,
+.header .header-options {
+  border-radius: 14px;
+  min-width: 220px;
+
+  .btn {
+    font-size: 16px;
+    padding: 12px 14px;
+    border-radius: 0;
+    position: relative;
+
+    &:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 14px;
+      right: 0;
+      bottom: 0;
+      height: 0.5px;
+      background: var(--ios-separator);
+      opacity: 0.7;
+    }
+  }
+}
+
+// ---------- Tab bar / sidebar ----------
+.nav .box .btn {
+  p {
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  &.selected {
+    background: transparent;
+    color: var(--ios-blue);
+
+    i {
+      transform: scale(1.06);
+    }
+  }
+}
+
+// ---------- Profil / akun: grouped list iOS ----------
+.Profile,
+.Account {
+  .wall .options .btn,
+  .wall .actions .btn {
+    border-radius: 14px;
+  }
+}
+
+// ---------- Mobile: tab bar iOS penuh di bawah ----------
+@media (max-width: 850px) {
+  .header {
+    height: 92px;
+
+    .header-identification {
+      height: 92px;
+      padding-top: max(10px, env(safe-area-inset-top));
+    }
+
+    .header-options {
+      top: 96px;
+    }
+  }
+
+  .pmcenter {
+    top: 92px;
+    height: calc(100% - 92px);
+  }
+
+  .nav {
+    width: 100%;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    border: 0;
+    border-top: 0.5px solid var(--ios-separator);
+    border-radius: 0;
+    box-shadow: none;
+    padding-bottom: env(safe-area-inset-bottom);
+
+    .box {
+      border-radius: 0;
+      padding: 5px 4px 3px;
+
+      .btn {
+        min-height: 50px;
+        border-radius: 12px;
+        padding: 4px 2px 2px;
+
+        i {
+          font-size: 23px;
+        }
+
+        p {
+          font-size: 10px;
+        }
+
+        &.selected {
+          background: transparent;
+        }
+      }
+    }
+  }
+
+  .Chats {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .Room .mid .chatlist {
+    padding: 12px 16px 8px;
+
+    .card .field,
+    .card.me .field {
+      max-width: 78%;
+    }
+  }
+}

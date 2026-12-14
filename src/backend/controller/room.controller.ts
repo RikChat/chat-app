@@ -46,6 +46,26 @@ export async function sendMessage(uid: string, room_id: string, room_type: TRoom
   }
 
   const dbOld = (db.fileGet(chatkey, "room") || {}) as IMessageKeyB
+
+  // Anti-duplikat: kalau respons HTTP pertama hilang di jalan lalu klien
+  // retry dengan cid yang sama, kembalikan pesan yang sudah tersimpan
+  // alih-alih membuat pesan kedua. Status klien pun bisa berubah dari
+  // "mengirim" menjadi terkirim.
+  if (s.cid) {
+    const existingId = Object.keys(dbOld).find((k) => dbOld[k].cid === s.cid && dbOld[k].u === uid)
+    if (existingId) {
+      const users0 = room_id === "696969" ? getGlobalMembers(uid, dbOld) : cdb[chatkey].u
+      return {
+        code: 200,
+        data: {
+          chat: normalizeMessage(existingId, dbOld[existingId]),
+          roomdata: cdb[chatkey].t === "user" ? convertUser(room_id) : convertGroup(chatkey),
+          users: users0.map((usr) => getUser(uid, usr))
+        }
+      }
+    }
+  }
+
   const newChat: IMessageTempF = convertMessage(uid, s)
 
   if (s.type) {
@@ -93,7 +113,7 @@ export async function sendMessage(uid: string, room_id: string, room_type: TRoom
     }
   }
 
-  const chat_id = "c" + Date.now().toString(36)
+  const chat_id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
   newChat.timestamp = Date.now()
 
   dbOld[chat_id] = minimizeMessage(uid, newChat)

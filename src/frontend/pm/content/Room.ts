@@ -145,14 +145,17 @@ export default class Room implements PrimaryClass {
     this.middle.style.height = `calc(100% - (60px + ${totalHeight}px))`
   }
   async sendMessage(s: IWritterF): Promise<IRepB> {
-    await modal.waittime(1000)
     return await xhr.post(`/x/room/sendMessage/${this.data.type}/${this.data.id}`, s)
   }
   async sendNewMessage(s: IWritterF, message: MessageBuilder): Promise<void> {
     message.setStatus("pending")
     this.field.html.append(message.html)
     message.html.scrollIntoView({ behavior: "smooth" })
-    const messageSent = await this.sendMessage(s)
+    let messageSent = await this.sendMessage(s)
+    if (messageSent && messageSent.code === 429) {
+      await modal.waittime(1100)
+      messageSent = await this.sendMessage(s)
+    }
     if (!messageSent || !messageSent.ok) {
       message.setStatus("failed")
       this.isLocked = true
@@ -173,13 +176,18 @@ export default class Room implements PrimaryClass {
     }
     this.processUpdate(messageSent.data)
     const msg: IMessageF = messageSent.data.chat
+    // Rekonsiliasi id sementara -> id server, supaya event baca/edit/hapus
+    // berikutnya menemukan pesan ini (dulu id temp tidak pernah diganti).
+    message.id = msg.id
     message.setTimeStamp(msg.timestamp)
     message.update(msg)
     if (message.currentStatus === "pending") message.setStatus("sent")
     message.clickListener()
   }
   async createNewMessage(s: IWritterF): Promise<void> {
-    const msg = { ...convertMessage(db.me.id, s), id: Date.now().toString(36) }
+    const cid = "tmp" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+    s = { ...s, cid }
+    const msg = { ...convertMessage(db.me.id, s), id: cid }
     const message: MessageBuilder = new MessageBuilder(msg, db.me, this, s, true)
     this.field.send(message)
     this.sendNewMessage(s, message)

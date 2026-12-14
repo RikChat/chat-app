@@ -48,6 +48,7 @@ export interface IMessageB {
   r?: string
   dur?: number
   vc?: 1 | 0
+  cid?: string
 }
 
 export interface IChatB {

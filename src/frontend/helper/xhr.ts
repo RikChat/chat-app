@@ -4,10 +4,15 @@
 import { IRepB, IReqType } from "../../backend/types/validate.types"
 
 async function efetch(method: IReqType, url: string, s?: any): Promise<IRepB> {
+  // Timeout wajib: tanpa ini, request yang menggantung membuat status
+  // pesan stuck di "mengirim" selamanya tanpa jalan ke failed/retry.
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 45000)
   return await fetch(url, {
     method,
     headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: s ? JSON.stringify(s) : undefined
+    body: s ? JSON.stringify(s) : undefined,
+    signal: controller.signal
   })
     .then((res) => {
       return res.json()
@@ -16,8 +21,9 @@ async function efetch(method: IReqType, url: string, s?: any): Promise<IRepB> {
       return res
     })
     .catch((err) => {
-      return { code: 404, ok: false, msg: "ERROR", errors: err }
+      return { code: err?.name === "AbortError" ? 408 : 404, ok: false, msg: "ERROR", errors: err }
     })
+    .finally(() => clearTimeout(timer))
 }
 
 function exmlrequest(method: IReqType, url: string, s?: any, el?: boolean): Promise<IRepB> {

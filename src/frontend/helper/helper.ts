@@ -11,6 +11,7 @@ export function convertMessage(uid: string, s: IWritterF): IMessageTempF {
     reply: s.reply,
     text: s.text,
     type: s.type,
-    source: s.filesrc
+    source: s.filesrc,
+    cid: s.cid
   }
 }

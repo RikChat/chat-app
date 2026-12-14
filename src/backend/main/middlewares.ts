@@ -22,7 +22,7 @@ export function cdUser(req: Request, res: Response, next: NextFunction) {
   }
 
   if (userCDs.has(uid)) userCDs.delete(uid)
-  userCDs.set(uid, Date.now() + 1000)
+  userCDs.set(uid, Date.now() + 300)
   next()
 }
 export function isUser(req: Request, res: Response, next: NextFunction) {

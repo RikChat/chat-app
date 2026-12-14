@@ -294,7 +294,7 @@ class ProcessClient {
       const roomContent = userState.content as Room
       if (roomContent.data.id !== s.from) return
       roomContent.field.list.entries.forEach((msg) => {
-        if (msg.json.user.id === db.me.id) {
+        if (msg.json.user.id === db.me.id && msg.currentStatus !== "pending" && msg.currentStatus !== "failed") {
           msg.setStatus("read")
         }
       })

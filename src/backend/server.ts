@@ -62,9 +62,9 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     res.end = ((...args: any[]) => {
       if (ended) return (originalEnd as any)(...args)
       ended = true
-      saveState()
-        .catch((err) => console.error(err))
-        .finally(() => (originalEnd as any)(...args))
+      const saving = saveState().catch((err) => console.error(err))
+      const bounded = new Promise<void>((resolve) => setTimeout(resolve, 2000))
+      Promise.race([saving, bounded]).finally(() => (originalEnd as any)(...args))
       return res
     }) as typeof res.end
   }

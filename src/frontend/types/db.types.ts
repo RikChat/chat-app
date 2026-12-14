@@ -43,6 +43,7 @@ export interface IMessageTempF {
   edited?: number
   reply?: string
   source?: string
+  cid?: string
 }
 export interface IMessageF extends IMessageTempF {
   id: string

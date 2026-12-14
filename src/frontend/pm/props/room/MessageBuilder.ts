@@ -18,11 +18,16 @@ import { escapeHTML, escapeWhiteSpace, renderer } from "../../../helper/escaper"
 import CallMsgBuilder from "./CallMsgBuilder"
 import { RikAIRoom } from "../../../helper/AccountRikAI"
 
+const tickSvg = (double: boolean): string =>
+  `<svg class="tick-svg${double ? " tick-double" : ""}" viewBox="0 0 ${double ? 22 : 15} 12" width="${double ? 20 : 14}" height="11" fill="none" aria-hidden="true">` +
+  `<path d="M1.5 6.5 L5.5 10 L13 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+  (double ? `<path d="M8.5 6.5 L12.5 10 L20 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : "") +
+  `</svg>`
 const statusIcon: TStatusIcon = {
-  pending: '<i class="fa-duotone fa-solid fa-spinner-third fa-spin"></i>',
-  sent: '<i class="fa-regular fa-check"></i>',
-  read: '<i class="fa-regular fa-check-double"></i>',
-  failed: '<i class="fa-regular fa-rotate-left"></i>'
+  pending: '<i class="fa-solid fa-circle-notch fa-spin"></i>',
+  sent: tickSvg(false),
+  read: tickSvg(true),
+  failed: '<i class="fa-solid fa-rotate-left"></i>'
 }
 const msgoptIndex: { [key in MessageOptionType]: number } = {
   profile: 1,
@@ -83,8 +88,11 @@ export default class MessageBuilder {
 
     this.isNewUser = !userBefore || userBefore.id !== this.user.id
 
-    this.el = kel("div", "card")
-    if (!this.isNewUser) this.el.classList.add("follow")
+    this.el = kel("div", "card tail")
+    if (!this.isNewUser) {
+      this.el.classList.add("follow")
+      messageBefore?.html.classList.remove("tail")
+    }
     this.field = kel("div", "field")
     if (this.user.id === db.me.id) {
       this.el.classList.add("me")
@@ -417,7 +425,10 @@ export default class MessageBuilder {
   }
   setStatus(statusText: TStatusText): void {
     if (!this.sendStatus) return
+    // "read" tidak boleh turun lagi ke sent/pending oleh event yang telat.
+    if (this.lastStatus === "read" && statusText !== "read") return
     this.lastStatus = statusText
+    this.sendStatus.className = `status status-${statusText}`
     if (statusText === "failed") {
       this.clickListener("retry", "cancel")
       this.sendStatus.innerHTML = this.room.data.id === RikAIRoom.id ? "" : `${statusIcon[statusText]}`

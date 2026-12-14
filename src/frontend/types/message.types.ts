@@ -17,6 +17,7 @@ export interface IWritterF {
   reply?: string
   filesrc?: string
   filename?: string
+  cid?: string
 }
 
 export type MessageOptionType = "profile" | "copy" | "download" | "reply" | "edit" | "retry" | "delete" | "cancel"

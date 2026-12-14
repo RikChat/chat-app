@@ -35,7 +35,7 @@ export function transpileChat(s: IMessageF, lastuser?: IUserF | null, noStatus?:
 
   if (s.userid === myId && !noStatus) {
     const isRead: boolean = (s.readers || []).filter((usrid) => usrid !== myId)?.length >= 1
-    text = `<i class="fa-regular fa-check${isRead ? "-double" : ""}"></i> ` + text
+    text = `<i class="fa-solid fa-check${isRead ? "-double" : ""} tick${isRead ? " tick-read" : ""}"></i> ` + text
   }
 
   return text

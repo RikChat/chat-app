@@ -99,9 +99,31 @@ export async function reloadIfStale(maxAgeMs: number): Promise<void> {
   await loadFromBlob().catch((err) => console.error("blobSync reload:", err))
 }
 
+let saveRunning = false
+let saveDirty = false
+
 export function saveState(): Promise<void> {
   if (!enabled()) return Promise.resolve()
-  saveChain = saveChain.then(async () => {
+  if (saveRunning) {
+    saveDirty = true
+    return saveChain
+  }
+  saveRunning = true
+  saveChain = (async () => {
+    try {
+      do {
+        saveDirty = false
+        await uploadState()
+      } while (saveDirty)
+    } finally {
+      saveRunning = false
+    }
+  })()
+  return saveChain
+}
+
+async function uploadState(): Promise<void> {
+  try {
     const files: { [rel: string]: StoredFile } = {}
     const total = { bytes: 0 }
     for (const root of ROOTS) collect(root, files, total)
@@ -118,6 +140,7 @@ export function saveState(): Promise<void> {
       abortSignal: AbortSignal.timeout(20000)
     })
     lastSyncAt = Date.now()
-  }).catch((err) => console.error("blobSync save gagal:", err instanceof Error ? err.message : err))
-  return saveChain
+  } catch (err) {
+    console.error("blobSync save gagal:", err instanceof Error ? err.message : err)
+  }
 }

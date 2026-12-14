@@ -87,7 +87,8 @@ export function convertMessage(uid: string, s: IWritterF): IMessageTempF {
     reply: s.reply,
     text: s.text,
     type: s.type,
-    source: s.filesrc
+    source: s.filesrc,
+    cid: s.cid
   }
 }
 export function normalizeMessage(message_id: string, s: IMessageB): IMessageF {
@@ -101,11 +102,13 @@ export function normalizeMessage(message_id: string, s: IMessageB): IMessageF {
     edited: s.e,
     source: s.i,
     readers: s.w,
-    duration: s.dur
+    duration: s.dur,
+    cid: s.cid
   }
 }
 export function minimizeMessage(uid: string, s: IMessageTempF): IMessageB {
   const co: IMessageB = { u: uid, ts: s.timestamp }
+  if (s.cid) co.cid = s.cid
   if (s.text) co.txt = s.text
   if (s.edited) co.e = s.edited
   if (s.reply) co.r = s.reply
