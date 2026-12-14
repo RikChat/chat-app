@@ -51,7 +51,7 @@ export default class Settings implements PrimaryClass {
     this.el = kel("div", "Account pmcontent")
     this.el.innerHTML = `
     <div class="top">
-      <div class="btn btn-back"><i class="fa-solid fa-arrow-left"></i></div>
+      <div class="btn btn-back"><i class="fa-solid fa-chevron-left fa-fw"></i></div>
       <div class="sect-title">${lang.APP_SETTINGS}</div>
     </div>
     <div class="wall">

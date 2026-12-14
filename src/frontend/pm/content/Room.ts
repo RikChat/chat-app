@@ -139,8 +139,10 @@ export default class Room implements PrimaryClass {
     }
   }
   resizeMiddle(formHeight: number): void {
-    this.bottom.style.height = `${formHeight}px`
-    this.middle.style.height = `calc(100% - (60px + ${formHeight}px))`
+    const safeArea = Number.parseFloat(getComputedStyle(this.bottom).paddingBottom) || 0
+    const totalHeight = Math.max(formHeight, 58) + safeArea
+    this.bottom.style.height = `${totalHeight}px`
+    this.middle.style.height = `calc(100% - (60px + ${totalHeight}px))`
   }
   async sendMessage(s: IWritterF): Promise<IRepB> {
     await modal.waittime(1000)

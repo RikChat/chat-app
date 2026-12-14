@@ -44,7 +44,7 @@ export default class RoomTab {
     this.classBefore = s.classBefore
   }
   private createLeft(): void {
-    this.btnBack = kel("div", "btn btn-back", { e: '<i class="fa-solid fa-arrow-left"></i>' })
+    this.btnBack = kel("div", "btn btn-back", { e: '<i class="fa-solid fa-chevron-left fa-fw"></i>', a: { role: "button", "aria-label": "Kembali" } })
     const folder = this.data.type === "user" ? "user" : "group"
     this.img = new Image()
     this.img.onerror = () => (this.img.src = `/assets/${folder}.jpg`)
@@ -63,9 +63,9 @@ export default class RoomTab {
     this.left = kel("div", "left", { e: [this.btnBack, this.userParent] })
   }
   private createRight(): void {
-    this.btnVideo = kel("div", "btn btn-video", { e: `<i class="fa-solid fa-video fa-fw"></i>` })
-    this.btnVoice = kel("div", "btn btn-call", { e: `<i class="fa-solid fa-phone fa-fw"></i>` })
-    this.btnMore = kel("div", "btn btn-more", { e: `<i class="fa-solid fa-ellipsis-vertical fa-fw"></i>` })
+    this.btnVideo = kel("div", "btn btn-video", { e: `<i class="fa-solid fa-video fa-fw"></i>`, a: { role: "button", "aria-label": "Video call" } })
+    this.btnVoice = kel("div", "btn btn-call", { e: `<i class="fa-solid fa-phone fa-fw"></i>`, a: { role: "button", "aria-label": "Panggilan suara" } })
+    this.btnMore = kel("div", "btn btn-more", { e: `<i class="fa-solid fa-ellipsis fa-fw"></i>`, a: { role: "button", "aria-label": "Menu" } })
     this.right = kel("div", "right", { e: [this.btnVideo, this.btnVoice, this.btnMore] })
   }
   private createElement(): void {

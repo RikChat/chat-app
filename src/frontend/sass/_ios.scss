@@ -1,0 +1,1607 @@
+// RIK FREE CHAT — lapisan desain iOS ringan di atas struktur lama.
+// Putih/abu lembut, biru iOS, blur, sudut membulat, bayangan halus.
+
+:root {
+  --ios-bg: #f2f2f7;
+  --ios-surface: rgba(255, 255, 255, 0.84);
+  --ios-surface-solid: #ffffff;
+  --ios-fill: #e9e9ee;
+  --ios-separator: rgba(60, 60, 67, 0.18);
+  --ios-text: #1c1c1e;
+  --ios-secondary: #636366;
+  --ios-tertiary: #8e8e93;
+  --ios-blue: #007aff;
+  --ios-green: #34c759;
+  --ios-red: #ff3b30;
+  --ios-bubble-in: #e9e9eb;
+  --ios-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+  --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  scrollbar-color: rgba(60, 60, 67, 0.35) transparent;
+}
+
+body {
+  font-family: var(--ios-font);
+  background: var(--ios-bg);
+  color: var(--ios-text);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: var(--ios-font);
+}
+
+input,
+textarea {
+  color: var(--ios-text);
+}
+
+a {
+  color: var(--ios-blue);
+}
+
+::selection {
+  background: rgba(0, 122, 255, 0.25);
+  color: var(--ios-text);
+}
+
+// Ikon konsisten: satu ukuran optik, area sentuh rapi.
+.btn > i,
+.btn i.fa-solid,
+.btn i.fa-regular {
+  width: 1.25em;
+  text-align: center;
+  line-height: 1;
+}
+
+.header .actions .btn,
+.Room .top .btn,
+.Profile .top .btn,
+.Account .top .btn,
+.Posts .top .btn,
+.Empty .top .btn,
+.CreatePost .top .btn {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 20px;
+  color: var(--ios-blue);
+  transition: background-color 0.18s ease, transform 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.header .actions .btn:hover,
+.Room .top .btn:hover,
+.Profile .top .btn:hover,
+.Account .top .btn:hover,
+.Posts .top .btn:hover,
+.Empty .top .btn:hover,
+.CreatePost .top .btn:hover {
+  background: rgba(0, 122, 255, 0.1);
+}
+
+.btn:active {
+  transform: scale(0.96);
+}
+
+// Header blur ala iOS.
+.header {
+  background: var(--ios-surface);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 0.5px solid var(--ios-separator);
+  color: var(--ios-text);
+
+  .header-identification {
+    background: transparent;
+    height: 50px;
+
+    .title {
+      padding: 8px 16px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-transform: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .actions {
+      padding: 5px 10px;
+      gap: 2px;
+    }
+  }
+
+  .header-options {
+    background: var(--ios-surface);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 0.5px solid var(--ios-separator);
+    border-radius: 16px;
+    box-shadow: var(--ios-shadow);
+    padding: 6px;
+
+    .btn {
+      background: transparent;
+      color: var(--ios-text);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 15px;
+
+      i {
+        color: var(--ios-blue);
+        margin-right: 8px;
+      }
+
+      &:hover {
+        background: rgba(0, 122, 255, 0.1);
+        color: var(--ios-text);
+      }
+    }
+  }
+}
+
+// Sidebar desktop / tab bar.
+.nav {
+  background: var(--ios-surface);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-right: 0.5px solid var(--ios-separator);
+  color: var(--ios-secondary);
+
+  .box {
+    padding: 14px 10px;
+
+    .btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 64px;
+      margin-bottom: 6px;
+      padding: 9px 6px;
+      border: 0;
+      border-radius: 16px;
+      color: var(--ios-secondary);
+      transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+
+      i {
+        font-size: 22px;
+      }
+
+      p {
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.15;
+      }
+
+      &:hover {
+        background: rgba(0, 122, 255, 0.08);
+        color: var(--ios-blue);
+      }
+
+      &.selected {
+        background: rgba(0, 122, 255, 0.12);
+        color: var(--ios-blue);
+        border: 0;
+      }
+
+      &.unseen::after {
+        top: 8px;
+        right: 14px;
+        width: 9px;
+        height: 9px;
+        background: var(--ios-red);
+        border: 2px solid #fff;
+      }
+    }
+  }
+}
+
+// Daftar chat / teman / panggilan / cari.
+.Chats {
+  background: var(--ios-surface-solid);
+  color: var(--ios-text);
+
+  .type-list {
+    padding: 12px;
+    gap: 8px;
+
+    .card {
+      border: 0;
+      background: var(--ios-fill);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 600;
+
+      i {
+        color: var(--ios-secondary);
+        font-style: normal;
+
+        &.num {
+          color: var(--ios-blue);
+        }
+      }
+
+      &.on {
+        background: var(--ios-blue);
+        border-color: var(--ios-blue);
+
+        i,
+        i.num {
+          color: #fff;
+        }
+      }
+    }
+  }
+
+  .search {
+    padding: 10px 12px;
+    border-bottom: 0.5px solid var(--ios-separator);
+    color: var(--ios-secondary);
+
+    input {
+      padding: 10px 13px;
+      background: var(--ios-fill);
+      color: var(--ios-text);
+      border-radius: 12px;
+      font-size: 16px;
+
+      &::placeholder {
+        color: var(--ios-tertiary);
+      }
+    }
+
+    .btn {
+      background: var(--ios-blue);
+      color: #fff;
+      border-radius: 12px;
+      padding: 11px;
+      font-weight: 600;
+    }
+  }
+
+  .card-list {
+    .nomore {
+      color: var(--ios-tertiary);
+      font-style: normal;
+      font-size: 14px;
+    }
+
+    .btn-findmore,
+    .btn-global,
+    .btn-genai {
+      background: var(--ios-blue);
+      color: #fff;
+      border-radius: 999px;
+      padding: 11px 18px;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0, 122, 255, 0.28);
+    }
+
+    .card {
+      padding: 7px 14px 7px 8px;
+      gap: 8px;
+      border-bottom: 0.5px solid rgba(60, 60, 67, 0.1);
+
+      .left {
+        .img {
+          padding: 6px;
+
+          img {
+            width: 48px;
+            height: 48px;
+            box-shadow: inset 0 0 0 0.5px var(--ios-separator);
+          }
+        }
+
+        .detail {
+          .name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--ios-text);
+          }
+
+          .last {
+            font-size: 13px;
+            color: var(--ios-secondary);
+
+            .call-text {
+              color: var(--ios-secondary);
+            }
+          }
+        }
+      }
+
+      .right {
+        .last {
+          font-size: 12px;
+          color: var(--ios-tertiary);
+        }
+
+        .unread {
+          min-width: 20px;
+          width: auto;
+          height: 20px;
+          padding: 0 6px;
+          border-radius: 999px;
+          background: var(--ios-blue);
+          color: #fff;
+          font-size: 12px;
+          font-weight: 700;
+        }
+
+        .btn {
+          color: var(--ios-blue);
+          font-size: 20px;
+        }
+      }
+
+      &:hover {
+        background: #f2f2f7;
+      }
+    }
+  }
+}
+
+// Ruang chat.
+.Room {
+  background: #ffffff;
+  color: var(--ios-text);
+
+  .top {
+    height: 60px;
+    background: var(--ios-surface);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 0.5px solid var(--ios-separator);
+
+    .left,
+    .right {
+      background: transparent;
+    }
+
+    .left {
+      padding: 0 6px 0 2px;
+      gap: 2px;
+
+      .btn-back {
+        font-size: 20px;
+      }
+
+      .user {
+        gap: 9px;
+
+        .img {
+          width: 38px;
+          height: 38px;
+        }
+
+        .names {
+          .uname {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--ios-text);
+          }
+
+          .dname {
+            font-size: 12px;
+            color: var(--ios-secondary);
+          }
+        }
+      }
+    }
+
+    .right {
+      padding: 0 8px;
+      gap: 2px;
+
+      .btn {
+        font-size: 20px;
+      }
+    }
+
+    .options {
+      top: 64px;
+      right: 10px;
+      padding: 6px;
+      background: var(--ios-surface);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 0.5px solid var(--ios-separator);
+      border-radius: 16px;
+      box-shadow: var(--ios-shadow);
+
+      .btn {
+        background: transparent;
+        color: var(--ios-text);
+        border-radius: 10px;
+        padding: 11px 14px;
+
+        &:hover {
+          background: rgba(0, 122, 255, 0.1);
+          color: var(--ios-text);
+        }
+      }
+    }
+  }
+
+  .mid {
+    height: calc(100% - (60px + 58px + env(safe-area-inset-bottom)));
+
+    .gotolast {
+      right: 18px;
+      bottom: 18px;
+      background: var(--ios-surface);
+      color: var(--ios-blue);
+      border: 0.5px solid var(--ios-separator);
+      box-shadow: var(--ios-shadow);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .chatlist {
+      padding: 16px 14px;
+
+      .card {
+        margin-top: 6px;
+        gap: 7px;
+
+        .optmenu {
+          background: var(--ios-surface);
+          backdrop-filter: blur(24px) saturate(180%);
+          -webkit-backdrop-filter: blur(24px) saturate(180%);
+          border: 0.5px solid var(--ios-separator);
+          border-radius: 16px;
+          box-shadow: var(--ios-shadow);
+          padding: 5px;
+
+          .btn {
+            color: var(--ios-text);
+            border-radius: 10px;
+            padding: 10px 12px;
+
+            i {
+              color: var(--ios-blue);
+              margin-right: 7px;
+            }
+
+            &:hover {
+              background: rgba(0, 122, 255, 0.1);
+            }
+
+            &.opt-delete,
+            &.opt-cancel {
+              color: var(--ios-red);
+
+              i {
+                color: var(--ios-red);
+              }
+            }
+          }
+        }
+
+        .avatar {
+          min-width: 34px;
+
+          img {
+            width: 34px;
+            height: 34px;
+          }
+        }
+
+        .field {
+          max-width: min(78%, 560px);
+          padding: 9px 13px;
+          border-radius: 20px;
+          border-bottom-left-radius: 6px;
+          background: var(--ios-bubble-in);
+          color: var(--ios-text);
+          box-shadow: none;
+
+          .sender {
+            color: var(--ios-secondary);
+            font-size: 12px;
+            font-weight: 600;
+
+            &::before {
+              content: "";
+              margin: 0;
+            }
+          }
+
+          .embed {
+            border-left: 3px solid var(--ios-blue);
+            background: rgba(0, 122, 255, 0.1);
+            color: var(--ios-text);
+            border-radius: 10px;
+            padding: 7px 9px;
+          }
+
+          .attach {
+            .document {
+              color: var(--ios-blue);
+              border: 0;
+              background: rgba(0, 122, 255, 0.1);
+              border-radius: 12px;
+              padding: 9px 11px;
+
+              &::before {
+                font-family: "Font Awesome 6 Free";
+                font-weight: 900;
+              }
+            }
+
+            .img {
+              background: var(--ios-fill);
+              border-radius: 16px;
+            }
+
+            .voice {
+              min-width: min(260px, 62vw);
+              padding: 2px 0;
+              gap: 9px;
+
+              .icon-type {
+                color: var(--ios-blue);
+                font-size: 18px;
+              }
+
+              .control {
+                min-width: 36px;
+
+                .btn {
+                  width: 36px;
+                  height: 36px;
+                  display: grid;
+                  place-items: center;
+                  border-radius: 50%;
+                  background: var(--ios-blue);
+                  color: #fff;
+                  font-size: 15px;
+                  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+
+                  &::after {
+                    content: none;
+                  }
+                }
+              }
+
+              .range {
+                flex: 1;
+
+                input[type="range"] {
+                  width: 100%;
+                  height: 4px;
+                  border-radius: 999px;
+                  background: rgba(60, 60, 67, 0.28);
+                }
+
+                input[type="range"]::-webkit-slider-thumb {
+                  background: #fff;
+                  width: 16px;
+                  height: 16px;
+                  border: 0.5px solid var(--ios-separator);
+                  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
+                }
+
+                input[type="range"]::-moz-range-thumb {
+                  background: #fff;
+                  width: 16px;
+                  height: 16px;
+                  border: 0.5px solid var(--ios-separator);
+                  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.2);
+                }
+              }
+
+              .duration {
+                color: var(--ios-secondary);
+                font-size: 12px;
+                font-variant-numeric: tabular-nums;
+              }
+            }
+          }
+
+          .vc {
+            background: rgba(255, 255, 255, 0.55);
+            border-radius: 14px;
+
+            .vc-icon {
+              background: rgba(0, 122, 255, 0.12);
+              color: var(--ios-blue);
+
+              &::before {
+                font-family: "Font Awesome 6 Free";
+                font-weight: 900;
+              }
+            }
+
+            &.ct-missed,
+            &.ct-rejected {
+              color: var(--ios-red);
+            }
+
+            &.ct-outgoing,
+            &.ct-incoming {
+              color: var(--ios-green);
+            }
+
+            &.ct-now {
+              color: var(--ios-blue);
+            }
+          }
+
+          .text {
+            font-size: 16px;
+            line-height: 1.35;
+
+            .msg code {
+              background: rgba(60, 60, 67, 0.14);
+              color: inherit;
+              border-radius: 6px;
+            }
+
+            .msg pre {
+              background: rgba(60, 60, 67, 0.1);
+              border: 0;
+              border-radius: 12px;
+            }
+
+            .edited {
+              color: var(--ios-tertiary);
+            }
+
+            &.del {
+              color: var(--ios-secondary);
+            }
+          }
+
+          .time {
+            color: var(--ios-tertiary);
+            font-size: 11px;
+            margin-top: 2px;
+          }
+        }
+
+        &.me .field {
+          max-width: min(78%, 560px);
+          background: var(--ios-blue);
+          color: #fff;
+          border-bottom-left-radius: 20px;
+          border-bottom-right-radius: 6px;
+
+          .sender,
+          .time,
+          .text .edited {
+            color: rgba(255, 255, 255, 0.78);
+          }
+
+          .embed {
+            border-left-color: rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+          }
+
+          .attach {
+            .document {
+              background: rgba(255, 255, 255, 0.18);
+              color: #fff;
+            }
+
+            .voice {
+              .icon-type {
+                color: #fff;
+              }
+
+              .control .btn {
+                background: #fff;
+                color: var(--ios-blue);
+                box-shadow: none;
+              }
+
+              .range input[type="range"] {
+                background: rgba(255, 255, 255, 0.45);
+              }
+
+              .duration {
+                color: rgba(255, 255, 255, 0.85);
+              }
+            }
+          }
+        }
+
+        &.error .field {
+          background: #ffe5e3;
+
+          .time {
+            color: var(--ios-red);
+          }
+
+          .text p {
+            color: var(--ios-text);
+          }
+        }
+      }
+    }
+  }
+
+  .bottom {
+    background: var(--ios-surface);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-top: 0.5px solid var(--ios-separator);
+    min-height: calc(58px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+
+    .embed .box {
+      background: var(--ios-fill);
+      border-left: 3px solid var(--ios-blue);
+      border-radius: 12px;
+
+      .left {
+        color: var(--ios-text);
+      }
+    }
+
+    .attach {
+      border-bottom: 0.5px solid var(--ios-separator);
+
+      .media {
+        .name {
+          color: var(--ios-secondary);
+        }
+
+        .document {
+          color: var(--ios-blue);
+
+          &::before {
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+          }
+        }
+      }
+    }
+
+    .field {
+      gap: 7px;
+      padding: 8px 10px;
+
+      .input {
+        gap: 4px;
+        background: #fff;
+        border: 0.5px solid rgba(60, 60, 67, 0.28);
+        border-radius: 22px;
+        padding: 3px 5px 3px 13px;
+        min-height: 42px;
+
+        .actions {
+          gap: 0;
+
+          .btn {
+            width: 34px;
+            height: 34px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            color: var(--ios-blue);
+            font-size: 19px;
+          }
+        }
+
+        .textbox textarea {
+          color: var(--ios-text);
+          font-size: 16px;
+          line-height: 1.35;
+          padding: 6px 0;
+
+          &::placeholder {
+            color: var(--ios-tertiary);
+          }
+        }
+      }
+
+      .voice .btn {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        background: var(--ios-blue);
+        color: #fff;
+        font-size: 18px;
+        box-shadow: 0 5px 14px rgba(0, 122, 255, 0.3);
+      }
+    }
+
+    .recorder {
+      padding: 8px 12px;
+      gap: 10px;
+
+      .record-status {
+        color: var(--ios-red);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+
+        &::before {
+          content: "";
+          width: 9px;
+          height: 9px;
+          border-radius: 50%;
+          background: var(--ios-red);
+          animation: ios-record-pulse 1.1s ease-in-out infinite;
+        }
+      }
+
+      .timestamp {
+        color: var(--ios-text);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+
+      .btn-cancel {
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border-radius: 50%;
+        background: rgba(255, 59, 48, 0.12);
+        color: var(--ios-red);
+        font-size: 18px;
+      }
+
+      .voice .btn {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        background: var(--ios-green);
+        color: #fff;
+        font-size: 17px;
+        box-shadow: 0 5px 14px rgba(52, 199, 89, 0.32);
+
+        &.btn-spinning {
+          outline-color: rgba(52, 199, 89, 0.55);
+        }
+      }
+    }
+  }
+}
+
+@keyframes ios-record-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.78);
+  }
+}
+
+// Profil, akun, grup, posts, kosong.
+.Profile,
+.Account,
+.Posts,
+.Empty,
+.CreatePost {
+  background: var(--ios-bg);
+  color: var(--ios-text);
+
+  .top {
+    background: var(--ios-surface);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 0.5px solid var(--ios-separator);
+    color: var(--ios-text);
+    font-size: 17px;
+    font-weight: 600;
+  }
+}
+
+.Profile {
+  .wall {
+    .img img {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      box-shadow: var(--ios-shadow);
+    }
+
+    .displayname {
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .username {
+      font-size: 15px;
+      color: var(--ios-secondary);
+    }
+
+    .bio {
+      color: var(--ios-secondary);
+
+      &::before,
+      &::after {
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+        color: var(--ios-tertiary);
+        margin: 0 5px;
+      }
+    }
+
+    .actions .btn {
+      min-width: 104px;
+      padding: 12px;
+      border: 0;
+      border-radius: 16px;
+      background: var(--ios-surface-solid);
+      color: var(--ios-text);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      font-size: 15px;
+      font-weight: 600;
+
+      i {
+        color: var(--ios-blue);
+        font-size: 21px;
+        margin-bottom: 5px;
+      }
+    }
+
+    .options {
+      .btn {
+        background: var(--ios-surface-solid);
+        border-radius: 14px;
+        color: var(--ios-text);
+        box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+      }
+
+      .note {
+        color: var(--ios-secondary);
+      }
+    }
+  }
+}
+
+.Account {
+  .wall .chp .outer {
+    border: 0;
+    border-radius: 18px;
+    background: var(--ios-surface-solid);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.05);
+
+    .chp-t {
+      background: transparent;
+      color: var(--ios-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 11px;
+      padding: 12px 12px 2px;
+    }
+
+    .chp-e {
+      background: rgba(0, 122, 255, 0.08);
+      color: var(--ios-blue);
+      padding: 12px;
+    }
+
+    .chp-n {
+      color: var(--ios-secondary);
+    }
+  }
+
+  .wall .userphoto .outer-img {
+    border: 0;
+    border-radius: 50%;
+    box-shadow: var(--ios-shadow);
+
+    .btn {
+      background: rgba(0, 0, 0, 0.48);
+      color: #fff;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+  }
+
+  .wall .usersign a {
+    color: var(--ios-red);
+    border-bottom-color: var(--ios-red);
+  }
+}
+
+.Posts {
+  .wall {
+    .actions .btn-create {
+      background: var(--ios-blue);
+      color: #fff;
+      border-radius: 999px;
+      padding: 12px 20px;
+      font-weight: 600;
+      box-shadow: 0 7px 20px rgba(0, 122, 255, 0.3);
+    }
+
+    .post-wait,
+    .nomore {
+      color: var(--ios-tertiary);
+    }
+
+    .card {
+      background: var(--ios-surface-solid);
+      border-radius: 20px;
+      box-shadow: 0 2px 14px rgba(0, 0, 0, 0.05);
+      margin-top: 14px;
+      margin-bottom: 14px;
+
+      .media {
+        background: var(--ios-fill);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+
+      .options .opt-visitor .btn-likes.liked i {
+        color: var(--ios-red);
+      }
+    }
+
+    .comments .box {
+      background: var(--ios-surface);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 0.5px solid var(--ios-separator);
+      border-radius: 24px 24px 0 0;
+      box-shadow: var(--ios-shadow);
+
+      .comments-top,
+      .comments-bottom {
+        background: transparent;
+      }
+    }
+  }
+}
+
+.Empty .desc {
+  color: var(--ios-secondary);
+}
+
+// Login / splash.
+.Auth {
+  background: var(--ios-bg);
+  color: var(--ios-text);
+
+  .splash {
+    .icon img {
+      border-radius: 24px;
+      box-shadow: var(--ios-shadow);
+    }
+
+    .title h2 {
+      color: var(--ios-secondary);
+    }
+
+    .splash-loader p i {
+      color: var(--ios-blue);
+    }
+  }
+
+  .box {
+    background: var(--ios-surface-solid);
+    border: 0;
+    border-radius: 24px;
+    box-shadow: var(--ios-shadow);
+
+    .top {
+      background: transparent;
+      color: var(--ios-text);
+      padding: 24px 20px 4px;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .form .field {
+      a,
+      .btn-headback,
+      .btn-start-over a {
+        color: var(--ios-blue);
+      }
+
+      .btn-lang {
+        border-bottom-color: var(--ios-separator);
+        color: var(--ios-blue);
+        font-weight: 600;
+      }
+
+      .labels .btn-help {
+        color: var(--ios-blue);
+      }
+
+      .inp {
+        input {
+          background: var(--ios-fill);
+          color: var(--ios-text);
+          border: 0.5px solid transparent;
+          border-radius: 13px;
+          padding: 13px 14px;
+          font-size: 16px;
+
+          &:focus {
+            border-color: var(--ios-blue);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.16);
+          }
+        }
+
+        .btn {
+          background: var(--ios-fill);
+          color: var(--ios-text);
+          border-radius: 13px;
+          padding: 13px;
+          font-weight: 600;
+
+          &.btn-login {
+            background: var(--ios-blue);
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(0, 122, 255, 0.28);
+          }
+        }
+      }
+
+      .sm {
+        color: var(--ios-secondary);
+      }
+    }
+  }
+}
+
+// Modal, loading, notifikasi.
+.modal,
+.waiting,
+.loading {
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ios-text);
+
+  .box {
+    background: var(--ios-surface);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 0.5px solid var(--ios-separator);
+    border-radius: 22px;
+    box-shadow: var(--ios-shadow);
+  }
+}
+
+.modal .box {
+  .ic {
+    color: var(--ios-blue);
+  }
+
+  .inf {
+    a {
+      color: var(--ios-blue);
+    }
+
+    input[type="text"],
+    textarea {
+      background: var(--ios-fill);
+      color: var(--ios-text);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 16px;
+    }
+
+    .modal-radio-form .radio {
+      border-color: var(--ios-separator);
+      border-radius: 14px;
+
+      label input[type="radio"] {
+        background-color: #fff;
+        color: var(--ios-blue);
+        border: 1.5px solid var(--ios-tertiary);
+      }
+    }
+
+    .radio:has(:checked) {
+      border-color: var(--ios-blue);
+      background: rgba(0, 122, 255, 0.1);
+    }
+  }
+
+  .acts .btn,
+  .act .btn-ok {
+    border-radius: 13px;
+    padding: 12px;
+    font-size: 15px;
+  }
+
+  .acts .btn-cancel {
+    background: var(--ios-fill);
+    color: var(--ios-text);
+  }
+
+  .acts .btn-ok,
+  .act .btn-ok {
+    background: var(--ios-blue);
+    color: #fff;
+  }
+}
+
+.loading .box {
+  color: var(--ios-text);
+}
+
+.notip {
+  top: max(14px, env(safe-area-inset-top));
+  right: 14px;
+  background: rgba(28, 28, 30, 0.88);
+  color: #fff;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: var(--ios-shadow);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  padding: 14px 16px;
+
+  &.g {
+    background: rgba(36, 138, 61, 0.92);
+  }
+
+  &.y,
+  &.p,
+  &.rb {
+    background: rgba(28, 28, 30, 0.9);
+    border: 0;
+    color: #fff;
+  }
+
+  &.r {
+    background: rgba(215, 0, 21, 0.92);
+  }
+}
+
+// Panggilan masuk.
+.incoming {
+  background: rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+
+  .box {
+    background: var(--ios-surface);
+    backdrop-filter: blur(26px) saturate(180%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    border: 0.5px solid var(--ios-separator);
+    border-radius: 26px;
+    box-shadow: var(--ios-shadow);
+    color: var(--ios-text);
+    padding: 24px;
+
+    .caller {
+      flex-direction: column;
+      text-align: center;
+
+      .img {
+        width: 84px;
+        height: 84px;
+      }
+
+      .name .displayname {
+        font-size: 21px;
+        letter-spacing: -0.02em;
+      }
+
+      .name .username {
+        color: var(--ios-secondary);
+      }
+    }
+
+    .calltype {
+      color: var(--ios-secondary);
+      font-weight: 600;
+    }
+
+    .callactions {
+      gap: 12px;
+
+      .btn {
+        border-radius: 999px;
+        padding: 14px 10px;
+        font-size: 15px;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+      }
+
+      .btn-decline {
+        background: var(--ios-red);
+      }
+
+      .btn-answer {
+        background: var(--ios-green);
+      }
+    }
+
+    .callaction .btn-ignore {
+      background: var(--ios-fill);
+      color: var(--ios-secondary);
+      border-radius: 999px;
+      padding: 12px;
+      font-weight: 600;
+    }
+  }
+
+  &.ignored .box {
+    border-radius: 999px;
+    padding: 8px 14px;
+
+    .caller {
+      flex-direction: row;
+
+      .img {
+        width: 28px;
+        height: 28px;
+      }
+    }
+  }
+}
+
+// Layar call / video call.
+.call {
+  color: #fff;
+
+  .background {
+    background:
+      radial-gradient(circle at 50% 28%, rgba(0, 122, 255, 0.42), transparent 46%),
+      linear-gradient(180deg, #2c2c2e 0%, #111113 100%);
+
+    .profpic {
+      width: 132px;
+      height: 132px;
+
+      img {
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+      }
+    }
+  }
+
+  .videos {
+    background: #000;
+
+    .user,
+    .user video {
+      width: 100%;
+      height: 100%;
+    }
+
+    .user video {
+      object-fit: cover;
+    }
+
+    .me {
+      right: 16px;
+      bottom: 112px;
+      width: 104px;
+      height: 146px;
+      max-width: 104px;
+      max-height: 146px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36);
+      background: #1c1c1e;
+
+      video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 18px;
+        transform: scaleX(-1);
+      }
+    }
+  }
+
+  .btn {
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font-size: 21px;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    transition: transform 0.12s ease, background-color 0.18s ease;
+  }
+
+  .top {
+    padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.42), transparent);
+
+    .detail {
+      gap: 12px;
+
+      .btn-minimize {
+        width: 42px;
+        height: 42px;
+        font-size: 18px;
+      }
+
+      .caller {
+        .displayname {
+          font-size: 21px;
+          font-weight: 700;
+          letter-spacing: -0.02em;
+          text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+        }
+
+        .ts {
+          color: rgba(255, 255, 255, 0.78);
+          font-size: 14px;
+          font-variant-numeric: tabular-nums;
+          text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+        }
+      }
+    }
+
+    .act-info .card {
+      background: rgba(28, 28, 30, 0.62);
+      border-radius: 999px;
+      padding: 7px 11px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 13px;
+    }
+  }
+
+  .bottom {
+    padding: 14px 16px max(18px, env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.46), transparent);
+
+    .act-list {
+      justify-content: center;
+      gap: 14px;
+
+      .call-act {
+        gap: 14px;
+        background: transparent;
+        padding: 0;
+        border-radius: 0;
+
+        .btn {
+          color: #fff;
+        }
+
+        .btn-hangup {
+          width: 64px;
+          height: 64px;
+          background: var(--ios-red);
+          font-size: 24px;
+          box-shadow: 0 10px 26px rgba(255, 59, 48, 0.42);
+        }
+
+        .btn.active {
+          background: #fff;
+          color: var(--ios-red);
+        }
+      }
+
+      .call-act.disabled {
+        opacity: 0.45;
+        pointer-events: none;
+      }
+    }
+  }
+
+  &.minimized {
+    background: rgba(28, 28, 30, 0.92);
+    color: #fff;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+
+    .top,
+    .bottom {
+      background: transparent;
+      padding: 0;
+    }
+
+    .bottom .act-list .call-act .btn {
+      width: auto;
+      height: auto;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+}
+
+// Tab bar bawah ala iOS di HP.
+@media (max-width: 850px) {
+  .header {
+    background: var(--ios-surface);
+
+    .header-identification {
+      background: transparent;
+    }
+  }
+
+  .nav {
+    width: calc(100% - 24px);
+    bottom: max(10px, env(safe-area-inset-bottom));
+    border: 0.5px solid var(--ios-separator);
+    border-radius: 26px;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.14);
+    overflow: hidden;
+
+    .box {
+      width: 100%;
+      padding: 6px;
+      gap: 2px;
+      background: transparent;
+      border-radius: 26px;
+
+      .btn {
+        flex: 1;
+        min-width: 0;
+        min-height: 54px;
+        padding: 6px 2px;
+        border-radius: 20px;
+
+        i {
+          font-size: 21px;
+        }
+
+        p {
+          font-size: 10px;
+        }
+
+        &.nav-find {
+          display: none;
+        }
+
+        &.selected {
+          background: rgba(0, 122, 255, 0.12);
+          color: var(--ios-blue);
+        }
+
+        &.unseen::after {
+          top: 5px;
+          right: calc(50% - 17px);
+        }
+      }
+    }
+  }
+
+  .Chats {
+    padding-bottom: 104px;
+  }
+
+  .Room .mid .chatlist {
+    padding: 14px 10px;
+
+    .card .field,
+    .card.me .field {
+      max-width: 82%;
+    }
+  }
+
+  .call .videos .me {
+    width: 92px;
+    height: 132px;
+    max-width: 92px;
+    max-height: 132px;
+    bottom: 108px;
+  }
+}

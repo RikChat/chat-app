@@ -36,6 +36,8 @@ export default class VCall {
   callinterval: ReturnType<typeof setInterval> | null
   private startTime: number
   private videoCall: boolean
+  private connected: boolean
+  private destroyed: boolean
   constructor(s: { user: IUserF; video?: boolean }) {
     this.user = s.user
     this.isLocked = false
@@ -47,6 +49,8 @@ export default class VCall {
     this.speaker = false
     this.startTime = 0
     this.videoCall = s.video || false
+    this.connected = false
+    this.destroyed = false
     this.run()
   }
   private createElement(): void {
@@ -89,14 +93,14 @@ export default class VCall {
     this.leftAct = kel("div", "call-act disabled")
     this.rightAct = kel("div", "call-act")
     actList.append(this.leftAct, this.rightAct)
-    this.btnDeafen = kel("div", "btn btn-deafen", { e: '<i class="fa-solid fa-volume fa-fw"></i>' })
-    this.btnMute = kel("div", "btn btn-mute", { e: '<i class="fa-solid fa-microphone fa-fw"></i>' })
+    this.btnDeafen = kel("div", "btn btn-deafen", { e: '<i class="fa-solid fa-volume-high fa-fw"></i>', a: { role: "button", "aria-label": "Suara" } })
+    this.btnMute = kel("div", "btn btn-mute", { e: '<i class="fa-solid fa-microphone fa-fw"></i>', a: { role: "button", "aria-label": "Mikrofon" } })
     this.leftAct.append(this.btnDeafen, this.btnMute)
     if (this.videoCall) {
-      this.btnCam = kel("div", "btn btn-cam", { e: '<i class="fa-solid fa-video fa-fw"></i>' })
+      this.btnCam = kel("div", "btn btn-cam", { e: '<i class="fa-solid fa-video fa-fw"></i>', a: { role: "button", "aria-label": "Kamera" } })
       this.leftAct.prepend(this.btnCam)
     }
-    this.btnHangUp = kel("div", "btn btn-hangup", { e: '<i class="fa-solid fa-phone-hangup fa-fw"></i>' })
+    this.btnHangUp = kel("div", "btn btn-hangup", { e: '<i class="fa-solid fa-phone-slash fa-fw"></i>', a: { role: "button", "aria-label": "Tutup panggilan" } })
     this.rightAct.append(this.btnHangUp)
   }
   private writeInitialVideos(): void {
@@ -111,29 +115,30 @@ export default class VCall {
     }
   }
   private renderMeVideo(): void {
+    if (!this.videoCall || !this.videosRenderer || this.meMedia) return
     const meParent = kel("div", "me")
-    this.meMedia = document.createElement("video")
-    this.meMedia.muted = true
-    if (this.videosRenderer) {
-      meParent.append(this.meMedia)
-      this.videosRenderer.append(meParent)
-      this.meMedia.volume = 0
-      this.meMedia.onloadedmetadata = () => {
-        this.meMedia?.play()
-        if (this.meMedia) {
-          if (this.meMedia.muted) this.meMedia.muted = false
-          this.meMedia.volume = 0
-        }
-      }
-      this.meMedia.srcObject = this.mediaStream
-    }
+    const video = document.createElement("video")
+    video.muted = true
+    video.volume = 0
+    video.autoplay = true
+    video.playsInline = true
+    video.setAttribute("playsinline", "")
+    this.meMedia = video
+    meParent.append(video)
+    this.videosRenderer.append(meParent)
+    video.srcObject = this.mediaStream
+    void video.play().catch(() => {})
   }
   private async setMediaStream(): Promise<void> {
     this.mediaStream = await getPeerStream(this.videoCall)
     if (!this.mediaStream) {
-      await modal.alert(lang.CONTENT_NO_MEDIA_DEVICES)
+      await modal.alert(this.videoCall ? lang.CONTENT_NO_MEDIA_CAMERA || lang.CONTENT_NO_MEDIA_DEVICES : lang.CONTENT_NO_MEDIA_DEVICES)
       return this.destroy()
     }
+    this.microphone = true
+    this.speaker = true
+    this.camera = this.videoCall
+    this.leftAct.classList.remove("disabled")
     this.renderMeVideo()
   }
   async call(): Promise<void> {
@@ -142,8 +147,13 @@ export default class VCall {
     if (this.waiting && this.waiting === "hangup") {
       return this.destroy()
     }
-    this.timestamp.innerHTML = lang.CALL_CALLING
-    this.peer.call(this.mediaStream, this.videoCall)
+    this.timestamp.textContent = lang.CALL_CALLING
+    try {
+      await this.peer.call(this.mediaStream, this.videoCall)
+    } catch (err) {
+      console.warn("Gagal membuat offer panggilan", err)
+      await this.destroy()
+    }
   }
   async answer(offer: RTCSessionDescriptionInit, callKey?: string): Promise<void> {
     await this.setMediaStream()
@@ -151,21 +161,28 @@ export default class VCall {
     if (this.waiting && this.waiting === "hangup") {
       return this.destroy()
     }
-    this.timestamp.innerHTML = lang.CALL_CONNECTING
-    await this.peer.answer(this.mediaStream, offer, callKey)
+    this.timestamp.textContent = lang.CALL_CONNECTING
+    try {
+      await this.peer.answer(this.mediaStream, offer, callKey)
+    } catch (err) {
+      console.warn("Gagal menjawab panggilan", err)
+      await this.destroy()
+      return
+    }
     this.fixNegotiators()
   }
   private enableActions(): void {
-    this.clearTime()
-    if (this.videoCall) this.camera = true
-    this.microphone = true
-    this.speaker = true
+    if (this.connected || this.destroyed) return
+    this.connected = true
+    if (this.calltimeout) {
+      clearTimeout(this.calltimeout)
+      this.calltimeout = null
+    }
     this.leftAct.classList.remove("disabled")
-    this.timestamp.innerHTML = lang.CALL_CONNECTING
-    this.btnListener()
     this.startInterval()
   }
   private startInterval(): void {
+    if (this.callinterval) clearInterval(this.callinterval)
     this.startTime = Date.now()
     this.timestamp.innerHTML = sdate.durrNumber(Date.now() - this.startTime)
     this.callinterval = setInterval(() => {
@@ -178,7 +195,7 @@ export default class VCall {
       if (target instanceof Node === false) return
 
       if (this.btnCam && this.btnCam.contains(target)) {
-        if (!this.mediaStream || !this.peerMedia) return
+        if (!this.mediaStream) return
         this.camera = !this.camera
         this.mediaStream.getVideoTracks().forEach((track) => {
           track.enabled = this.camera
@@ -195,7 +212,7 @@ export default class VCall {
         }
         this.peer.send("camera-" + (this.camera ? "on" : "off"))
       } else if (this.btnMute.contains(target)) {
-        if (!this.mediaStream || !this.peerMedia) return
+        if (!this.mediaStream) return
         this.microphone = !this.microphone
         this.mediaStream.getAudioTracks().forEach((track) => {
           track.enabled = this.microphone
@@ -212,26 +229,25 @@ export default class VCall {
         }
         this.peer.send("microphone-" + (this.microphone ? "on" : "off"))
       } else if (this.btnDeafen.contains(target)) {
-        if (!this.peerMedia || !this.mediaStream) return
+        if (!this.mediaStream) return
         this.speaker = !this.speaker
-
-        this.peerMedia.volume = Number(this.speaker)
+        if (this.peerMedia) this.peerMedia.volume = Number(this.speaker)
 
         const icon = qutor("i", this.btnDeafen)
         if (this.speaker) {
           this.btnDeafen.classList.remove("active")
-          icon?.classList.remove("fa-volume-slash")
-          icon?.classList.add("fa-volume")
+          icon?.classList.remove("fa-volume-xmark")
+          icon?.classList.add("fa-volume-high")
         } else {
           this.btnDeafen.classList.add("active")
-          icon?.classList.remove("fa-volume")
-          icon?.classList.add("fa-volume-slash")
+          icon?.classList.remove("fa-volume-high")
+          icon?.classList.add("fa-volume-xmark")
         }
 
         this.peer.send("speaker-" + (this.speaker ? "on" : "off"))
       } else if (this.btnHangUp.contains(target)) {
-        this.peer.send("hangup")
-        this.destroy()
+        this.peer?.send("hangup")
+        void this.destroy()
       } else if (this.btnMinimize.contains(target)) {
         this.el.classList.add("out")
         await modal.waittime(500)
@@ -279,7 +295,7 @@ export default class VCall {
     let card = qutor(".deafen", this.actInfo)
     if (!card) {
       card = kel("div", "card deafen")
-      card.innerHTML = `<i class="fa-solid fa-volume-slash"></i> <span>${this.user.username} ${lang.CALL_DEAFEN}</span>`
+      card.innerHTML = `<i class="fa-solid fa-volume-xmark"></i> <span>${this.user.username} ${lang.CALL_DEAFEN}</span>`
     }
     if (isDeafen) {
       if (!this.actInfo.contains(card)) this.actInfo.append(card)
@@ -289,10 +305,18 @@ export default class VCall {
   }
   off(): void {
     socketClient.send({ type: "hangup", to: this.user.id })
-    this.peer.hangup()
+    this.peer?.hangup()
     if (this.peerMedia) {
+      this.peerMedia.pause()
+      this.peerMedia.srcObject = null
       this.peerMedia.remove()
       this.peerMedia = null
+    }
+    if (this.meMedia) {
+      this.meMedia.pause()
+      this.meMedia.srcObject = null
+      this.meMedia.remove()
+      this.meMedia = null
     }
     if (this.mediaStream) {
       this.mediaStream.getTracks().forEach((track) => track.stop())
@@ -311,16 +335,18 @@ export default class VCall {
     }
   }
   async destroy(): Promise<void> {
+    if (this.destroyed) return
+    this.destroyed = true
     this.clearTime()
     this.off()
-    if (this.el) this.el.remove()
+    this.el?.remove()
     epm().classList.remove("oncall")
-    userState.media = null
+    if (userState.media === this) userState.media = null
   }
   fixNegotiators(): void {
     if (negotiator[this.user.id]) {
       negotiator[this.user.id].forEach((callUpdate) => {
-        this.peer.handleSignal(callUpdate)
+        void this.peer.handleSignal(callUpdate)
       })
     }
     Object.keys(negotiator).forEach((k) => delete negotiator[k])
@@ -335,9 +361,11 @@ export default class VCall {
     this.writeActions()
     this.startHandler()
     this.btnListener()
+    // 45 detik berdering. Batas lama 10 detik memutus panggilan sebelum
+    // lawan sempat menjawab, terutama saat izin kamera/mikrofon lambat.
     this.calltimeout = setTimeout(() => {
-      this.btnHangUp.click()
-    }, 10000)
+      if (!this.connected) void this.destroy()
+    }, 45000)
   }
   private startHandler(): void {
     this.peer = new PeerCallHandler({
@@ -345,29 +373,31 @@ export default class VCall {
         socketClient.send({ ...data, to: this.user.id })
       },
       onStream: (stream) => {
-        if (this.videoCall) {
-          if (!this.peerMedia) {
-            this.peerMedia = document.createElement("video")
-            this.peerMedia.muted = true
-          }
-          this.peerMedia.onloadedmetadata = () => {
-            this.peerMedia?.play()
-            if (this.peerMedia?.muted) this.peerMedia.muted = false
-            this.renderPeerVideo()
-            this.enableActions()
-          }
-        } else {
-          if (!this.peerMedia) {
+        if (this.destroyed) return
+        if (!this.peerMedia) {
+          if (this.videoCall) {
+            const video = document.createElement("video")
+            video.autoplay = true
+            video.playsInline = true
+            video.setAttribute("playsinline", "")
+            this.peerMedia = video
+          } else {
             this.peerMedia = new Audio()
-            this.peerMedia.muted = true
-          }
-          this.peerMedia.oncanplay = () => {
-            this.peerMedia?.play()
-            if (this.peerMedia?.muted) this.peerMedia.muted = false
-            this.enableActions()
+            this.peerMedia.autoplay = true
           }
         }
-        this.peerMedia.srcObject = stream
+        this.peerMedia.volume = Number(this.speaker)
+        if (this.peerMedia.srcObject !== stream) this.peerMedia.srcObject = stream
+        if (this.videoCall) this.renderPeerVideo()
+        const playRemote = () => {
+          this.enableActions()
+          void this.peerMedia?.play().catch((err) => console.warn("Media lawan gagal diputar", err))
+        }
+        if (this.peerMedia.readyState >= 2) playRemote()
+        else {
+          this.peerMedia.onloadedmetadata = playRemote
+          this.peerMedia.oncanplay = playRemote
+        }
       },
       onMessage: (message) => {
         switch (message) {
@@ -390,15 +420,15 @@ export default class VCall {
             this.infoDeafen(true)
             break
           case "hangup":
-            this.destroy()
+            void this.destroy()
             break
           default:
             break
         }
       },
-      onDisconnected: () => this.destroy(),
-      onUnavailable: () => this.destroy(),
-      onConnectionFailed: () => this.destroy()
+      onDisconnected: () => void this.destroy(),
+      onUnavailable: () => void this.destroy(),
+      onConnectionFailed: () => void this.destroy()
     })
   }
 }

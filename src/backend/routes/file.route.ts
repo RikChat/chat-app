@@ -37,6 +37,16 @@ router.get("/group/:imgsrc", (req: Request, res: Response) => {
   res.sendStatus(404)
   return
 })
+const MEDIA_TYPES: { [ext: string]: string } = {
+  m4a: "audio/mp4",
+  mp4: "video/mp4",
+  webm: "audio/webm",
+  ogg: "audio/ogg",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  opus: "audio/ogg"
+}
+
 router.get("/media/:roomtype/:roomid/:filename", (req: Request, res: Response) => {
   const { roomid, roomtype, filename } = req.params as { [key: string]: string }
   if (roomtype !== "user" && roomtype !== "group") {
@@ -45,7 +55,15 @@ router.get("/media/:roomtype/:roomid/:filename", (req: Request, res: Response) =
   }
   const file = roomFile(<string>req.user?.id, roomtype, roomid, filename)
   if (file) {
-    res.sendFile(file, { root: "./" })
+    const ext = filename.split(".").pop()?.toLowerCase() || ""
+    const headers: { [key: string]: string } = {
+      "Cache-Control": "private, max-age=86400",
+      "Content-Disposition": "inline"
+    }
+    // MIME eksplisit penting untuk pesan suara m4a/webm di Safari/Chrome;
+    // sendFile tetap menangani Range request untuk seek audio.
+    if (MEDIA_TYPES[ext]) headers["Content-Type"] = MEDIA_TYPES[ext]
+    res.sendFile(file, { root: "./", headers, acceptRanges: true })
     return
   }
   res.sendStatus(404)

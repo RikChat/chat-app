@@ -9,7 +9,7 @@ export default [
   {
     id: "find",
     txt: "APP_SEARCH",
-    c: "fa-solid fa-magnifying-glass",
+    c: "fa-solid fa-magnifying-glass fa-fw",
     run: () => {
       adap.swipe(new Find())
     }
@@ -17,7 +17,7 @@ export default [
   {
     id: "chats",
     txt: "APP_CHATS",
-    c: "fa-solid fa-comments",
+    c: "fa-solid fa-comment-dots fa-fw",
     run: () => {
       adap.swipe(new Chats())
     }
@@ -25,7 +25,7 @@ export default [
   {
     id: "friends",
     txt: "APP_FRIENDS",
-    c: "fa-solid fa-address-book",
+    c: "fa-solid fa-user-group fa-fw",
     run: () => {
       adap.swipe(new Friends())
     }
@@ -33,7 +33,7 @@ export default [
   {
     id: "calls",
     txt: "APP_CALLS",
-    c: "fa-solid fa-phone",
+    c: "fa-solid fa-phone fa-fw",
     run: () => {
       adap.swipe(new Calls())
     }
@@ -41,7 +41,7 @@ export default [
   {
     id: "posts",
     txt: "APP_POSTS",
-    c: "fa-solid fa-camera-polaroid",
+    c: "fa-solid fa-camera fa-fw",
     noactive: true,
     run: () => {
       adap.swipe(new Posts())

@@ -28,7 +28,7 @@ export default class HeaderBar implements PrimaryClass {
     this.eactions = kel("div", "actions")
     this.btn_find = kel("div", "btn btn-find", { e: `<i class="fa-solid fa-fw fa-magnifying-glass"></i>` })
     this.btn_settings = kel("div", "btn btn-settings", {
-      e: `<i class="fa-solid fa-fw fa-ellipsis-vertical"></i>`
+      e: `<i class="fa-solid fa-fw fa-ellipsis"></i>`
     })
     appParent.append(this.apptitle, this.eactions)
     this.el.append(appParent)

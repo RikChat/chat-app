@@ -30,13 +30,21 @@ export class SocketClient {
   host?: string
   attemp: number
   private locker?: HTMLDivElement
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private pendingSignals: Array<{ data: any; expiresAt: number }>
   constructor() {
     this.attemp = 0
+    this.pendingSignals = []
   }
   private start(): void {
     this.ws = new WebSocket(`ws${window.location.protocol === "https:" ? "s" : ""}://${this.host}?id=${this.id}`)
 
-    this.ws.addEventListener("open", () => { this.attemp = 0 })
+    this.ws.addEventListener("open", () => {
+      this.attemp = 0
+      const now = Date.now()
+      const queued = this.pendingSignals.splice(0).filter((item) => item.expiresAt > now)
+      queued.forEach((item) => this.send(item.data))
+    })
     this.ws.addEventListener("error", socketError)
     this.ws.addEventListener("message", socketMessage)
     this.ws.addEventListener("close", () => this.onClosed(), { once: true })
@@ -60,7 +68,7 @@ export class SocketClient {
     if (reconnectUser.data?.v && reconnectUser.data.v !== db.version) {
       await modal.waittime(4200)
       new ForceClose({
-        msg_1: '<i class="fa-duotone fa-solid fa-sign-posts-wrench"></i>',
+        msg_1: '<i class="fa-solid fa-screwdriver-wrench"></i>',
         msg_2: lang.CLOUD_OUTDATED,
         action_url: "/app",
         action_text: "UPDATE APP"
@@ -104,7 +112,7 @@ export class SocketClient {
   private async onClosed(): Promise<void> {
     this.ws = undefined
     qutor(".modal .btn-cancel")?.click()
-    if (userState.media) userState.media.destroy()
+    if (userState.media) void userState.media.destroy()
     if (userState.incoming) userState.incoming.destroy()
     this.reconnect()
   }
@@ -114,8 +122,15 @@ export class SocketClient {
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   send(data: any): void {
-    if (this.ws && this.ws.readyState === this.ws.OPEN) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ ...data, identifier: "rikfreechat" }))
+      return
+    }
+    // Signaling call jangan hilang hanya karena WebSocket sedang
+    // menyambung ulang sesaat; antrekan maksimal 15 detik.
+    if (["offer", "answer", "candidate", "hangup", "reject"].includes(data?.type)) {
+      this.pendingSignals.push({ data, expiresAt: Date.now() + 15000 })
+      if (this.pendingSignals.length > 100) this.pendingSignals.splice(0, this.pendingSignals.length - 100)
     }
   }
   init(s: IAccountB /*s: { id: string; host: string }*/): void {
@@ -126,7 +141,8 @@ export class SocketClient {
     if (s.me) db.me = s.me
     if (s.c) db.c = s.c
     if (s.v) db.version = s.v
-    peerConfiguration.config = s.peer
+    // Jangan timpa STUN publik bawaan dengan config kosong dari server.
+    if (s.peer?.iceServers?.length) peerConfiguration.config = s.peer
 
     this.start()
   }

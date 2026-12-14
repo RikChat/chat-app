@@ -17,10 +17,12 @@ export default class Incoming {
   private btnIgnore: HTMLDivElement
   user: IUserF
   private data: ICallUpdateF
+  private timeout: ReturnType<typeof setTimeout> | null
   constructor(s: { data: ICallUpdateF }) {
     this.isLocked = false
     this.user = s.data.user
     this.data = s.data
+    this.timeout = null
   }
   createElement(): void {
     this.box = kel("div", "box")
@@ -65,7 +67,7 @@ export default class Incoming {
   renCommits(): void {
     const callActions = kel("div", "callactions")
     this.btnDecline = kel("div", "btn btn-decline")
-    this.btnDecline.innerHTML = `<i class="fa-solid fa-phone-hangup fa-fw"></i> ${lang.INCOMING_DECLINE}`
+    this.btnDecline.innerHTML = `<i class="fa-solid fa-phone-slash fa-fw"></i> ${lang.INCOMING_DECLINE}`
     this.btnAnswer = kel("div", "btn btn-answer")
     this.btnAnswer.innerHTML = `<i class="fa-solid fa-phone fa-fw"></i> ${lang.INCOMING_ANSWER}`
     callActions.append(this.btnDecline, this.btnAnswer)
@@ -87,10 +89,14 @@ export default class Incoming {
         this.el.classList.remove("out")
         this.el.classList.add("ignored")
       } else if (this.btnAnswer.contains(e.target)) {
+        if (this.isLocked) return
+        this.isLocked = true
         this.destroy()
         const vcall = new VCall({ user: this.user, video: this.data.video })
-        vcall.answer(this.data.sdp, this.data.callKey)
+        void vcall.answer(this.data.sdp, this.data.callKey)
       } else if (this.btnDecline.contains(e.target)) {
+        if (this.isLocked) return
+        this.isLocked = true
         this.destroy()
         socketClient.send({ type: "reject", to: this.user.id, callKey: this.data.callKey })
       } else {
@@ -110,10 +116,13 @@ export default class Incoming {
     this.writeCallType()
     this.writeCallActions()
     this.btnListener()
+    this.timeout = setTimeout(() => this.destroy(), 45000)
   }
   destroy(): void {
-    this.el.remove()
-    userState.incoming = null
+    if (this.timeout) clearTimeout(this.timeout)
+    this.timeout = null
+    this.el?.remove()
+    if (userState.incoming === this) userState.incoming = null
   }
   run(): this {
     userState.incoming = this

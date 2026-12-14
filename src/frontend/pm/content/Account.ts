@@ -30,7 +30,7 @@ export default class Account implements PrimaryClass {
   }
   private createElement() {
     this.el = kel("div", "Account pmcontent")
-    this.btnBack = kel("div", "btn btn-back", { e: `<i class="fa-solid fa-arrow-left"></i>` })
+    this.btnBack = kel("div", "btn btn-back", { e: `<i class="fa-solid fa-chevron-left fa-fw"></i>` })
     const etitle = kel("div", "sect-title", { e: lang.APP_ACCOUNT })
     const top = kel("div", "top", { e: [this.btnBack, etitle] })
 

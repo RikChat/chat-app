@@ -157,6 +157,8 @@ export default class MessageBuilder {
       }
     }
     vid.controls = true
+    vid.playsInline = true
+    vid.preload = "metadata"
     vid.setAttribute("controlsList", "nodownload")
     vid.src = isTemp ? url : `/file/media/${this.room.data.type}/${this.room.id}/${url}`
     parent.prepend(vid)
@@ -168,20 +170,26 @@ export default class MessageBuilder {
       return this.attachFile(eattach, url, isTemp)
     }
     const audio = new Audio()
+    audio.preload = "metadata"
     const voice = new AudioBuilder({ msg: this, audio }).setType(this.s.type).run()
+    // Player langsung ditampilkan; cara lama menunggu canplay, sehingga
+    // pesan suara terlihat kosong/gagal di jaringan lambat.
+    eattach.prepend(voice.html)
+    let failed = false
     audio.onerror = () => {
+      if (failed) return
+      failed = true
       audio.remove()
       voice.remove()
       this.attachFile(eattach, url, isTemp)
     }
     audio.onended = () => {
-      voice.stop()
+      void voice.stop()
     }
     audio.ontimeupdate = () => {
       voice.time = audio.currentTime
     }
     audio.oncanplay = () => {
-      if (!eattach.contains(voice.html)) eattach.prepend(voice.html)
       if (!firstReady) {
         firstReady = true
         this.room.checkIfMediaReady()
@@ -189,6 +197,10 @@ export default class MessageBuilder {
     }
     audio.onloadedmetadata = () => {
       voice.text = audio.duration
+      if (!firstReady) {
+        firstReady = true
+        this.room.checkIfMediaReady()
+      }
     }
     audio.src = isTemp ? url : `/file/media/${this.room.data.type}/${this.room.id}/${url}`
     eattach.append(audio)

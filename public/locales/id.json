@@ -237,5 +237,7 @@
   "CONTACT_request": "Permintaan Pertemanan",
   "INC_VOICE": "Panggilan Suara Masuk",
   "INC_VIDEO": "Panggilan Video Masuk",
-  "AI_RATE_LIMIT": "Kamu saat ini sudah melebihi batas kuota <strong>RikAI</strong>.<br/>Silakan tunggu <strong>{TIME}</strong> untuk dapat mengobrol bersama <strong>RikAI</strong> kembali."
+  "AI_RATE_LIMIT": "Kamu saat ini sudah melebihi batas kuota <strong>RikAI</strong>.<br/>Silakan tunggu <strong>{TIME}</strong> untuk dapat mengobrol bersama <strong>RikAI</strong> kembali.",
+  "SEND": "Kirim",
+  "CONTENT_NO_MEDIA_CAMERA": "Harap izinkan RIK FREE CHAT untuk mengakses mikrofon dan kamera agar dapat menggunakan fitur ini"
 }

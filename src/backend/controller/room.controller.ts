@@ -1,5 +1,4 @@
 import fs from "fs"
-import Ffmpeg from "fluent-ffmpeg"
 import db from "../main/db"
 import { TRoomTypeF } from "../../frontend/types/room.types"
 import { IWritterF } from "../../frontend/types/message.types"
@@ -53,35 +52,43 @@ export async function sendMessage(uid: string, room_id: string, room_type: TRoom
     newChat.type = s.type
     if (msgValidTypes.find((vt) => vt === s.type)) {
       const dataurl = decodeURIComponent(s.filesrc as string)
-      const buffer = Buffer.from(dataurl.split(",")[1], "base64")
+      const base64 = dataurl.split(",")[1]
+      if (!base64) return { code: 400, msg: "MSG_NO_FILE_SENT" }
+      const buffer = Buffer.from(base64, "base64")
+      if (buffer.length < 1) return { code: 400, msg: "MSG_NO_FILE_SENT" }
       if (buffer.length > 2500000) return { code: 413, msg: "ACC_FILE_LIMIT" }
       const uniq = Date.now().toString(36)
       const fpath = "./dist/stg/room"
-      if (!fs.existsSync(`${fpath}`)) fs.mkdirSync(`${fpath}`)
-      if (!fs.existsSync(`${fpath}/${chatkey}`)) fs.mkdirSync(`${fpath}/${chatkey}`)
-      let fname = s.type === "voice" ? `voice-${uniq}-${uid}.ogg` : `${uniq}_${s.filename}`
-      fs.writeFileSync(`${fpath}/${chatkey}/${fname}`, buffer, "base64")
+      fs.mkdirSync(`${fpath}/${chatkey}`, { recursive: true })
 
+      let fname: string
       if (s.type === "voice") {
-        const covPath = `${fpath}/${chatkey}`
-        const covFname = fname.replace(".ogg", ".mp3")
-        const convertAudio: boolean = await new Promise((resolve) => {
-          Ffmpeg(`${covPath}/${fname}`)
-            .toFormat("mp3")
-            .save(`${covPath}/${covFname}`)
-            .on("end", () => {
-              resolve(true)
-            })
-            .on("error", () => {
-              resolve(false)
-            })
-        })
-        if (convertAudio === true) {
-          fs.rmSync(`${fpath}/${chatkey}/${fname}`)
-          fname = covFname
-        }
+        // Pertahankan format asli MediaRecorder (m4a/webm/ogg). Cara lama
+        // memaksa .ogg lalu mencoba ffmpeg yang tidak tersedia di Vercel,
+        // sehingga file WebM/MP4 berlabel OGG dan gagal diputar penerima.
+        const mime = /^data:([^;,]+)/i.exec(dataurl)?.[1]?.toLowerCase() || ""
+        const fromName = /\.([a-z0-9]{2,5})$/i.exec(s.filename || "")?.[1]?.toLowerCase()
+        const allowed = ["m4a", "mp4", "webm", "ogg", "mp3", "wav"]
+        const ext =
+          fromName && allowed.includes(fromName)
+            ? fromName
+            : mime.includes("mp4")
+              ? "m4a"
+              : mime.includes("webm")
+                ? "webm"
+                : mime.includes("ogg")
+                  ? "ogg"
+                  : mime.includes("mpeg")
+                    ? "mp3"
+                    : mime.includes("wav")
+                      ? "wav"
+                      : "webm"
+        fname = `voice-${uniq}-${uid}.${ext}`
+      } else {
+        const safeName = (s.filename || "file").replace(/[\\/]/g, "_")
+        fname = `${uniq}_${safeName}`
       }
-
+      fs.writeFileSync(`${fpath}/${chatkey}/${fname}`, buffer)
       newChat.source = fname
     }
   }

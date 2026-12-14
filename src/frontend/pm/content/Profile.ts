@@ -45,7 +45,7 @@ export default class Profile implements PrimaryClass {
   }
   writeTab(): void {
     this.btnBack = kel("div", "btn btn-back")
-    this.btnBack.innerHTML = '<i class="fa-solid fa-arrow-left"></i>'
+    this.btnBack.innerHTML = '<i class="fa-solid fa-chevron-left fa-fw"></i>'
     const title = kel("div", "sect-title", { e: lang.APP_PROFILE })
     const tab = kel("div", "top", { e: [this.btnBack, title] })
     this.el.append(tab)

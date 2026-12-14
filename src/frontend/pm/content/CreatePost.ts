@@ -34,7 +34,7 @@ export default class CreatePost implements PrimaryClass {
   }
   private createElement(): void {
     this.el = kel("div", "CreatePost pmcontent")
-    this.btnBack = kel("div", "btn btn-back", { e: `<i class="fa-solid fa-arrow-left"></i>` })
+    this.btnBack = kel("div", "btn btn-back", { e: `<i class="fa-solid fa-chevron-left fa-fw"></i>` })
     const etitle = kel("div", "sect-title", { e: lang.APP_CREATE_POST })
     const top = kel("div", "top", { e: [this.btnBack, etitle] })
     this.el.append(top)

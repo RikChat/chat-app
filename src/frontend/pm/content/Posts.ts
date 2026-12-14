@@ -44,7 +44,7 @@ export default class Posts implements PrimaryClass {
   }
   private createElement(): void {
     this.el = kel("div", "Posts pmcontent")
-    this.btnBack = kel("div", "btn btn-back", { e: `<i class="fa-solid fa-arrow-left"></i>` })
+    this.btnBack = kel("div", "btn btn-back", { e: `<i class="fa-solid fa-chevron-left fa-fw"></i>` })
     const etitle = kel("div", "sect-title", { e: lang.APP_POSTS })
     this.btnFilter = kel("div", "btn btn-filter", { e: `<i class="fa-solid fa-filter-list fa-fw"></i>` })
 
