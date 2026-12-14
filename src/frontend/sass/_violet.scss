@@ -1,0 +1,1046 @@
+// RIK FREE CHAT — tema violet sesuai referensi user (15 Des 2026).
+// Ungu violet di atas abu sangat muda, kartu putih membulat besar,
+// bubble keluar ungu, tab bar putih dengan tombol + melayang di tengah.
+// Lapisan ini paling akhir: hanya menimpa tampilan, fungsi tidak berubah.
+
+:root {
+  --violet: #6c3bff;
+  --violet-deep: #1b0a6b;
+  --violet-soft: rgba(108, 59, 255, 0.12);
+  --violet-shadow: 0 12px 28px rgba(108, 59, 255, 0.32);
+
+  --ios-bg: #f3f3f6;
+  --ios-surface: rgba(255, 255, 255, 0.88);
+  --ios-surface-solid: #ffffff;
+  --ios-fill: #efeff4;
+  --ios-separator: rgba(28, 16, 64, 0.09);
+  --ios-text: #17141f;
+  --ios-secondary: #7a7686;
+  --ios-tertiary: #a49fb2;
+  --ios-blue: #6c3bff;
+  --ios-green: #1faa7a;
+  --ios-bubble-in: #ffffff;
+  --ios-bubble-out: #6c3bff;
+  --ios-room-bg: #f3f3f6;
+  --ios-shadow: 0 10px 30px rgba(43, 22, 110, 0.12);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-secondary: #5d586e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --violet: #8b5cff;
+    --ios-bg: #14101f;
+    --ios-surface: rgba(34, 28, 52, 0.88);
+    --ios-surface-solid: #211a38;
+    --ios-fill: #2b2347;
+    --ios-separator: rgba(255, 255, 255, 0.1);
+    --ios-text: #f4f1ff;
+    --ios-secondary: #b3aacd;
+    --ios-tertiary: #8d84ad;
+    --ios-blue: #8b5cff;
+    --ios-bubble-in: #2b2347;
+    --ios-bubble-out: #6c3bff;
+    --ios-room-bg: #14101f;
+    --glass-bg: rgba(34, 28, 52, 0.8);
+    --glass-bg-strong: rgba(34, 28, 52, 0.94);
+    --glass-secondary: #d8d2f2;
+  }
+}
+
+body {
+  background: var(--ios-bg);
+}
+
+::selection {
+  background: rgba(108, 59, 255, 0.28);
+}
+
+// ---------- Header daftar: judul ringkas, tombol putih membulat ----------
+.header {
+  height: 64px;
+  background: var(--ios-bg);
+  border-bottom: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  .header-identification {
+    height: 64px;
+    align-items: center;
+    padding: 8px 6px 0;
+
+    .title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      padding: 0 8px 0 18px;
+    }
+
+    .actions {
+      padding: 0 14px 0 0;
+      gap: 8px;
+
+      .btn {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: var(--ios-surface-solid);
+        color: var(--ios-text);
+        font-size: 17px;
+        box-shadow: 0 4px 14px rgba(43, 22, 110, 0.07);
+      }
+    }
+  }
+
+  .header-options {
+    top: 70px;
+    border-radius: 20px;
+  }
+}
+
+.pmcenter {
+  top: 64px;
+  height: calc(100% - 64px);
+  background: var(--ios-bg);
+}
+
+// ---------- Search pill + compose (daftar chat) ----------
+.Chats {
+  background: var(--ios-bg);
+
+  .chat-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 16px 10px;
+
+    .chat-search-pill {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: var(--ios-surface-solid);
+      border-radius: 16px;
+      padding: 0 14px;
+      height: 50px;
+      box-shadow: 0 4px 14px rgba(43, 22, 110, 0.05);
+      color: var(--ios-tertiary);
+
+      i {
+        font-size: 16px;
+      }
+
+      input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font-size: 16px;
+        color: var(--ios-text);
+
+        &::placeholder {
+          color: var(--ios-tertiary);
+        }
+      }
+    }
+
+    .btn-compose {
+      flex: 0 0 auto;
+      width: 50px;
+      height: 50px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      background: var(--ios-surface-solid);
+      color: var(--ios-text);
+      font-size: 18px;
+      box-shadow: 0 4px 14px rgba(43, 22, 110, 0.05);
+      cursor: pointer;
+    }
+  }
+
+  .type-list {
+    padding: 0 16px 10px;
+
+    .card {
+      background: var(--ios-surface-solid);
+      color: var(--ios-secondary);
+      box-shadow: 0 3px 10px rgba(43, 22, 110, 0.04);
+
+      &.on {
+        background: var(--violet);
+        color: #fff;
+        box-shadow: var(--violet-shadow);
+      }
+    }
+  }
+
+  // Tiap chat kartu putih membulat terpisah, seperti referensi.
+  .card-list {
+    padding: 2px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    .card {
+      background: var(--ios-surface-solid);
+      border: 0;
+      border-radius: 22px;
+      padding: 12px 16px 12px 12px;
+      box-shadow: 0 5px 16px rgba(43, 22, 110, 0.05);
+
+      &::after {
+        display: none;
+      }
+
+      &:hover {
+        background: var(--ios-surface-solid);
+      }
+
+      .left {
+        min-width: 0;
+
+        .img {
+          position: relative;
+          padding: 0 12px 0 0;
+
+          img {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+          }
+
+          // Titik status di kanan bawah avatar.
+          &::after {
+            content: "";
+            position: absolute;
+            right: 13px;
+            bottom: 3px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: #2fbf9b;
+            border: 2px solid var(--ios-surface-solid);
+          }
+        }
+
+        .detail {
+          min-width: 0;
+
+          .name {
+            font-size: 16.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .last {
+            font-size: 14px;
+            color: var(--ios-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            -webkit-line-clamp: 1;
+
+            .tick {
+              color: var(--ios-tertiary);
+
+              &.tick-read {
+                color: var(--violet);
+              }
+            }
+          }
+        }
+      }
+
+      .right {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 7px;
+
+        .last {
+          font-size: 12.5px;
+          color: var(--ios-tertiary);
+          white-space: nowrap;
+        }
+
+        .unread {
+          min-width: 23px;
+          height: 23px;
+          padding: 0 7px;
+          border-radius: 999px;
+          background: var(--violet);
+          color: #fff;
+          font-size: 12.5px;
+          font-weight: 700;
+          display: grid;
+          place-items: center;
+          box-shadow: 0 5px 12px rgba(108, 59, 255, 0.35);
+        }
+      }
+    }
+
+    .btn-global,
+    .btn-genai,
+    .btn-findmore {
+      align-self: center;
+      background: var(--violet);
+      box-shadow: var(--violet-shadow);
+      border-radius: 999px;
+      padding: 12px 22px;
+    }
+  }
+
+  .search {
+    border-bottom: 0;
+    padding: 6px 16px 10px;
+
+    input {
+      background: var(--ios-surface-solid);
+      border-radius: 16px;
+      height: 50px;
+      box-shadow: 0 4px 14px rgba(43, 22, 110, 0.05);
+    }
+
+    .btn {
+      background: var(--violet);
+      border-radius: 16px;
+      box-shadow: var(--violet-shadow);
+    }
+  }
+}
+
+// ---------- Tab bar putih membulat + tombol + melayang ----------
+.nav {
+  background: var(--glass-bg-strong);
+  color: var(--ios-tertiary);
+
+  .box {
+    .btn {
+      color: var(--ios-tertiary);
+
+      &.selected {
+        background: transparent;
+        color: var(--violet);
+        box-shadow: none;
+      }
+
+      &.unseen::after {
+        background: var(--violet);
+      }
+
+      // Tombol tengah: lingkaran ungu besar melayang.
+      &.nav-friends {
+        position: relative;
+        z-index: 2;
+
+        i {
+          width: 58px;
+          height: 58px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: var(--violet);
+          color: #fff;
+          font-size: 24px;
+          box-shadow: var(--violet-shadow);
+          transform: translateY(-16px);
+        }
+
+        p {
+          margin-top: -14px;
+          color: var(--ios-tertiary);
+        }
+
+        &.selected i {
+          transform: translateY(-16px) scale(1.04);
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 850px) {
+  .header {
+    height: 62px;
+
+    .header-identification {
+      height: 62px;
+      padding-top: max(6px, env(safe-area-inset-top));
+    }
+
+    .header-options {
+      top: 68px;
+    }
+  }
+
+  .pmcenter {
+    top: 62px;
+    height: calc(100% - 62px);
+  }
+
+  .nav {
+    left: 10px;
+    right: 10px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: auto;
+    border: 0;
+    border-radius: 28px;
+    box-shadow: 0 14px 34px rgba(43, 22, 110, 0.16);
+    padding-bottom: 0;
+    overflow: visible;
+
+    .box {
+      border-radius: 28px;
+      padding: 8px 8px 6px;
+      overflow: visible;
+
+      .btn {
+        min-height: 52px;
+        border-radius: 18px;
+
+        i {
+          font-size: 22px;
+        }
+
+        &.nav-friends i {
+          width: 58px;
+          height: 58px;
+          font-size: 24px;
+        }
+      }
+    }
+  }
+
+  .Chats {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+}
+
+// Desktop: sidebar ikut putih membulat, tombol + tetap lingkaran ungu.
+@media (min-width: 851px) {
+  .nav {
+    border-right: 0;
+    box-shadow: 8px 0 28px rgba(43, 22, 110, 0.06);
+
+    .box .btn.nav-friends {
+      i {
+        transform: none;
+      }
+
+      p {
+        margin-top: 2px;
+      }
+
+      &.selected i {
+        transform: scale(1.04);
+      }
+    }
+  }
+}
+
+// ---------- Ruang chat ----------
+.Room {
+  background: var(--ios-room-bg);
+
+  // Header kartu putih membulat: avatar + nama + @username, ikon outline.
+  .top {
+    height: 72px;
+    margin: 10px 12px 0;
+    border-radius: 24px;
+    background: var(--glass-bg-strong);
+    border-bottom: 0;
+    box-shadow: 0 8px 24px rgba(43, 22, 110, 0.08);
+
+    .left {
+      padding: 0 4px 0 8px;
+
+      .btn-back {
+        color: var(--ios-text);
+        font-size: 19px;
+        width: 36px;
+      }
+
+      // Nama di kiri seperti referensi, bukan di tengah.
+      .user {
+        position: static;
+        transform: none;
+        flex-direction: row;
+        align-items: center;
+        gap: 11px;
+        max-width: none;
+        text-align: left;
+
+        .img {
+          width: 46px;
+          height: 46px;
+          border-radius: 50%;
+        }
+
+        .names {
+          text-align: left;
+
+          .uname {
+            font-size: 16.5px;
+            font-weight: 700;
+          }
+
+          .dname {
+            display: block;
+            font-size: 13px;
+            color: var(--ios-green);
+          }
+        }
+      }
+    }
+
+    .right {
+      padding: 0 12px 0 0;
+      gap: 4px;
+
+      .btn {
+        width: 40px;
+        height: 40px;
+        color: var(--ios-secondary);
+        font-size: 19px;
+        background: transparent;
+
+        &:hover {
+          background: var(--violet-soft);
+          color: var(--violet);
+        }
+      }
+    }
+
+    .options {
+      top: 80px;
+      border-radius: 20px;
+    }
+  }
+
+  .mid {
+    height: calc(100% - (82px + 74px + env(safe-area-inset-bottom)));
+
+    .chatlist {
+      padding: 18px 18px 8px;
+      background: transparent;
+
+      .card {
+        margin-top: 24px;
+
+        &.follow {
+          margin-top: 24px;
+        }
+
+        &:not(.follow) {
+          margin-top: 26px;
+        }
+
+        .field {
+          max-width: min(76%, 540px);
+          padding: 13px 17px;
+          border-radius: 20px;
+          border-bottom-left-radius: 6px;
+          background: var(--ios-bubble-in);
+          color: var(--ios-text);
+          box-shadow: 0 4px 14px rgba(43, 22, 110, 0.05);
+          font-size: 16px;
+
+          .text {
+            font-size: 16px;
+            line-height: 1.42;
+          }
+
+          // Jam + ceklis kecil di bawah bubble, seperti referensi.
+          .time {
+            position: absolute;
+            left: 4px;
+            bottom: -19px;
+            margin: 0;
+            padding: 0;
+            font-size: 12px;
+            color: var(--ios-tertiary);
+            white-space: nowrap;
+
+            .status-sent {
+              color: var(--ios-tertiary);
+            }
+
+            .status-read {
+              color: var(--violet);
+            }
+
+            .status-failed {
+              color: var(--ios-red);
+            }
+          }
+        }
+
+        &.tail .field::before,
+        &.tail .field::after {
+          display: none;
+        }
+
+        &.me {
+          .field {
+            background: var(--violet);
+            color: #fff;
+            border-radius: 20px;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 8px 20px rgba(108, 59, 255, 0.28);
+
+            a {
+              color: #fff;
+              text-decoration: underline;
+            }
+
+            .time {
+              left: auto;
+              right: 4px;
+              color: var(--ios-tertiary);
+
+              .status-pending,
+              .status-sent {
+                color: var(--ios-tertiary);
+              }
+
+              .status-read {
+                color: var(--violet);
+              }
+
+              .status-failed {
+                color: var(--ios-red);
+              }
+            }
+          }
+        }
+
+        // Foto/video: kartu ungu dengan gambar + caption di dalam.
+        &.msg-image,
+        &.msg-video {
+          .field {
+            background: var(--ios-bubble-in);
+            padding: 9px;
+            border-radius: 22px;
+            border-bottom-left-radius: 8px;
+
+            .attach .img {
+              border-radius: 16px;
+
+              img,
+              video {
+                border-radius: 16px;
+              }
+            }
+
+            .text {
+              background: transparent;
+              padding: 9px 7px 2px;
+              margin: 0;
+              width: auto;
+            }
+
+            .time {
+              padding: 0;
+            }
+          }
+
+          &.me .field {
+            background: var(--violet);
+
+            .text {
+              background: transparent;
+              color: #fff;
+              margin-left: 0;
+            }
+          }
+        }
+
+        // Riwayat call: kartu putih, ikon ungu.
+        &.msg-call {
+          .field {
+            background: transparent;
+            box-shadow: none;
+            padding: 0;
+
+            .vc {
+              background: var(--ios-bubble-in);
+              border-radius: 20px;
+              box-shadow: 0 4px 14px rgba(43, 22, 110, 0.05);
+
+              .vc-icon {
+                background: var(--violet-soft);
+                color: var(--violet);
+              }
+            }
+
+            .time {
+              padding: 0;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Composer pill abu muda di dalam kartu putih membulat.
+  .bottom {
+    margin: 0 12px calc(10px + env(safe-area-inset-bottom));
+    border-radius: 26px;
+    border-top: 0;
+    background: var(--glass-bg-strong);
+    box-shadow: 0 10px 28px rgba(43, 22, 110, 0.1);
+    padding: 8px;
+
+    .field {
+      gap: 8px;
+
+      .input {
+        background: var(--ios-fill);
+        border: 0;
+        border-radius: 999px;
+        padding: 3px 6px 3px 18px;
+        box-shadow: none;
+
+        textarea {
+          font-size: 16px;
+
+          &::placeholder {
+            color: var(--ios-tertiary);
+          }
+        }
+
+        .actions .btn {
+          background: transparent;
+          color: var(--ios-secondary);
+          width: 36px;
+          height: 36px;
+          font-size: 18px;
+
+          &:hover {
+            color: var(--violet);
+          }
+        }
+      }
+
+      .voice .btn {
+        width: 46px;
+        height: 46px;
+        margin-bottom: 0;
+        border-radius: 50%;
+        background: var(--violet);
+        color: #fff;
+        box-shadow: var(--violet-shadow);
+        font-size: 18px;
+      }
+    }
+
+    .recorder {
+      border-radius: 999px;
+    }
+  }
+
+  .mid .gotolast {
+    color: var(--violet);
+    bottom: 104px;
+  }
+}
+
+@media (max-width: 850px) {
+  .Room .mid .chatlist {
+    padding: 16px 16px 6px;
+
+    .card .field,
+    .card.me .field {
+      max-width: 80%;
+    }
+  }
+}
+
+// ---------- Onboarding / login ----------
+.Auth {
+  background:
+    radial-gradient(560px 380px at 85% -60px, rgba(108, 59, 255, 0.16), transparent 65%),
+    radial-gradient(520px 360px at -80px 105%, rgba(27, 10, 107, 0.12), transparent 65%),
+    var(--ios-bg);
+
+  .splash {
+    .title h1 {
+      color: var(--ios-text);
+      letter-spacing: 0.01em;
+    }
+
+    .title h2 {
+      color: var(--violet);
+    }
+  }
+
+  .box {
+    background: var(--ios-surface-solid);
+    border: 0;
+    outline: 0;
+    border-radius: 34px;
+    box-shadow: 0 22px 54px rgba(43, 22, 110, 0.14);
+    padding: 26px 24px 20px;
+
+    .top p {
+      color: var(--ios-text);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    // Empat lingkaran ilustrasi ungu/navy (aset sendiri, bukan foto referensi).
+    .onboard-hero {
+      position: relative;
+      padding: 8px 4px 4px;
+      text-align: center;
+
+      .onboard-circles {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        max-width: 320px;
+        margin: 0 auto 20px;
+
+        .circle {
+          aspect-ratio: 1;
+          border-radius: 50%;
+          overflow: hidden;
+          display: grid;
+          place-items: center;
+          color: #fff;
+          font-size: 44px;
+
+          img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(1) contrast(1.06);
+          }
+
+          &.navy {
+            background: var(--violet-deep);
+          }
+
+          &.violet {
+            background: var(--violet);
+          }
+        }
+      }
+
+      h2 {
+        margin: 0 6px 8px;
+        font-size: 25px;
+        line-height: 1.25;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--ios-text);
+      }
+
+      p {
+        margin: 0 10px 6px;
+        font-size: 15px;
+        color: var(--ios-secondary);
+      }
+    }
+
+    .form .field {
+      .labels label {
+        color: var(--ios-text);
+        font-weight: 700;
+      }
+
+      .inp input {
+        background: var(--ios-fill);
+        border: 2px solid transparent;
+        border-radius: 16px;
+        padding: 14px 16px;
+        font-size: 16px;
+
+        &:focus {
+          background: var(--ios-surface-solid);
+          border-color: var(--violet);
+          box-shadow: 0 0 0 4px var(--violet-soft);
+        }
+      }
+
+      .btn-login {
+        width: 100%;
+        border: 0;
+        border-radius: 999px;
+        padding: 16px 22px;
+        background: var(--violet);
+        color: #fff;
+        font-size: 16.5px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        box-shadow: var(--violet-shadow);
+        cursor: pointer;
+      }
+
+      .btn-lang {
+        background: var(--ios-fill);
+        color: var(--ios-text);
+        border-radius: 999px;
+      }
+
+      .btn-headback {
+        color: var(--violet);
+        font-weight: 600;
+      }
+
+      a {
+        color: var(--violet);
+      }
+    }
+
+    .dev-credit {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--ios-secondary);
+
+      b {
+        color: var(--violet-deep);
+      }
+    }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .Auth .box .dev-credit b {
+    color: #c9b8ff;
+  }
+}
+
+// ---------- Profil / akun / pengaturan / posts: kartu putih membulat ----------
+.Profile,
+.Account,
+.Posts,
+.CreatePost,
+.Empty {
+  background: var(--ios-bg);
+
+  .top {
+    margin: 10px 12px 0;
+    border-radius: 24px;
+    background: var(--glass-bg-strong);
+    border-bottom: 0;
+    box-shadow: 0 8px 24px rgba(43, 22, 110, 0.08);
+
+    .btn {
+      color: var(--ios-text);
+    }
+
+    .sect-title {
+      font-weight: 800;
+      color: var(--ios-text);
+    }
+  }
+
+  .wall {
+    padding: 14px 16px calc(110px + env(safe-area-inset-bottom));
+
+    .chp,
+    .post-card,
+    .card {
+      background: var(--ios-surface-solid);
+      border: 0;
+      border-radius: 22px;
+      box-shadow: 0 5px 16px rgba(43, 22, 110, 0.05);
+      margin-bottom: 12px;
+    }
+
+    .chp-t {
+      color: var(--ios-text);
+      font-weight: 700;
+    }
+
+    .chp-e,
+    .btn {
+      color: var(--violet);
+      font-weight: 600;
+    }
+
+    .dev-about {
+      text-align: center;
+      padding: 20px 18px;
+
+      .dev-badge {
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 10px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--violet);
+        color: #fff;
+        font-size: 24px;
+        box-shadow: var(--violet-shadow);
+      }
+
+      .dev-name {
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--ios-text);
+      }
+
+      .dev-place {
+        margin-top: 3px;
+        font-size: 14px;
+        color: var(--ios-secondary);
+      }
+
+      .dev-app {
+        margin-top: 10px;
+        font-size: 12.5px;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+        color: var(--violet);
+      }
+    }
+
+    .logout {
+      color: var(--ios-red);
+      font-weight: 700;
+    }
+  }
+}
+
+// Menu, modal, notifikasi, panggilan: aksen violet.
+.header .header-options,
+.Room .top .options,
+.Room .mid .chatlist .card .optmenu {
+  border-radius: 20px;
+
+  .btn:hover {
+    background: var(--violet-soft);
+    color: var(--violet-deep);
+  }
+}
+
+.modal .box,
+.waiting .box,
+.loading .box,
+.incoming .box {
+  border-radius: 28px;
+
+  .btn,
+  button {
+    border-radius: 999px;
+  }
+}
+
+.incoming .box .actions .btn-accept,
+.call .btn.btn-accept {
+  background: var(--violet);
+}
+
+.notip {
+  border-radius: 20px;
+}

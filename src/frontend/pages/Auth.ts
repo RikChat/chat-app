@@ -139,8 +139,15 @@ class SignEmail {
   private createElement(): void {
     this.el = kel("div", "box")
     this.el.innerHTML = `
-    <div class="top">
-      <p>RIK FREE CHAT</p>
+    <div class="onboard-hero">
+      <div class="onboard-circles">
+        <div class="circle navy"><img src="/assets/user.jpg" alt="" /></div>
+        <div class="circle violet"><img src="/assets/group.jpg" alt="" /></div>
+        <div class="circle violet"><i class="fa-solid fa-comments"></i></div>
+        <div class="circle navy"><img src="/assets/ctbg.png" alt="" /></div>
+      </div>
+      <h2>Nikmati pengalaman baru chatting dengan teman di seluruh dunia</h2>
+      <p>Terhubung dengan orang-orang di mana pun, gratis.</p>
     </div>
     <form action="/x/auth/sign-in" method="post" class="form" id="sign-in-form">
       <div class="field">
@@ -169,7 +176,8 @@ class SignEmail {
       <div class="field center">
         <div class="txt center"><p>${lang.AUTH_NOTICE}</p></div>
       </div>
-    </form>`
+    </form>
+    <div class="dev-credit">Dikembangkan oleh <b>Thoriq Ichsani</b> — Temanggung, Jawa Tengah, Indonesia</div>`
   }
   private formListener(): void {
     const eProviders: HTMLElement = this.el.querySelector(".other-providers") as HTMLElement
@@ -292,7 +300,8 @@ class SignRegister {
       <div class="field center">
         <div class="txt center"><p>${lang.AUTH_NOTICE}</p></div>
       </div>
-    </form>`
+    </form>
+    <div class="dev-credit">Dikembangkan oleh <b>Thoriq Ichsani</b> — Temanggung, Jawa Tengah, Indonesia</div>`
   }
   private formListener(): void {
     const btnHeadback: HTMLElement = this.el.querySelector(".btn-headback") as HTMLElement
@@ -405,7 +414,8 @@ class SignCode {
       <div class="field">
         <div class="txt center"><div class="btn btn-headback center">${lang.AUTH_HEADBACK_TXT}</div></div>
       </div>
-    </form>`
+    </form>
+    <div class="dev-credit">Dikembangkan oleh <b>Thoriq Ichsani</b> — Temanggung, Jawa Tengah, Indonesia</div>`
   }
   private formListener(): void {
     const btnLang: HTMLElement = this.el.querySelector(".btn-lang") as HTMLElement

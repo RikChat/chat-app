@@ -1,6 +1,7 @@
 import userState from "../../../main/userState"
 import Account from "../../content/Account"
 import Settings from "../../content/Settings"
+import Posts from "../../content/Posts"
 import modal from "../../../helper/modal"
 import { lang } from "../../../helper/lang"
 import xhr from "../../../helper/xhr"
@@ -64,6 +65,14 @@ export default [
     c: "fa-solid fa-circle-user fa-fw",
     run: async () => {
       adap.swipe(new Account())
+    }
+  },
+  {
+    id: "posts",
+    txt: "APP_POSTS",
+    c: "fa-solid fa-camera fa-fw",
+    run: async () => {
+      adap.swipe(new Posts())
     }
   },
   {

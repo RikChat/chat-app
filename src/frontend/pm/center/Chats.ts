@@ -44,7 +44,22 @@ export default class Chats implements PrimaryClass {
     this.el = kel("div", "Chats pmcenter")
     this.card_list = kel("div", "card-list")
     this.type_list = kel("div", "type-list")
-    this.el.append(this.type_list, this.card_list)
+    const search = kel("div", "chat-search")
+    search.innerHTML = `<div class="chat-search-pill"><i class="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="Search message..." autocomplete="off" /></div><div class="btn-compose" role="button" aria-label="Chat baru"><i class="fa-regular fa-pen-to-square"></i></div>`
+    const searchInput = search.querySelector("input") as HTMLInputElement
+    searchInput.oninput = () => {
+      const q = searchInput.value.trim().toLowerCase()
+      this.card_list.querySelectorAll(":scope > .card, :scope > .btn-global, :scope > .btn-genai").forEach((card) => {
+        const el = card as HTMLElement
+        el.style.display = !q || (el.textContent || "").toLowerCase().includes(q) ? "" : "none"
+      })
+    }
+    const compose = search.querySelector(".btn-compose") as HTMLElement
+    compose.onclick = () => {
+      const navFind = qutor(".nav-find")
+      if (navFind) navFind.click()
+    }
+    this.el.append(search, this.type_list, this.card_list)
   }
   private writeChatList(): void {
     const cdb: IChatsF[] = db.c.sort((a, b) => {

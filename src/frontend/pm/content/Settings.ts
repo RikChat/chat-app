@@ -75,6 +75,12 @@ export default class Settings implements PrimaryClass {
           <div class="chp-f"></div>
         </div>
       </div>
+      <div class="chp dev-about">
+        <div class="dev-badge"><i class="fa-solid fa-code"></i></div>
+        <div class="dev-name">Thoriq Ichsani</div>
+        <div class="dev-place">Temanggung, Jawa Tengah, Indonesia</div>
+        <div class="dev-app">RIK FREE CHAT — TENTANG DEVELOPER</div>
+      </div>
       <div class="chp userpush">
         <div class="outer">
           <div class="chp-t">${lang.SET_WEB_PUSH}</div>

@@ -238,3 +238,34 @@ body {
     }
   }
 }
+
+// Tema violet referensi: latar abu muda, kartu putih membulat, tombol pill ungu.
+body { background: #f3f3f6; color: #17141f; }
+.main .sect#home .card {
+  background: #ffffff;
+  border-radius: 34px;
+  box-shadow: 0 22px 54px rgba(43, 22, 110, 0.12);
+  padding: 42px 24px;
+  max-width: 520px;
+  .title h1 { font-weight: 800; letter-spacing: -0.02em; }
+  .title p { color: #7a7686; }
+  .actions a.btn {
+    background: #6c3bff;
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 15px 26px;
+    box-shadow: 0 12px 28px rgba(108, 59, 255, 0.32);
+    &.joined { background: #1b0a6b; }
+    &.api { background: #efeff4; color: #17141f; box-shadow: none; }
+  }
+}
+.main .sect .author { color: #7a7686; text-align: center; }
+.main .sect#credits .box, .main .sect#footer {
+  background: #ffffff;
+  border-radius: 28px;
+  box-shadow: 0 10px 30px rgba(43, 22, 110, 0.08);
+  margin: 14px;
+  padding: 22px;
+}
+.mock-chat .mock-row.you .mock-bubble { background: #6c3bff; color: #fff; border-radius: 20px; border-bottom-right-radius: 6px; }
+.mock-chat .mock-row.bot .mock-bubble { background: #f3f3f6; color: #17141f; border-radius: 20px; border-bottom-left-radius: 6px; }

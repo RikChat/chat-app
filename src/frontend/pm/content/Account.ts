@@ -44,6 +44,7 @@ export default class Account implements PrimaryClass {
     this.renDname()
     this.renBio()
     this.renEmails()
+    this.renDeveloper()
     this.renUserSignIn()
   }
   private btnListener(): void {
@@ -207,6 +208,12 @@ export default class Account implements PrimaryClass {
     db.me.email?.forEach((sid) => {
       chpValue.append(kel("p", null, { e: `${sid.email} - ${sid.provider}` }))
     })
+  }
+  private renDeveloper(): void {
+    const chp = kel("div", "chp dev-about", {
+      e: `<div class="dev-badge"><i class="fa-solid fa-code"></i></div><div class="dev-name">Thoriq Ichsani</div><div class="dev-place">Temanggung, Jawa Tengah, Indonesia</div><div class="dev-app">RIK FREE CHAT — TENTANG DEVELOPER</div>`
+    })
+    this.wall.append(chp)
   }
   private renUserSignIn(): void {
     this.btnLogout = kel("a", "logout")

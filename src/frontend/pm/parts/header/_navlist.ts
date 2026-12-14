@@ -3,13 +3,13 @@ import Calls from "../../center/Calls"
 import Chats from "../../center/Chats"
 import Find from "../../center/Find"
 import Friends from "../../center/Friends"
-import Posts from "../../content/Posts"
+import Settings from "../../content/Settings"
 
 export default [
   {
     id: "find",
     txt: "APP_SEARCH",
-    c: "fa-solid fa-magnifying-glass fa-fw",
+    c: "fa-solid fa-earth-asia fa-fw",
     run: () => {
       adap.swipe(new Find())
     }
@@ -25,7 +25,7 @@ export default [
   {
     id: "friends",
     txt: "APP_FRIENDS",
-    c: "fa-solid fa-user-group fa-fw",
+    c: "fa-solid fa-plus fa-fw",
     run: () => {
       adap.swipe(new Friends())
     }
@@ -39,12 +39,12 @@ export default [
     }
   },
   {
-    id: "posts",
-    txt: "APP_POSTS",
-    c: "fa-solid fa-camera fa-fw",
+    id: "settings",
+    txt: "APP_SETTINGS",
+    c: "fa-solid fa-gear fa-fw",
     noactive: true,
     run: () => {
-      adap.swipe(new Posts())
+      adap.swipe(new Settings())
     }
   }
 ]
