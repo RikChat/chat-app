@@ -288,3 +288,44 @@ export function clearHistory(uid: string, room_type: string, room_id: string): I
 
   return { code: 200 }
 }
+
+// Hapus log panggilan untuk user ini saja: pesan call ditandai h=[uid]
+// sehingga tidak lagi dikirim ke user tersebut, tetapi tetap ada untuk
+// lawan bicara. body: { all: true } atau { items: [{ room_id, message_id }] }
+export function delCallLog(uid: string, s: { all?: boolean; items?: { room_id: string; message_id: string }[] }): IRepTempB {
+  const cdb = db.ref.c
+  const wanted = new Map<string, Set<string>>()
+  if (!s?.all) {
+    if (!Array.isArray(s?.items) || s.items.length < 1) return { code: 400 }
+    s.items.forEach((it) => {
+      if (!it?.room_id || !it?.message_id) return
+      if (!wanted.has(it.room_id)) wanted.set(it.room_id, new Set())
+      wanted.get(it.room_id)?.add(it.message_id)
+    })
+    if (wanted.size < 1) return { code: 400 }
+  }
+  let deleted = 0
+  const deletedIds: string[] = []
+  Object.keys(cdb)
+    .filter((k) => cdb[k].t === "user" && cdb[k].u.includes(uid))
+    .forEach((k) => {
+      const other = cdb[k].u.find((usr) => usr !== uid) as string
+      if (!s.all && !wanted.has(other)) return
+      const dbOld = (db.fileGet(cdb[k].c || k, "room") || {}) as IMessageKeyB
+      let changed = false
+      Object.keys(dbOld).forEach((mid) => {
+        const msg = dbOld[mid]
+        if (msg.ty !== "call") return
+        if (!s.all && !wanted.get(other)?.has(mid)) return
+        if (!msg.h) msg.h = []
+        if (!msg.h.includes(uid)) {
+          msg.h.push(uid)
+          changed = true
+          deleted++
+          deletedIds.push(mid)
+        }
+      })
+      if (changed) db.fileSet(cdb[k].c || k, "room", dbOld)
+    })
+  return { code: 200, data: { deleted, ids: deletedIds } }
+}

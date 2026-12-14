@@ -2,8 +2,10 @@ import "@fortawesome/fontawesome-free/css/all.min.css"
 import "./sass/app.scss"
 
 import Init from "./main/init"
+import userState from "./main/userState"
 
-window.onload = () => {
+window.onload = async () => {
+  await userState.load()
   const init: Init = new Init()
   init.run()
 }

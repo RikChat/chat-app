@@ -9,7 +9,7 @@ import adap from "../../main/adaptiveState"
 function SelectLang() {
   return {
     ic: "language",
-    msg: "Language",
+    msg: lang.SET_LANGUAGE || "Bahasa",
     items: [
       { id: "id", label: "Bahasa Indonesia", activated: klang.currLang === "id" },
       { id: "en", label: "English", activated: klang.currLang === "en" }
@@ -17,20 +17,28 @@ function SelectLang() {
   }
 }
 
+function themeLabel(): string {
+  if (userState.color === "dark") return lang.SET_COLOR_DARK
+  if (userState.color === "light") return lang.SET_COLOR_LIGHT
+  return lang.SET_THEME_SYSTEM || "Ikuti Sistem"
+}
+
 function SelectColor() {
   return {
     ic: "palette",
     msg: lang.SET_CHOOSE_COLOR,
     items: [
-      { id: "dark", label: lang.SET_COLOR_DARK, activated: userState.color === "dark" },
-      { id: "en", label: lang.SET_COLOR_LIGHT, activated: userState.color === "light" }
+      { id: "system", label: lang.SET_THEME_SYSTEM || "Ikuti Sistem", activated: userState.color === "system" },
+      { id: "light", label: lang.SET_COLOR_LIGHT, activated: userState.color === "light" },
+      { id: "dark", label: lang.SET_COLOR_DARK, activated: userState.color === "dark" }
     ]
   }
 }
-const notiflist: { id: string; label: string; actived?: boolean }[] = [
-  { id: "a01", label: "SET_NEW_CHAT" },
-  { id: "a02", label: "SET_FRIEND_REQ" },
-  { id: "a03", label: "SET_VCALL" }
+
+const notiflist: { id: string; label: string; icon: string; tone: string }[] = [
+  { id: "a01", label: "SET_NEW_CHAT", icon: "fa-comment", tone: "tone-violet" },
+  { id: "a02", label: "SET_FRIEND_REQ", icon: "fa-user-plus", tone: "tone-green" },
+  { id: "a03", label: "SET_VCALL", icon: "fa-phone", tone: "tone-orange" }
 ]
 
 export default class Settings implements PrimaryClass {
@@ -38,8 +46,6 @@ export default class Settings implements PrimaryClass {
   king: "center" | "content"
   isLocked: boolean
   private el: HTMLDivElement
-  private elang: HTMLParagraphElement | null
-  private ecolor: HTMLParagraphElement | null
   private btnBack: HTMLDivElement
   classBefore?: PrimaryClass
   constructor() {
@@ -48,31 +54,35 @@ export default class Settings implements PrimaryClass {
     this.isLocked = false
   }
   createElement() {
-    this.el = kel("div", "Account pmcontent")
+    this.el = kel("div", "Account pmcontent SettingsPage")
+    const langNow = SelectLang().items.find((k) => k.activated)?.label || "Bahasa Indonesia"
     this.el.innerHTML = `
     <div class="top">
       <div class="btn btn-back"><i class="fa-solid fa-chevron-left fa-fw"></i></div>
       <div class="sect-title">${lang.APP_SETTINGS}</div>
     </div>
     <div class="wall">
-      <div class="chp userlang">
-        <div class="outer">
-          <div class="chp-t">Language</div>
-          <div class="chp-f"><p>Loading</p></div>
-          <div class="chp-e btn-lang">Change Language <i class="fa-solid fa-chevron-down"></i></div>
-        </div>
+      <div class="set-group">
+        <button type="button" class="set-row btn-lang">
+          <span class="set-ic tone-blue"><i class="fa-solid fa-language"></i></span>
+          <span class="set-label">${lang.SET_LANGUAGE || "Bahasa"}</span>
+          <span class="set-value val-lang">${langNow}</span>
+          <i class="fa-solid fa-chevron-right set-chev"></i>
+        </button>
+        <button type="button" class="set-row btn-color">
+          <span class="set-ic tone-violet"><i class="fa-solid fa-circle-half-stroke"></i></span>
+          <span class="set-label">${lang.SET_COLOR}</span>
+          <span class="set-value val-color">${themeLabel()}</span>
+          <i class="fa-solid fa-chevron-right set-chev"></i>
+        </button>
       </div>
-      <div class="chp usercolor">
-        <div class="outer">
-          <div class="chp-t">${lang.SET_COLOR}</div>
-          <div class="chp-f"><p>Loading</p></div>
-          <div class="chp-e btn-color">${lang.SET_CHOOSE_COLOR} <i class="fa-solid fa-chevron-down"></i></div>
-        </div>
-      </div>
-      <div class="chp usernotif">
-        <div class="outer">
-          <div class="chp-t">${lang.SET_IAP_NOTIF}</div>
-          <div class="chp-f"></div>
+      <div class="set-caption">${lang.SET_IAP_NOTIF}</div>
+      <div class="set-group usernotif"></div>
+      <div class="set-group">
+        <div class="set-row set-row-static">
+          <span class="set-ic tone-gray"><i class="fa-solid fa-bell"></i></span>
+          <span class="set-label">${lang.SET_WEB_PUSH}</span>
+          <span class="set-value">${lang.SET_WEB_PUSH_SOON || "Segera Hadir"}</span>
         </div>
       </div>
       <div class="chp dev-about">
@@ -81,43 +91,26 @@ export default class Settings implements PrimaryClass {
         <div class="dev-place">Temanggung, Jawa Tengah, Indonesia</div>
         <div class="dev-app">RIK FREE CHAT — TENTANG DEVELOPER</div>
       </div>
-      <div class="chp userpush">
-        <div class="outer">
-          <div class="chp-t">${lang.SET_WEB_PUSH}</div>
-          <div class="chp-f"><p>Coming Soon</p></div>
-          <div class="chp-n">${lang.SET_ALL_NOTIF}</div>
-          <div class="chp-e btn-webpush">${lang.SET_CHANGE_RULE} <i class="fa-solid fa-chevron-down"></i></div>
-        </div>
-      </div>
     </div>`
-    this.elang = qutor(".userlang .outer .chp-f p", this.el) as HTMLParagraphElement
-    this.ecolor = qutor(".usercolor .outer .chp-f p", this.el) as HTMLParagraphElement
     this.btnBack = this.el.querySelector(".btn-back") as HTMLDivElement
   }
   writeSettings() {
-    if (this.elang) {
-      this.elang.innerHTML = SelectLang().items.find((k) => k.activated)?.label || "English"
-    }
-    if (this.ecolor) {
-      this.ecolor.innerHTML = SelectColor().items.find((k) => k.activated)?.label || lang.SET_COLOR_DARK
-    }
-    const enotif = this.el.querySelector(".usernotif .outer .chp-f")
-
+    const enotif = this.el.querySelector(".usernotif")
+    if (!enotif) return
+    enotif.innerHTML = ""
     notiflist.forEach((nf) => {
-      const ncard = document.createElement("label")
-      ncard.setAttribute("for", nf.id)
-      ncard.innerHTML = `<i>${lang[nf.label]}</i>`
-      const inp = document.createElement("input")
-      inp.type = "checkbox"
-      inp.name = nf.id
-      inp.id = nf.id
-      if (userState.notif[nf.id]) inp.checked = true
+      const row = kel("label", "set-row set-row-switch")
+      row.setAttribute("for", nf.id)
+      row.innerHTML = `
+        <span class="set-ic ${nf.tone}"><i class="fa-solid ${nf.icon}"></i></span>
+        <span class="set-label">${lang[nf.label]}</span>
+        <span class="ios-switch"><input type="checkbox" id="${nf.id}" name="${nf.id}" ${userState.notif[nf.id] ? "checked" : ""} /><span class="ios-track"></span></span>`
+      const inp = row.querySelector("input") as HTMLInputElement
       inp.onchange = () => {
         userState.notif[nf.id] = Number(inp.checked)
         userState.save()
       }
-      ncard.append(inp)
-      if (enotif) enotif.append(ncard)
+      enotif.append(row)
     })
   }
   btnListener() {
@@ -127,13 +120,8 @@ export default class Settings implements PrimaryClass {
       btnLang.onclick = async () => {
         if (this.isLocked) return
         this.isLocked = true
-
         const selLang = await modal.select(SelectLang())
-        if (!selLang) {
-          this.isLocked = false
-          return
-        }
-        if (selLang === klang.currLang) {
+        if (!selLang || selLang === klang.currLang) {
           this.isLocked = false
           return
         }
@@ -141,7 +129,6 @@ export default class Settings implements PrimaryClass {
         klang.save()
         document.documentElement.setAttribute("lang", selLang)
         document.documentElement.lang = selLang
-
         await modal.alert(lang.SET_CHOOSE_LANG_DONE)
         modal.loading(
           new Promise((resolve) => {
@@ -156,22 +143,14 @@ export default class Settings implements PrimaryClass {
       btnColor.onclick = async () => {
         if (this.isLocked) return
         this.isLocked = true
-
         const selColor = await modal.select(SelectColor())
-        if (!selColor) {
-          this.isLocked = false
-          return
+        if (selColor === "dark" || selColor === "light" || selColor === "system") {
+          userState.color = selColor
+          userState.save()
+          userState.applyTheme()
+          const val = qutor(".val-color", this.el)
+          if (val) val.textContent = themeLabel()
         }
-        await modal.alert("This -ChooseColorTheme- feature is currently under development")
-
-        this.isLocked = false
-      }
-    const btnWebpush = qutor(".btn-webpush", this.el)
-    if (btnWebpush)
-      btnWebpush.onclick = async () => {
-        if (this.isLocked) return
-        this.isLocked = true
-        await modal.alert("This -ChangeWebPushRule- is currently under development")
         this.isLocked = false
       }
   }

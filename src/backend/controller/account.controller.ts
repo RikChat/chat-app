@@ -60,10 +60,9 @@ export function getMe(uid: string): IRepTempB {
       const rdb: IRoomDataF = isUser ? convertUser(cdb[k].u.find((usr) => usr !== uid) as string) : convertGroup(k)
       return {
         u: cdb[k].u.map((usr) => getUser(uid, usr)),
-        m: Object.keys(chatFile).map((msgkey) => {
-          const rawData = chatFile[msgkey]
-          return normalizeMessage(msgkey, rawData)
-        }),
+        m: Object.keys(chatFile)
+          .filter((msgkey) => !(chatFile[msgkey].h || []).includes(uid))
+          .map((msgkey) => normalizeMessage(msgkey, chatFile[msgkey])),
         r: rdb
       }
     })

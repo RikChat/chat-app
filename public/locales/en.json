@@ -218,7 +218,7 @@
   "SET_IAP_NOTIF": "In-App Notifications",
   "SET_NEW_CHAT": "New Chat",
   "SET_FRIEND_REQ": "Friend Request",
-  "SET_VCALL": "Voice Call & Video Call",
+  "SET_VCALL": "Voice & Video Call",
   "SET_WEB_PUSH": "Web Push Notifications",
   "SET_ALLOW": "Allowed",
   "SET_NOT_ALLOW": "Not Allowed",
@@ -254,5 +254,13 @@
   "CONTENT_NO_MEDIA_CAMERA": "Please allow RIK FREE CHAT to access your microphone and camera in order to use this feature",
   "NOTIP_DISCONNECTED": "Connection lost",
   "NOTIP_RECONNECTING": "Reconnecting",
-  "NOTIP_CONNECTED": "Connected again"
+  "NOTIP_CONNECTED": "Connected again",
+  "SET_LANGUAGE": "Language",
+  "SET_THEME_SYSTEM": "Follow System",
+  "SET_WEB_PUSH_SOON": "Coming Soon",
+  "CALL_LOG_DELETE_ALL": "Delete All Logs",
+  "CALL_LOG_DELETE": "Delete Log",
+  "CALL_LOG_DELETE_CONFIRM": "Delete all call logs? Logs are only removed for you, the other person still sees them.",
+  "CALL_LOG_DELETE_ONE_CONFIRM": "Delete this call log? It is only removed for you.",
+  "CALL_LOG_EMPTY": "No call logs yet"
 }

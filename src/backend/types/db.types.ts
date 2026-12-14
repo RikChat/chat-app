@@ -49,6 +49,7 @@ export interface IMessageB {
   dur?: number
   vc?: 1 | 0
   cid?: string
+  h?: string[] // user id yang menghapus log ini untuk dirinya saja
 }
 
 export interface IChatB {

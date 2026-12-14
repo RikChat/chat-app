@@ -176,10 +176,9 @@ export function getGroup(uid: string, groupid: string): IChatsF {
   const chats: IChatsF = {
     r: convertGroup(groupid),
     u: cdb.u.map((usr) => getUser(uid, usr)),
-    m: Object.keys(dbchat).map((msgkey) => {
-      const rawData = dbchat[msgkey]
-      return normalizeMessage(msgkey, rawData)
-    })
+    m: Object.keys(dbchat)
+      .filter((msgkey) => !(dbchat[msgkey].h || []).includes(uid))
+      .map((msgkey) => normalizeMessage(msgkey, dbchat[msgkey]))
   }
   return chats
 }

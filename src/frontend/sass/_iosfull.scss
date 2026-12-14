@@ -10,7 +10,47 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  html:not([data-theme="light"]) {
+  & {
+    --ios-bg: #000000;
+    --ios-surface: rgba(28, 28, 30, 0.82);
+    --ios-surface-solid: #1c1c1e;
+    --ios-fill: #2c2c2e;
+    --ios-separator: rgba(84, 84, 88, 0.55);
+    --ios-text: #ffffff;
+    --ios-secondary: #aeaeb2;
+    --ios-tertiary: #8e8e93;
+    --ios-blue: #0a84ff;
+    --ios-green: #30d158;
+    --ios-red: #ff453a;
+    --ios-bubble-in: #26252a;
+    --ios-room-bg: #000000;
+    --ios-bubble-out: #0a84ff;
+    --ios-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+  }
+
+  .Chats .card-list .card:hover {
+    background: #2c2c2e;
+  }
+  .Room .bottom .field .input {
+    background: #1c1c1e;
+  }
+  .Auth .box .form .field .inp input:focus {
+    background: #2c2c2e;
+  }
+  .nav .box .btn.unseen::after {
+    border-color: #1c1c1e;
+  }
+  .Room .mid .chatlist .card.error .field {
+    background: #3a2321;
+  }
+  .Room .mid .chatlist .card .field .vc {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  }
+}
+html[data-theme="dark"] {
+  & {
     --ios-bg: #000000;
     --ios-surface: rgba(28, 28, 30, 0.82);
     --ios-surface-solid: #1c1c1e;
@@ -47,6 +87,7 @@
     background: rgba(255, 255, 255, 0.08);
   }
 }
+
 
 // ---------- Large title navigation bar ----------
 .header {
@@ -730,7 +771,20 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  html:not([data-theme="light"]) {
+  & {
+    --glass-bg: rgba(28, 28, 30, 0.72);
+    --glass-bg-strong: rgba(28, 28, 30, 0.88);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-edge: rgba(255, 255, 255, 0.1);
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+    --glass-secondary: #e5e5ea;
+  }
+  }
+}
+html[data-theme="dark"] {
+  & {
     --glass-bg: rgba(28, 28, 30, 0.72);
     --glass-bg-strong: rgba(28, 28, 30, 0.88);
     --glass-border: rgba(255, 255, 255, 0.16);
@@ -740,6 +794,7 @@
     --glass-secondary: #e5e5ea;
   }
 }
+
 
 // Navigation bar + tab bar + composer.
 .header,

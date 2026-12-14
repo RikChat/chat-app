@@ -7,6 +7,9 @@ import Calls from "../../../pm/center/Calls"
 import Profile from "../../../pm/content/Profile"
 import { IMessageF, IUserF } from "../../../types/db.types"
 import { applyPresence, presenceDot } from "../../../manager/presence"
+import modal from "../../../helper/modal"
+import xhr from "../../../helper/xhr"
+import { lang } from "../../../helper/lang"
 
 export default class CallBuilder {
   private el: HTMLDivElement
@@ -52,7 +55,27 @@ export default class CallBuilder {
     const eleft = kel("div", "left")
     eleft.append(ecimg, edetail)
 
-    this.el.append(eleft)
+    const btnDel = kel("button", "call-del", { e: '<i class="fa-solid fa-trash"></i>' }) as HTMLButtonElement
+    btnDel.type = "button"
+    btnDel.title = lang.CALL_LOG_DELETE || "Hapus Log"
+    btnDel.setAttribute("aria-label", btnDel.title)
+    btnDel.onclick = async (ev) => {
+      ev.stopPropagation()
+      const yes = await modal.confirm({
+        ic: "trash",
+        msg: lang.CALL_LOG_DELETE_ONE_CONFIRM || "Hapus log panggilan ini?",
+        okx: lang.CALL_LOG_DELETE || "Hapus Log"
+      })
+      if (!yes) return
+      const res = await modal.loading(
+        xhr.post("/x/room/delCallLog", { items: [{ room_id: this.user.id, message_id: this.chat.id }] })
+      )
+      if (!res.ok) return
+      this.el.remove()
+      this.parent?.onLogDeleted(this.chat.id)
+    }
+
+    this.el.append(eleft, btnDel)
   }
   updateLast(): void {
     // const oldtype = this.type

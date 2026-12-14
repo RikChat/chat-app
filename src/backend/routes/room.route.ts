@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from "express"
-import { clearHistory, delMessage, sendMessage } from "../controller/room.controller"
+import { clearHistory, delCallLog, delMessage, sendMessage } from "../controller/room.controller"
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 import {} from "../../frontend/types/room.types"
@@ -34,6 +34,11 @@ router.post("/clear/:room_type/:room_id", express.json({ limit: "100KB" }), (req
   const { room_type, room_id } = req.params as { [key: string]: string }
   const clearroom = rep(clearHistory(req.user?.id as string, room_type, room_id))
   res.status(clearroom.code).json(clearroom)
+  return
+})
+router.post("/delCallLog", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
+  const result = rep(delCallLog(req.user?.id as string, req.body || {}))
+  res.status(result.code).json(result)
   return
 })
 router.get("/get-global", express.json({ limit: "100KB" }), (req: Request, res: Response) => {

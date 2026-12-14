@@ -29,7 +29,29 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  html:not([data-theme="light"]) {
+  & {
+    --violet: #8b5cff;
+    --ios-bg: #14101f;
+    --ios-surface: rgba(34, 28, 52, 0.88);
+    --ios-surface-solid: #211a38;
+    --ios-fill: #2b2347;
+    --ios-separator: rgba(255, 255, 255, 0.1);
+    --ios-text: #f4f1ff;
+    --ios-secondary: #b3aacd;
+    --ios-tertiary: #8d84ad;
+    --ios-blue: #8b5cff;
+    --ios-bubble-in: #2b2347;
+    --ios-bubble-out: #6c3bff;
+    --ios-room-bg: #14101f;
+    --glass-bg: rgba(34, 28, 52, 0.8);
+    --glass-bg-strong: rgba(34, 28, 52, 0.94);
+    --glass-secondary: #d8d2f2;
+  }
+  }
+}
+html[data-theme="dark"] {
+  & {
     --violet: #8b5cff;
     --ios-bg: #14101f;
     --ios-surface: rgba(34, 28, 52, 0.88);
@@ -48,6 +70,7 @@
     --glass-secondary: #d8d2f2;
   }
 }
+
 
 body {
   background: var(--ios-bg);
@@ -970,10 +993,18 @@ body {
 }
 
 @media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+  .Auth .box .dev-credit b {
+    color: #c9b8ff;
+  }
+  }
+}
+html[data-theme="dark"] {
   .Auth .box .dev-credit b {
     color: #c9b8ff;
   }
 }
+
 
 // ---------- Profil / akun / pengaturan / posts: kartu putih membulat ----------
 .Profile,
@@ -1767,7 +1798,149 @@ body {
 }
 
 @media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
   .notip {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 34px rgba(0, 0, 0, 0.45);
+  }
+  }
+}
+html[data-theme="dark"] {
+  .notip {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 34px rgba(0, 0, 0, 0.45);
+  }
+}
+
+
+// Pengaturan ala iOS Settings + hapus log panggilan (15 Des 2026).
+.SettingsPage .wall {
+  .set-caption {
+    margin: 18px 6px 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ios-secondary);
+  }
+  .set-group {
+    background: var(--ios-surface-solid);
+    border-radius: 20px;
+    box-shadow: 0 5px 16px rgba(43, 22, 110, 0.05);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .set-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 54px;
+    padding: 8px 16px 8px 14px;
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    color: var(--ios-text);
+    cursor: pointer;
+    position: relative;
+    &:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 56px;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: var(--ios-separator);
+    }
+    &:active { background: var(--ios-fill); }
+  }
+  .set-row-static { cursor: default; &:active { background: none; } }
+  .set-ic {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 14px;
+    &.tone-blue { background: #0a84ff; }
+    &.tone-violet { background: var(--violet); }
+    &.tone-green { background: #30d158; }
+    &.tone-orange { background: #ff9f0a; }
+    &.tone-gray { background: #8e8e93; }
+  }
+  .set-label { flex: 1 1 auto; min-width: 0; font-size: 16px; font-style: normal; }
+  .set-value { flex: 0 1 auto; font-size: 15px; color: var(--ios-secondary); white-space: nowrap; }
+  .set-chev { flex: 0 0 auto; font-size: 12px; color: var(--ios-tertiary); }
+  .ios-switch {
+    flex: 0 0 auto;
+    position: relative;
+    width: 51px;
+    height: 31px;
+    input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .ios-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #e4e0ee;
+      transition: background 0.2s ease;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 27px;
+        height: 27px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        transition: transform 0.2s ease;
+      }
+    }
+    input:checked + .ios-track {
+      background: #30d158;
+      &::after { transform: translateX(20px); }
+    }
+  }
+}
+
+.CallsPage {
+  .calls-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    padding: 2px 16px 10px;
+    .calls-clear {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 59, 48, 0.1);
+      color: #ff3b30;
+      font: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      &:active { background: rgba(255, 59, 48, 0.2); }
+    }
+  }
+  .card-list .card {
+    display: flex;
+    align-items: center;
+    .left { flex: 1 1 auto; }
+    .call-del {
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 59, 48, 0.08);
+      color: #ff3b30;
+      font-size: 15px;
+      cursor: pointer;
+      &:active { background: rgba(255, 59, 48, 0.18); }
+    }
   }
 }

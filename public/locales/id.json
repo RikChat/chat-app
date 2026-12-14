@@ -220,7 +220,7 @@
   "SET_IAP_NOTIF": "Notifikasi In-App",
   "SET_NEW_CHAT": "Pesan Baru",
   "SET_FRIEND_REQ": "Permintaan Pertemanan",
-  "SET_VCALL": "Voice Call & Video Call",
+  "SET_VCALL": "Panggilan Suara & Video",
   "SET_WEB_PUSH": "Notifikasi Web Push",
   "SET_ALLOW": "Diizinkan",
   "SET_NOT_ALLOW": "Tidak Diizinkan",
@@ -256,5 +256,13 @@
   "CONTENT_NO_MEDIA_CAMERA": "Harap izinkan RIK FREE CHAT untuk mengakses mikrofon dan kamera agar dapat menggunakan fitur ini",
   "NOTIP_DISCONNECTED": "Koneksi terputus",
   "NOTIP_RECONNECTING": "Menyambungkan ulang",
-  "NOTIP_CONNECTED": "Terhubung kembali"
+  "NOTIP_CONNECTED": "Terhubung kembali",
+  "SET_LANGUAGE": "Bahasa",
+  "SET_THEME_SYSTEM": "Ikuti Sistem",
+  "SET_WEB_PUSH_SOON": "Segera Hadir",
+  "CALL_LOG_DELETE_ALL": "Hapus Semua Log",
+  "CALL_LOG_DELETE": "Hapus Log",
+  "CALL_LOG_DELETE_CONFIRM": "Hapus semua log panggilan? Log hanya terhapus untuk kamu, lawan bicara tetap melihatnya.",
+  "CALL_LOG_DELETE_ONE_CONFIRM": "Hapus log panggilan ini? Log hanya terhapus untuk kamu.",
+  "CALL_LOG_EMPTY": "Belum ada log panggilan"
 }
