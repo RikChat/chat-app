@@ -714,3 +714,199 @@
     }
   }
 }
+
+// ---------- Glassmorphism iOS terbaru (ringan untuk Android) ----------
+// Blur sengaja 12-16px (sebelumnya 20-26px): efek kaca tetap terasa,
+// tapi area besar seperti header/tab bar/composer tidak bikin lag.
+// Opasitas dijaga >= 0,72 supaya teks tetap kontras di atas foto/bubble.
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-edge: rgba(60, 60, 67, 0.14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 10px 32px rgba(0, 0, 0, 0.12);
+  --glass-secondary: #48484a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glass-bg: rgba(28, 28, 30, 0.72);
+    --glass-bg-strong: rgba(28, 28, 30, 0.88);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-edge: rgba(255, 255, 255, 0.1);
+    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+    --glass-secondary: #d1d1d6;
+  }
+}
+
+// Navigation bar + tab bar + composer.
+.header,
+.Room .top,
+.Profile .top,
+.Account .top,
+.Posts .top,
+.Empty .top,
+.CreatePost .top,
+.nav,
+.Room .bottom {
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px) saturate(165%);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  color: var(--ios-text);
+}
+
+.header,
+.Room .top,
+.Profile .top,
+.Account .top,
+.Posts .top,
+.Empty .top,
+.CreatePost .top {
+  border-bottom: 0.5px solid var(--glass-edge);
+  box-shadow: var(--glass-highlight);
+}
+
+.Room .bottom {
+  border-top: 0.5px solid var(--glass-edge);
+  box-shadow: var(--glass-highlight);
+
+  .field .input {
+    background: var(--glass-bg-strong);
+    border: 0.5px solid var(--glass-edge);
+    box-shadow: var(--glass-highlight), 0 4px 16px rgba(0, 0, 0, 0.06);
+    backdrop-filter: blur(10px) saturate(160%);
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+
+    textarea {
+      color: var(--ios-text);
+      &::placeholder {
+        color: var(--glass-secondary);
+      }
+    }
+    .actions .btn {
+      background: rgba(120, 120, 128, 0.16);
+      color: var(--glass-secondary);
+    }
+  }
+}
+
+.nav {
+  border-top: 0.5px solid var(--glass-edge);
+  box-shadow: var(--glass-highlight), 0 -6px 24px rgba(0, 0, 0, 0.06);
+  color: var(--glass-secondary);
+
+  .box .btn {
+    color: var(--glass-secondary);
+    &.selected {
+      color: var(--ios-blue);
+      background: rgba(0, 122, 255, 0.12);
+      box-shadow: var(--glass-highlight);
+    }
+  }
+}
+
+// Teks sekunder di atas kaca dibuat lebih gelap/terang agar tetap terbaca.
+.Room .top .left .user .names .dname,
+.header .header-identification .title {
+  color: var(--ios-text);
+}
+.Room .top .left .user .names .dname {
+  color: var(--glass-secondary);
+}
+
+// Menu konteks dan panel melayang.
+.header .header-options,
+.Room .top .options,
+.Room .mid .chatlist .card .optmenu,
+.Posts .wall .comments .box {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  border: 0.5px solid var(--glass-border);
+  outline: 0.5px solid var(--glass-edge);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  color: var(--ios-text);
+
+  .btn {
+    color: var(--ios-text);
+  }
+}
+
+// Modal, loading, panggilan masuk: scrim blur tipis saja (area besar),
+// kotaknya kaca lebih pekat supaya teks jelas.
+.modal,
+.waiting,
+.loading,
+.incoming {
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+
+  .box {
+    background: var(--glass-bg-strong);
+    backdrop-filter: blur(16px) saturate(165%);
+    -webkit-backdrop-filter: blur(16px) saturate(165%);
+    border: 0.5px solid var(--glass-border);
+    outline: 0.5px solid var(--glass-edge);
+    box-shadow: var(--glass-highlight), var(--glass-shadow);
+    color: var(--ios-text);
+  }
+}
+
+.incoming .box {
+  .name .username,
+  .calltype {
+    color: var(--glass-secondary);
+  }
+}
+
+// Notifikasi melayang + tombol lompat ke pesan terakhir + perekam suara.
+.notip {
+  background: rgba(28, 28, 30, 0.82);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--glass-shadow);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  color: #fff;
+}
+
+.Room .mid .gotolast {
+  background: var(--glass-bg-strong);
+  border: 0.5px solid var(--glass-border);
+  outline: 0.5px solid var(--glass-edge);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  color: var(--ios-blue);
+}
+
+.Room .bottom .recorder {
+  background: var(--glass-bg-strong);
+  border: 0.5px solid var(--glass-edge);
+  box-shadow: var(--glass-highlight);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  color: var(--ios-text);
+}
+
+// Kartu login ikut kaca lembut.
+.Auth .box {
+  background: var(--glass-bg-strong);
+  border: 0.5px solid var(--glass-border);
+  outline: 0.5px solid var(--glass-edge);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+}
+
+// Kontrol panggilan: kaca di atas video, ikon putih tetap kontras.
+.call .btn {
+  background: rgba(60, 60, 67, 0.42);
+  border: 0.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 24px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  color: #fff;
+}
