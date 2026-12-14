@@ -58,10 +58,10 @@ export class SocketClient {
     this.lockAll()
     this.attemp++
     if (this.attemp === 1) {
-      notip({ ic: "plug-circle-xmark", a: "DISCONNECTED", c: "4" })
+      notip({ ic: "plug-circle-xmark", a: lang.NOTIP_DISCONNECTED, c: "4", duration: 3000 })
       await modal.waittime(5000)
     }
-    notip({ ic: "circle-notch fa-spin", a: `RECONNECTING #${this.attemp}`, c: "5" })
+    notip({ ic: "circle-notch fa-spin", a: lang.NOTIP_RECONNECTING, b: `#${this.attemp}`, c: "5", duration: 3000 })
 
     const reconnectUser = await xhr.get("/x/auth/isUser")
 
@@ -95,7 +95,7 @@ export class SocketClient {
     }
     await modal.waittime(1100)
     this.unlockAll()
-    notip({ ic: "plug-circle-check", a: "CONNECTED", c: "1" })
+    notip({ ic: "plug-circle-check", a: lang.NOTIP_CONNECTED, c: "1", duration: 2500 })
   }
   private lockAll(): void {
     const approot = eroot()

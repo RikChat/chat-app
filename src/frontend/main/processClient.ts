@@ -1,5 +1,4 @@
 import { IZender } from "../../backend/types/validate.types"
-import { escapeHTML } from "../helper/escaper"
 import { lang } from "../helper/lang"
 import modal from "../helper/modal"
 import noMessage from "../helper/noMessage"
@@ -20,10 +19,21 @@ import { IRoomDataF, IUserF } from "../types/db.types"
 import { IMessageUpdateF } from "../types/message.types"
 import { ICallUpdateF } from "../types/peer.types"
 import userState from "./userState"
+import adap from "./adaptiveState"
 
 class ProcessClient {
   private presence(s: IZender): void {
     if (s.userid) applyPresence(s.userid as string, Boolean(s.online), s.lastSeen as number | undefined)
+  }
+  private avatarOf(image?: string): string {
+    return image ? `/file/user/${image}` : "/assets/user.jpg?v=2"
+  }
+  private openRoom(roomdata: IRoomDataF, users: IUserF[]): void {
+    if (userState.content?.role === "room") {
+      const room = userState.content as Room
+      if (room.data.id === roomdata.id) return
+    }
+    adap.swipe(new Room({ data: roomdata, users }))
   }
   private newLoggedIn(): void {
     // <i class="fa-solid fa-user-secret"></i>
@@ -47,8 +57,9 @@ class ProcessClient {
     if (!db.me.req) db.me.req = []
     db.me.req.push(s.user)
     notip({
-      ic: "face-sunglasses",
-      a: escapeHTML(user.username),
+      ic: "user-plus",
+      img: this.avatarOf(user.image),
+      a: user.displayname || user.username,
       b: lang.NOTIP_RECIEVE_FRIEND_REQUESTS
     })
     if (!userState.center || (userState.center.role !== "friends" && userState.center.role !== "find")) {
@@ -113,8 +124,10 @@ class ProcessClient {
 
     notip({
       ic: "user-check",
-      a: escapeHTML(user.username),
-      b: lang.NOTIP_RECIEVE_FRIEND_ACCEPT
+      img: this.avatarOf(user.image),
+      a: user.displayname || user.username,
+      b: lang.NOTIP_RECIEVE_FRIEND_ACCEPT,
+      onClick: () => this.openRoom(room, [user])
     })
 
     if (!userState.center || (userState.center.role !== "friends" && userState.center.role !== "find")) {
@@ -204,10 +217,14 @@ class ProcessClient {
     }
 
     if (!isVisible) {
+      const sender = s.users.find((usr) => usr.id === s.chat.userid)
+      const preview = s.chat.type === "text" && s.chat.text ? s.chat.text : lang.NOTIP_RECEIVE_MSG
       notip({
-        ic: "message-dots",
-        a: s.roomdata.short,
-        b: lang.NOTIP_RECEIVE_MSG
+        ic: "message",
+        img: this.avatarOf(s.roomdata.image || sender?.image),
+        a: s.roomdata.long || sender?.displayname || s.roomdata.short,
+        b: preview,
+        onClick: () => this.openRoom(s.roomdata, s.users)
       })
     }
 
@@ -428,15 +445,15 @@ class ProcessClient {
   private reject(s: ICallUpdateF): void {
     const vcall = userState.media as VCall | null
     if (vcall && s.user.id === vcall.user.id) {
-      notip({ ic: "phone-hangup", a: s.user.username, b: lang.CALL_REJECTION, c: "4" })
+      notip({ ic: "phone-slash", img: this.avatarOf(s.user.image), a: s.user.displayname || s.user.username, b: lang.CALL_REJECTION, c: "4" })
       vcall.destroy()
-      modal.alert({ ic: "phone-hangup", msg: `${s.user.username} ${lang.CALL_REJECTION}` })
+      modal.alert({ ic: "phone-slash", msg: `${s.user.displayname || s.user.username} ${lang.CALL_REJECTION}` })
     }
   }
   private calloffline(s: ICallUpdateF): void {
     const vcall = userState.media as VCall | null
     if (vcall && s.user.id === vcall.user.id) {
-      notip({ ic: "signal-slash", a: s.user.username, b: lang.CALL_OFFLINE, c: "4" })
+      notip({ ic: "signal-slash", img: this.avatarOf(s.user.image), a: s.user.displayname || s.user.username, b: lang.CALL_OFFLINE, c: "4" })
       vcall.destroy()
       modal.alert({ ic: "signal-slash", msg: lang.CALL_OFFLINE })
     }

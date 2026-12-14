@@ -251,5 +251,8 @@
   "INC_VIDEO": "Incoming Video Call",
   "AI_RATE_LIMIT": "You have exceeded <strong>RikAI</strong>'s quota limit.<br/>Please wait <strong>{TIME}</strong> to chat with <strong>RikAI</strong> again.",
   "SEND": "Send",
-  "CONTENT_NO_MEDIA_CAMERA": "Please allow RIK FREE CHAT to access your microphone and camera in order to use this feature"
+  "CONTENT_NO_MEDIA_CAMERA": "Please allow RIK FREE CHAT to access your microphone and camera in order to use this feature",
+  "NOTIP_DISCONNECTED": "Connection lost",
+  "NOTIP_RECONNECTING": "Reconnecting",
+  "NOTIP_CONNECTED": "Connected again"
 }

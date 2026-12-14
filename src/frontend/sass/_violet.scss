@@ -1600,3 +1600,174 @@ body {
     }
   }
 }
+
+// ---------- Toast notifikasi in-app: kartu kaca melayang ala iOS/violet ----------
+// Menggantikan toast hitam besar lama yang menutupi header ruang chat.
+.notip {
+  position: absolute;
+  z-index: 120;
+  top: calc(max(10px, env(safe-area-inset-top)) + 8px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 24px));
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--glass-bg-strong);
+  color: var(--ios-text);
+  border: 0.5px solid var(--glass-border, var(--ios-separator));
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 14px 34px rgba(43, 22, 110, 0.18);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  animation: notip_in 0.38s cubic-bezier(0.22, 1.1, 0.36, 1);
+
+  &.tappable {
+    cursor: pointer;
+
+    &:active {
+      transform: translateX(-50%) scale(0.985);
+    }
+  }
+
+  .detail {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-right: 0;
+    padding-right: 0;
+
+    .icon {
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--violet-soft);
+      color: var(--violet);
+      font-size: 17px;
+      overflow: hidden;
+
+      img {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        object-position: center;
+      }
+    }
+
+    .text {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: none;
+
+      .top {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        word-break: normal;
+        hyphens: none;
+      }
+
+      .bottom {
+        font-size: 13.5px;
+        line-height: 1.3;
+        color: var(--glass-secondary);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        word-break: break-word;
+        hyphens: none;
+      }
+    }
+  }
+
+  .close {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ios-fill);
+    color: var(--ios-secondary);
+    font-size: 13px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    &:active {
+      transform: scale(0.92);
+    }
+  }
+
+  // Varian warna lama jadi aksen ikon saja, kartu tetap kaca terang.
+  &.g .detail .icon {
+    background: rgba(34, 197, 94, 0.16);
+    color: #16a34a;
+  }
+
+  &.y .detail .icon {
+    background: rgba(245, 158, 11, 0.18);
+    color: #b45309;
+  }
+
+  &.r .detail .icon,
+  &.rb .detail .icon {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+  }
+
+  &.p .detail .icon {
+    background: var(--violet-soft);
+    color: var(--violet);
+  }
+
+  &.out {
+    animation: notip_out 0.32s ease forwards;
+  }
+}
+
+@keyframes notip_in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes notip_out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -12px) scale(0.97);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .notip {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 34px rgba(0, 0, 0, 0.45);
+  }
+}
