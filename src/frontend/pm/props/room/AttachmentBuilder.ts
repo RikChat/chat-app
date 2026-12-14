@@ -98,13 +98,59 @@ export default class AttachmentBuilder {
     this.media.append(parent)
     this.form.growArea()
   }
+  private async compressImage(file: File): Promise<{ src: string; name: string } | null> {
+    // Foto kamera HP sering 3-8 MB, sedangkan server menolak file di atas
+    // 2,5 MB sehingga pesan foto berakhir "Gagal". Kecilkan dulu di HP:
+    // sisi terpanjang maks 1600px, JPEG kualitas menurun sampai < 1,8 MB.
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions).catch(() => createImageBitmap(file))
+      const maxSide = 1600
+      const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+      const width = Math.max(1, Math.round(bitmap.width * scale))
+      const height = Math.max(1, Math.round(bitmap.height * scale))
+      const canvas = document.createElement("canvas")
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext("2d")
+      if (!ctx) return null
+      ctx.fillStyle = "#ffffff"
+      ctx.fillRect(0, 0, width, height)
+      ctx.drawImage(bitmap, 0, 0, width, height)
+      bitmap.close()
+      let src = canvas.toDataURL("image/jpeg", 0.85)
+      for (const quality of [0.75, 0.65, 0.55]) {
+        if (src.length < 2400000) break
+        src = canvas.toDataURL("image/jpeg", quality)
+      }
+      const base = this.name.replace(/\.[a-zA-Z0-9]+$/, "") || "foto"
+      return { src, name: `${base}.jpg` }
+    } catch {
+      return null
+    }
+  }
   private async renderFile(): Promise<void> {
+    const mediaKind = mediaCheck(this.name)
+    if (mediaKind === "image" && this.file.size > 1800000) {
+      const compressed = await this.compressImage(this.file)
+      if (compressed) {
+        this.src = compressed.src
+        this.name = compressed.name
+        this.setImage(this.src)
+        this.form.growArea()
+        return
+      }
+    }
     const filesrc: string = await new Promise((resolve) => {
       const reader = new FileReader()
       reader.onload = () => resolve(reader.result?.toString() as string)
+      reader.onerror = () => resolve("")
       reader.readAsDataURL(this.file)
     })
     this.src = filesrc
+    if (this.name.length > 90) {
+      const ext = this.name.match(file_format_regex)?.[1]
+      this.name = this.name.slice(0, 80) + (ext ? `.${ext}` : "")
+    }
     const media_extension = mediaCheck(this.name)
     if (media_extension === "image") {
       this.setImage(this.src)
@@ -113,6 +159,7 @@ export default class AttachmentBuilder {
     } else {
       this.setDocument()
     }
+    this.form.growArea()
   }
   private init(): void {
     this.createElement()

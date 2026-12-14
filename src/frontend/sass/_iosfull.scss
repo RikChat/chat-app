@@ -522,3 +522,195 @@
     }
   }
 }
+
+// ---------- Rapikan ruang chat: header nama, foto, call ----------
+.Room .top .left .user .names {
+  .uname {
+    font-size: 14px;
+  }
+  .dname {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.15;
+    color: var(--ios-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.Room .mid .chatlist .card {
+  // Foto/video: gambar membulat langsung, tanpa bingkai biru tebal.
+  &.msg-image,
+  &.msg-video {
+    .field {
+      background: transparent;
+      padding: 0;
+      max-width: min(78%, 340px);
+      overflow: visible;
+
+      .sender {
+        padding: 0 4px 3px;
+      }
+      .attach {
+        margin: 0;
+        .img {
+          background: var(--ios-fill);
+          border-radius: 20px;
+          overflow: hidden;
+          line-height: 0;
+          img,
+          video {
+            display: block;
+            width: 100%;
+            max-width: 340px;
+            max-height: 440px;
+            object-fit: cover;
+            border-radius: 20px;
+          }
+        }
+      }
+      // Caption tetap jadi bubble kecil di bawah foto.
+      .text {
+        margin-top: 3px;
+        padding: 8px 14px 7px;
+        border-radius: 19px;
+        background: var(--ios-bubble-in);
+        width: fit-content;
+        max-width: 100%;
+      }
+      .time {
+        color: var(--ios-tertiary);
+        padding: 3px 5px 0;
+        .status-sent {
+          color: var(--ios-tertiary);
+        }
+        .status-read {
+          color: var(--ios-blue);
+        }
+        .status-failed {
+          color: var(--ios-red);
+        }
+      }
+    }
+    &.me .field {
+      background: transparent;
+      .text {
+        background: var(--ios-bubble-out);
+        color: #fff;
+        margin-left: auto;
+      }
+      .time {
+        color: var(--ios-tertiary);
+        .status-sent {
+          color: var(--ios-tertiary);
+        }
+        .status-read {
+          color: var(--ios-blue);
+        }
+      }
+    }
+    &.error .field {
+      background: transparent;
+      .time {
+        color: var(--ios-red);
+      }
+    }
+    &.tail .field::before,
+    &.tail .field::after {
+      display: none;
+    }
+  }
+
+  // Riwayat call: kartu abu rapi, bukan bubble biru.
+  &.msg-call {
+    .field {
+      background: transparent;
+      padding: 0;
+      max-width: min(78%, 320px);
+      overflow: visible;
+
+      .vc {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 14px 10px 10px;
+        border-radius: 18px;
+        background: var(--ios-fill);
+        color: var(--ios-text);
+        min-width: 210px;
+
+        .vc-icon {
+          flex: 0 0 auto;
+          width: 40px;
+          height: 40px;
+          margin: 0;
+          border-radius: 50%;
+          display: grid;
+          place-items: center;
+          background: rgba(120, 120, 128, 0.16);
+          color: var(--ios-secondary);
+          &::before {
+            content: none;
+          }
+          svg {
+            display: block;
+          }
+        }
+        .vc-message {
+          min-width: 0;
+          .vc-title {
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1.2;
+            color: var(--ios-text);
+          }
+          .vc-subtitle {
+            font-size: 13px;
+            line-height: 1.25;
+            color: var(--ios-secondary);
+            white-space: nowrap;
+          }
+        }
+        &.ct-outgoing,
+        &.ct-incoming {
+          color: var(--ios-text);
+          .vc-icon {
+            color: var(--ios-green);
+            background: rgba(52, 199, 89, 0.14);
+          }
+        }
+        &.ct-missed,
+        &.ct-rejected {
+          color: var(--ios-text);
+          .vc-title {
+            color: var(--ios-red);
+          }
+          .vc-icon {
+            color: var(--ios-red);
+            background: rgba(255, 59, 48, 0.12);
+          }
+        }
+        &.ct-now {
+          color: var(--ios-text);
+          .vc-icon {
+            color: var(--ios-blue);
+            background: rgba(0, 122, 255, 0.12);
+          }
+        }
+      }
+      .time {
+        color: var(--ios-tertiary);
+        padding: 3px 5px 0;
+      }
+    }
+    &.me .field {
+      background: transparent;
+    }
+    &.tail .field::before,
+    &.tail .field::after {
+      display: none;
+    }
+  }
+}

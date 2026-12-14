@@ -34,7 +34,7 @@ export default class ChatBuilder {
 
     const folder = this.data.type === "user" ? "user" : "group"
     this.img = new Image()
-    this.img.alt = this.data.short
+    this.img.alt = this.data.long
     this.img.onerror = () => (this.img.src = `/assets/${folder}.jpg`)
     this.img.src = this.data.image ? `/file/${folder}/${this.data.image}` : `/assets/${folder}.jpg`
     this.img.width = 50
@@ -43,7 +43,7 @@ export default class ChatBuilder {
     ecimg.append(this.img)
 
     this.username = kel("div", "name")
-    this.username.innerText = this.data.short
+    this.username.innerText = this.data.long || this.data.short
 
     if (this.data.badges) {
       setbadge(this.username, this.data.badges)
@@ -76,9 +76,10 @@ export default class ChatBuilder {
       this.img.src = `/file/${folder}/${this.data.image}`
     }
 
-    if (newData.short) {
-      this.data.short = newData.short
-      this.username.innerText = this.data.short
+    if (newData.short || newData.long) {
+      if (newData.short) this.data.short = newData.short
+      if (newData.long) this.data.long = newData.long
+      this.username.innerText = this.data.long || this.data.short
       if (this.data.badges) {
         setbadge(this.username, this.data.badges)
       }

@@ -48,7 +48,7 @@ export default class RoomTab {
     const folder = this.data.type === "user" ? "user" : "group"
     this.img = new Image()
     this.img.onerror = () => (this.img.src = `/assets/${folder}.jpg`)
-    this.img.alt = this.data.short
+    this.img.alt = this.data.long
     this.img.src = this.data.image ? `/file/${folder}/${this.data.image}` : `/assets/${folder}.jpg`
     const imgParent = kel("div", "img", { e: this.img })
 
@@ -75,19 +75,20 @@ export default class RoomTab {
   }
   updateUser(newData?: IRoomDataF): void {
     if (newData) this.data = newData
-    this.userName.innerText = this.data.short
+    // Header ala iMessage: nama tampilan besar, @username kecil di bawahnya.
+    this.userName.innerText = this.data.long || this.data.short
 
     if (this.data.badges) {
       setbadge(this.userName, this.data.badges)
     }
 
-    if (this.displayName) this.displayName.innerText = this.data.long
+    if (this.displayName) this.displayName.innerText = this.data.type === "user" ? `@${this.data.short}` : ""
 
     if (this.data.image) {
       const folder = this.data.type === "user" ? "user" : "group"
       this.img = new Image()
       this.img.onerror = () => (this.img.src = `/assets/${folder}.jpg`)
-      this.img.alt = this.data.short
+      this.img.alt = this.data.long
       this.img.src = this.data.image ? `/file/${folder}/${this.data.image}` : `/assets/${folder}.jpg`
     }
   }

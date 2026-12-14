@@ -29,14 +29,15 @@ export function getUser(uid: string, userid: string): IUserF {
 }
 
 export function searchUser(uid: string, userid: string): IRepTempB {
-  userid = userid.toLowerCase()
+  userid = userid.trim().replace(/^@+/, "").toLowerCase()
   if (userid === "user" || userid === "user7") return searchRandom(uid)
   const udb = db.ref.u
 
   const users = Object.values(udb)
     .filter((usr) => {
-      return usr.id !== uid && (usr.id === userid || usr.uname?.toLowerCase().includes(userid))
+      return usr.id !== uid && (usr.id === userid || usr.uname?.toLowerCase().includes(userid) || usr.dname?.toLowerCase().includes(userid))
     })
+    .sort((a, b) => Number(b.uname?.toLowerCase() === userid) - Number(a.uname?.toLowerCase() === userid))
     .slice(0, 20)
     .map((usr) => {
       return getUser(uid, usr.id)

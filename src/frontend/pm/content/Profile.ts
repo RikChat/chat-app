@@ -79,7 +79,7 @@ export default class Profile implements PrimaryClass {
     let euname = qutor(".username", this.wall)
     if (!euname) euname = kel("div", "chp username")
     if (!this.wall.contains(euname)) this.wall.append(euname)
-    euname.innerHTML = this.user.username
+    euname.innerText = `@${this.user.username}`
     if (this.user.badges) setbadge(euname, this.user.badges)
   }
   renDname(): void {

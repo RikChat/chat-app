@@ -44,7 +44,7 @@ export default class ReplyBuilder {
 
     const { user, message } = target
 
-    this.username.innerHTML = `<i class="fa-solid fa-reply"></i> ${user.username}`
+    this.username.innerHTML = `<i class="fa-solid fa-reply"></i> ${user.displayname || user.username}`
     if (user.badges) setbadge(this.username, user.badges)
     this.msg.innerHTML = transpileChat(message, null, true)
   }

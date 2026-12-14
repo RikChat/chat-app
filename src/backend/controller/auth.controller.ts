@@ -1,6 +1,6 @@
 import crypto from "crypto"
 import db from "../main/db"
-import { rNumber } from "../main/helper"
+import { escapeWhiteSpace, normalizeUsername, rNumber, usernameError } from "../main/helper"
 import validate from "../main/validate"
 import { UserProcess } from "../types/db.types"
 import * as haccount from "./account.controller"
@@ -33,25 +33,29 @@ function findUserByEmail(email: string): string | undefined {
   )
 }
 
+const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+function cleanEmail(value: unknown): string {
+  return typeof value === "string" ? value.trim().toLowerCase() : ""
+}
+
 export function authLogin(s: SivalKeyType): IRepTempB {
-  if (!validate(["email"], s)) return { code: 400 }
-  s.email = s.email.toString().toLowerCase()
-  const mailValid = /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/g
-  if (!s.email.match(mailValid)) return { code: 400, msg: "AUTH_ERR_02" }
-  // Login email + password (tanpa SMTP): langkah berikutnya user
-  // membuat password (akun baru) atau memasukkan password akunnya.
-  return { code: 200, msg: "OK", data: { email: s.email } }
+  if (!validate(["email"], s)) return { code: 400, msg: "AUTH_ERR_01" }
+  const email = cleanEmail(s.email)
+  if (!emailValid.test(email)) return { code: 400, msg: "AUTH_ERR_02" }
+  // Frontend memakai "exists" untuk memilih form login password saja
+  // (akun lama) atau form pendaftaran lengkap (akun baru).
+  return { code: 200, msg: "OK", data: { email, exists: Boolean(findUserByEmail(email)) } }
 }
 
 export function authVerify(s: SivalKeyType): IRepTempB {
-  if (!validate(["email", "code"], s)) return { code: 404 }
-  s.email = s.email.toString().toLowerCase()
-  const mailValid = /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/g
-  if (!s.email.match(mailValid)) return { code: 404, msg: "AUTH_ERR_02" }
-  const password = s.code.toString()
+  if (!validate(["email"], s)) return { code: 400, msg: "AUTH_ERR_01" }
+  const email = cleanEmail(s.email)
+  if (!emailValid.test(email)) return { code: 400, msg: "AUTH_ERR_02" }
+  const password = typeof s.code === "string" ? s.code : typeof s.password === "string" ? s.password : ""
   if (password.length < 6) return { code: 400, msg: "AUTH_ERR_03" }
 
-  const existing = findUserByEmail(s.email)
+  const existing = findUserByEmail(email)
   if (existing) {
     if (db.ref.u[existing].pw && !passwordOk(existing, password)) {
       return { code: 400, msg: "AUTH_ERR_04" }
@@ -62,17 +66,29 @@ export function authVerify(s: SivalKeyType): IRepTempB {
     }
     return {
       code: 200,
-      data: { user: { id: existing, data: { id: existing, email: s.email, provider: "rikfreechat" } } }
+      data: { user: { id: existing, data: { id: existing, email, provider: "rikfreechat" } } }
     }
   }
-  const result = processUser(s.email, "")
+
+  // Pendaftaran akun baru WAJIB username unik + nama + gmail + password.
+  const usernameRaw = typeof s.username === "string" ? s.username : typeof s.uname === "string" ? s.uname : ""
+  const nameRaw = typeof s.name === "string" ? s.name : typeof s.displayname === "string" ? s.displayname : typeof s.dname === "string" ? s.dname : ""
+  const username = normalizeUsername(usernameRaw)
+  const displayname = escapeWhiteSpace(nameRaw)
+  if (!username) return { code: 400, msg: "AUTH_ERR_USERNAME" }
+  const unameErr = usernameError(username)
+  if (unameErr) return { code: 400, msg: unameErr }
+  if (displayname.length < 1) return { code: 400, msg: "AUTH_ERR_NAME" }
+  if (displayname.length > 35) return { code: 400, msg: "ACC_FAIL_DNAME_LENGTH" }
+
+  const result = processUser(email, "", { uname: username, dname: displayname })
   const uid = (result.data as { user: { id: string } }).user.id
   setPassword(uid, password)
   db.save("u")
   return result
 }
 
-export function processUser(email: string, dbkey: string): IRepTempB {
+export function processUser(email: string, dbkey: string, profile?: { uname: string; dname: string }): IRepTempB {
   const provider: ValidProviders = "rikfreechat"
 
   const udb = db.ref.u
@@ -84,7 +100,7 @@ export function processUser(email: string, dbkey: string): IRepTempB {
   )
   if (!ukey) {
     ukey = "7" + rNumber(5).toString() + (Object.keys(udb).length + 1).toString()
-    db.ref.u[ukey] = { id: ukey, data: [data.user.data], uname: `u${ukey}`, dname: `User ${ukey}` }
+    db.ref.u[ukey] = { id: ukey, data: [data.user.data], uname: profile?.uname || `u${ukey}`, dname: profile?.dname || `User ${ukey}` }
   }
   data.user.id = ukey
   data.user.data.id = ukey

@@ -31,14 +31,14 @@ export default class FriendBuilder {
     ecimg.append(this.img)
 
     this.userName = kel("div", "name")
-    this.userName.innerText = this.user.username
+    this.userName.innerText = this.user.displayname || this.user.username
 
     if (this.user.badges) {
       setbadge(this.userName, this.user.badges)
     }
 
     this.displayName = kel("div", "last")
-    this.displayName.innerText = this.user.displayname
+    this.displayName.innerText = `@${this.user.username}`
 
     const edetail = kel("div", "detail")
     edetail.append(this.userName, this.displayName)

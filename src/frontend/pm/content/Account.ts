@@ -114,7 +114,7 @@ export default class Account implements PrimaryClass {
       p = kel("p")
       chpValue.append(p)
     }
-    p.innerText = db.me.username
+    p.innerText = `@${db.me.username}`
     if (!this.btnUname) {
       this.btnUname = kel("div", "chp-e btn-username", {
         e: `<i class="fa-solid fa-pen-to-square"></i> Edit`

@@ -20,6 +20,10 @@ import ForceClose from "./ForceClose"
 
 let lang: LangObject = {}
 
+function escAttr(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
+}
+
 type LoginProvider = "USE_DISCORD_OAUTH" | "USE_GITHUB_OAUTH" | "USE_GOOGLE_OAUTH"
 
 const ProviderObject = {
@@ -149,7 +153,7 @@ class SignEmail {
           <label for="email">${lang.AUTH_EMAIL}</label>
         </div>
         <div class="inp">
-          <input type="text" name="email" id="email" autocomplete="email" placeholder="example@example.com" ${this.email ? 'value="' + this.email + '"' : ""} required/>
+          <input type="email" name="email" id="email" autocomplete="email" inputmode="email" autocapitalize="none" placeholder="nama@gmail.com" ${this.email ? 'value="' + escAttr(this.email) + '"' : ""} required/>
         </div>
       </div>
       <div class="field">
@@ -214,7 +218,131 @@ class SignEmail {
       }
       this.isLocked = false
       await this.destroy()
-      new SignCode({ email: userLogin?.data?.email as string }).run()
+      if (userLogin?.data?.exists) {
+        new SignCode({ email: userLogin?.data?.email as string }).run()
+      } else {
+        new SignRegister({ email: userLogin?.data?.email as string }).run()
+      }
+    }
+  }
+  async destroy(): Promise<void> {
+    this.el.classList.add("out")
+    await modal.waittime(500, 5)
+    this.isLocked = false
+    this.el.remove()
+  }
+  run(): void {
+    this.createElement()
+    auth_container?.append(this.el)
+    this.formListener()
+  }
+}
+
+
+class SignRegister {
+  public email: string | null
+  private isLocked: boolean
+  private el: HTMLDivElement
+  constructor(config: { email: string | null }) {
+    this.email = config.email
+    this.isLocked = false
+  }
+  private createElement(): void {
+    this.el = kel("div", "box")
+    this.el.innerHTML = `
+    <div class="top">
+      <p>RIK FREE CHAT</p>
+    </div>
+    <form action="/x/auth/verify" method="post" class="form" id="register-form">
+      <div class="field">
+        <div class="txt center"><b>${lang.AUTH_REGISTER_TITLE}</b></div>
+        <div class="sm"><i>${lang.AUTH_REGISTER_HINT}</i></div>
+      </div>
+      <div class="field">
+        <div class="labels"><label for="reg-username">${lang.AUTH_USERNAME}</label></div>
+        <div class="inp">
+          <input type="text" name="username" id="reg-username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="@namakamu" minlength="4" maxlength="20" pattern="@?[A-Za-z0-9._]{4,20}" required/>
+        </div>
+        <div class="sm"><i>${lang.AUTH_USERNAME_HINT}</i></div>
+      </div>
+      <div class="field">
+        <div class="labels"><label for="reg-name">${lang.AUTH_NAME}</label></div>
+        <div class="inp">
+          <input type="text" name="name" id="reg-name" autocomplete="name" placeholder="${lang.AUTH_NAME}" maxlength="35" required/>
+        </div>
+      </div>
+      <div class="field">
+        <div class="labels"><label for="reg-email">${lang.AUTH_GMAIL || lang.AUTH_EMAIL}</label></div>
+        <div class="inp">
+          <input type="email" name="email" id="reg-email" autocomplete="email" inputmode="email" autocapitalize="none" placeholder="nama@gmail.com" ${this.email ? 'value="' + escAttr(this.email) + '"' : ""} required/>
+        </div>
+      </div>
+      <div class="field">
+        <div class="labels"><label for="reg-password">${lang.AUTH_OTP_CODE}</label></div>
+        <div class="inp">
+          <input type="password" name="code" id="reg-password" autocomplete="new-password" placeholder="••••••" minlength="6" required/>
+        </div>
+      </div>
+      <div class="field">
+        <div class="inp"><button class="btn btn-login">${lang.AUTH_REGISTER}</button></div>
+      </div>
+      <div class="field">
+        <div class="txt center"><div class="btn btn-headback center">${lang.AUTH_HEADBACK_TXT}</div></div>
+      </div>
+      <div class="field center">
+        <div class="txt center"><p>${lang.AUTH_NOTICE}</p></div>
+      </div>
+    </form>`
+  }
+  private formListener(): void {
+    const btnHeadback: HTMLElement = this.el.querySelector(".btn-headback") as HTMLElement
+    btnHeadback.onclick = async () => {
+      if (this.isLocked) return
+      this.isLocked = true
+      const confBack: boolean = await modal.confirm(lang.AUTH_HEADBACK)
+      if (!confBack) {
+        this.isLocked = false
+        return
+      }
+      this.isLocked = false
+      await this.destroy()
+      new SignEmail({ email: this.email }).run()
+    }
+    const form: HTMLFormElement = this.el.querySelector("#register-form") as HTMLFormElement
+    form.onsubmit = async (e) => {
+      e.preventDefault()
+      if (this.isLocked) return
+      const data: { [key: string]: string } = {}
+      new FormData(form).forEach((val, k) => (data[k] = val.toString().trim()))
+      data.username = data.username.replace(/^@+/, "").toLowerCase()
+      data.email = data.email.toLowerCase()
+      if (!/^[a-z0-9._]{4,20}$/.test(data.username)) {
+        await modal.alert(lang.ACC_FAIL_UNAME_FORMAT)
+        return
+      }
+      if (!data.name) {
+        await modal.alert(lang.AUTH_ERR_NAME)
+        return
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(data.email)) {
+        await modal.alert(lang.AUTH_ERR_02)
+        return
+      }
+      if (!data.code || data.code.length < 6) {
+        await modal.alert(lang.AUTH_ERR_03)
+        return
+      }
+      this.isLocked = true
+      const userLogin: IRepB = await modal.loading(xhr.post("/x/auth/verify", data))
+      if (!userLogin.ok) {
+        await modal.alert(lang[userLogin.msg] || lang.ERROR)
+        this.isLocked = false
+        return
+      }
+      this.isLocked = false
+      await this.destroy()
+      auth_container?.remove()
+      new Auth().run()
     }
   }
   async destroy(): Promise<void> {
@@ -255,7 +383,7 @@ class SignCode {
           <label for="email">${lang.AUTH_EMAIL}:</label>
         </div>
         <div class="inp">
-          <input type="text" name="email" id="email" autocomplete="email" placeholder="example@example.com" ${this.email ? 'value="' + this.email + '"' : ""} readonly required />
+          <input type="email" name="email" id="email" autocomplete="email" placeholder="nama@gmail.com" ${this.email ? 'value="' + escAttr(this.email) + '"' : ""} readonly required />
         </div>
       </div>
       <div class="field">

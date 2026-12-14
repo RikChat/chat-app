@@ -35,7 +35,7 @@ export default class CallBuilder {
     ecimg.append(this.img)
 
     this.username = kel("div", "name")
-    this.username.innerText = this.user.username
+    this.username.innerText = this.user.displayname || this.user.username
 
     if (this.user.badges) {
       setbadge(this.username, this.user.badges)

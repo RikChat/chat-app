@@ -1,7 +1,7 @@
 import fs from "fs"
 import db from "../main/db"
 import { getUser } from "./profile.controller"
-import { convertGroup, convertUser, escapeWhiteSpace, isProd, normalizeMessage, rUid } from "../main/helper"
+import { convertGroup, convertUser, escapeWhiteSpace, isProd, normalizeMessage, normalizeUsername, rUid, usernameError } from "../main/helper"
 import cfg from "../main/cfg"
 import { IChatsF, IRoomDataF, MeDB, SocketDB } from "../../frontend/types/db.types"
 import { IRepTempB } from "../types/validate.types"
@@ -74,29 +74,24 @@ export function getMe(uid: string): IRepTempB {
   return { code: 200, data: data }
 }
 
-const reservedName = ["rikfreechat", "rikfreechat_", "rikchat", "rikfree"]
-
 export function setUsername(uid: string, s: { uname: string }): IRepTempB {
   const udb = db.ref.u[uid]
   if (udb.lu && udb.lu > Date.now()) return { code: 429, msg: "ACC_FAIL_UNAME_COOLDOWN", data: { timestamp: udb.lu } }
-  if (s.uname.length < 4 && s.uname.length > 20) return { code: 400, msg: "ACC_FAIL_UNAME_LENGTH" }
-  const unamevalid = /^[A-Za-z0-9._]+$/
-  const unamedeny = /^user/
-  if (!s.uname.match(unamevalid)) return { code: 400, msg: "ACC_FAIL_UNAME_FORMAT" }
-  if (s.uname.toLowerCase().match(unamedeny)) return { code: 400, msg: "ACC_FAIL_CLAIMED" }
-  if (s.uname.toLowerCase().includes("admin")) return { code: 400, msg: "ACC_FAIL_CLAIMED" }
-  if (reservedName.find((usr) => usr === s.uname)) return { code: 400, msg: "ACC_FAIL_CLAIMED" }
-  if (s.uname === udb.uname) return { code: 200, data: { text: s.uname } }
+  const uname = normalizeUsername(s.uname || "")
+  const err = usernameError(uname, uid)
+  if (err) return { code: 400, msg: err }
+  if (uname === udb.uname) return { code: 200, data: { text: uname } }
 
-  db.ref.u[uid].uname = s.uname
+  db.ref.u[uid].uname = uname
   db.ref.u[uid].lu = Date.now() + 1000 * 60 * 60 * 24 * 7
   db.save("u")
-  return { code: 200, data: { text: s.uname } }
+  return { code: 200, data: { text: uname } }
 }
 export function setDisplayname(uid: string, s: { dname: string }): IRepTempB {
   s.dname = escapeWhiteSpace(s.dname)
   const udb = db.ref.u[uid]
   if (udb.ld && udb.ld > Date.now()) return { code: 429, msg: "ACC_FAIL_DNAME_COOLDOWN", data: { timestamp: udb.ld } }
+  if (s.dname.length < 1) return { code: 400, msg: "ACC_FAIL_DNAME_TOO_SHORT" }
   if (s.dname.length > 35) return { code: 400, msg: "ACC_FAIL_DNAME_LENGTH" }
   if (s.dname === udb.dname) return { code: 200, data: { text: s.dname } }
 

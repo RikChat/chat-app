@@ -52,7 +52,7 @@ export default class CommentBuilder {
     username.onclick = () => {
       adap.swipe(this.user.id === db.me.id ? new Account({ classBefore: this.parent.posts }) : new Profile({ user: this.user, classBefore: this.parent.posts }))
     }
-    username.innerText = this.user.username
+    username.innerText = this.user.displayname || this.user.username
     if (this.user.badges) setbadge(username, this.user.badges)
     const timestamp = kel("span", "timestamp")
     timestamp.innerHTML = sdate.timeago(this.comment.ts, true)

@@ -57,7 +57,8 @@ export default class Member {
       this.username = kel("span", "uname")
       this.left.append(this.username)
     }
-    this.username.innerText = this.user.username
+    this.username.innerText = this.user.displayname || this.user.username
+    this.username.title = `@${this.user.username}`
     if (this.user.badges) setbadge(this.username, this.user.badges)
     if (this.group.owner === this.user.id) {
       const crown = kel("i", "fa-light fa-user-crown")

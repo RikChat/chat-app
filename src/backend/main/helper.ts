@@ -154,3 +154,19 @@ export function rUid(): string {
   const rstring = rNumber(1).toString() + (Date.now() + rNumber(6)).toString(36).substring(1)
   return rstring + Date.now().toString(36)
 }
+
+export const reservedUsernames = ["rikfreechat", "rikfreechat_", "rikchat", "rikfree", "admin", "support", "system"]
+
+export function normalizeUsername(uname: string): string {
+  return uname.trim().replace(/^@+/, "").toLowerCase()
+}
+
+export function usernameError(uname: string, excludeUid?: string): string | null {
+  const normalized = normalizeUsername(uname)
+  if (normalized.length < 4 || normalized.length > 20) return "ACC_FAIL_UNAME_LENGTH"
+  if (!/^[a-z0-9._]+$/.test(normalized) || /^[._]|[._]$/.test(normalized) || normalized.includes("..")) return "ACC_FAIL_UNAME_FORMAT"
+  if (reservedUsernames.includes(normalized) || normalized.startsWith("user") || normalized.includes("admin")) return "ACC_FAIL_CLAIMED"
+  const taken = Object.keys(db.ref.u).some((uid) => uid !== excludeUid && db.ref.u[uid].uname?.toLowerCase() === normalized)
+  if (taken) return "ACC_FAIL_CLAIMED"
+  return null
+}

@@ -6,16 +6,16 @@ import db from "../manager/db"
 import { IMessageF, IUserF } from "../types/db.types"
 
 const mediaIcons: { [key: string]: string } = {
-  file: '<i class="fa-light fa-file"></i>',
-  image: '<i class="fa-light fa-image"></i>',
-  video: '<i class="fa-light fa-film"></i>',
-  audio: '<i class="fa-light fa-music"></i>'
+  file: '<i class="fa-solid fa-file"></i>',
+  image: '<i class="fa-solid fa-image"></i>',
+  video: '<i class="fa-solid fa-film"></i>',
+  audio: '<i class="fa-solid fa-music"></i>'
 }
 
 export function transpileChat(s: IMessageF, lastuser?: IUserF | null, noStatus?: boolean): string {
   const myId = db.me.id
   let text = ""
-  if (lastuser && lastuser.id !== db.me.id) text = `${lastuser.username}: `
+  if (lastuser && lastuser.id !== db.me.id) text = `${lastuser.displayname || lastuser.username}: `
 
   if (s.type === "deleted") {
     text += `<i class="fa-solid fa-ban"></i> <i>${s.userid === myId ? lang.CONTENT_YOU_DELETED : lang.CONTENT_DELETED}</i>`
@@ -23,12 +23,12 @@ export function transpileChat(s: IMessageF, lastuser?: IUserF | null, noStatus?:
   }
 
   if (s.type === "call") {
-    text += `<i class="fa-solid fa-phone-volume"></i> Voice Call`
+    text += `<i class="fa-solid fa-phone"></i> ${lang.CALL_TITLE || "Panggilan suara"}`
     return text
   } else if (s.type === "image" || s.type === "video" || s.type === "file" || s.type === "audio") {
     text += `${mediaIcons[s.type]} ${s.text ? escapeHTML(s.text) : "Media"}`
   } else if (s.type === "voice") {
-    text += `<i class="fa-light fa-microphone"></i> Voice Chat`
+    text += `<i class="fa-solid fa-microphone"></i> Pesan suara`
   } else {
     text += escapeHTML(s.text || "")
   }

@@ -88,7 +88,7 @@ export default class MessageBuilder {
 
     this.isNewUser = !userBefore || userBefore.id !== this.user.id
 
-    this.el = kel("div", "card tail")
+    this.el = kel("div", `card tail msg-${this.s.type || "text"}`)
     if (!this.isNewUser) {
       this.el.classList.add("follow")
       messageBefore?.html.classList.remove("tail")
@@ -106,7 +106,7 @@ export default class MessageBuilder {
   private renderUser(): void {
     if (this.isNewUser) {
       this.sender = kel("div", "chp sender")
-      this.sender.innerText = this.user.username
+      this.sender.innerText = this.user.displayname || this.user.username
       if (this.user.badges) setbadge(this.sender, this.user.badges)
       this.field.append(this.sender)
     }
@@ -125,7 +125,7 @@ export default class MessageBuilder {
     if (!msgAPI) return
     const { user, message } = msgAPI.json
     const replysender = kel("div", "name")
-    replysender.innerText = user.username
+    replysender.innerText = user.displayname || user.username
     const replymsg = kel("div", "msg", { e: transpileChat(message, null, true) })
     this.reply = kel("div", "chp embed", { e: [replysender, replymsg] })
     this.reply.onclick = () => {
@@ -144,6 +144,8 @@ export default class MessageBuilder {
       this.attachFile(eattach, url, isTemp)
     }
     img.onload = () => this.room.checkIfMediaReady()
+    img.loading = "lazy"
+    img.decoding = "async"
     img.src = isTemp ? url : `/file/media/${this.room.data.type}/${this.room.id}/${url}`
     img.alt = isTemp ? Date.now().toString(32) : url
     parent.append(img)
@@ -245,6 +247,11 @@ export default class MessageBuilder {
   }
   private renderText(): void {
     this.textMessage = kel("div", "msg")
+    if (!this.s.text && this.s.type !== "deleted") {
+      // Foto/video/call tanpa caption tidak perlu bubble teks kosong.
+      this.textEdidted = kel("span", "edited")
+      return
+    }
     this.textEdidted = kel("span", "edited")
     const textParent = kel("div", "chp text", { e: [this.textMessage, this.textEdidted] })
     this.field.append(textParent)
@@ -434,7 +441,7 @@ export default class MessageBuilder {
       this.sendStatus.innerHTML = this.room.data.id === RikAIRoom.id ? "" : `${statusIcon[statusText]}`
       this.sendStatus.classList.add("btn")
       this.el.classList.add("error")
-      this.timestamp.innerHTML = lang.FAILED
+      this.timestamp.innerHTML = lang.FAILED_RETRY || lang.FAILED
     } else {
       if (statusText === "pending") this.timestamp.innerHTML = lang.CONTENT_SENDING
       this.sendStatus.innerHTML = statusIcon[statusText]
