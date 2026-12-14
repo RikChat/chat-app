@@ -75,7 +75,7 @@ app.use(sessionUserBinder)
 
 const projectRoot = [path.resolve(__dirname, "../../.."), path.resolve(__dirname, "../..")].find((dir) =>
   fs.existsSync(path.join(dir, "views"))
-) as string
+) || path.resolve(__dirname, "../../..")
 app.use(express.static(path.join(projectRoot, "public")))
 app.set("views", path.join(projectRoot, "views"))
 app.set("view engine", "ejs")

@@ -3,7 +3,7 @@
   "buildCommand": "npm run build",
   "functions": {
     "api/index.js": {
-      "includeFiles": "dist/bundle/**,views/**,public/**,src/backend/html/**",
+      "includeFiles": "{dist/bundle/**,views/**,public/**,src/backend/html/**}",
       "maxDuration": 300
     }
   },
