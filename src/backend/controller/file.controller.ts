@@ -3,6 +3,13 @@ import path from "path"
 import db from "../main/db"
 import { TRoomTypeF } from "../../frontend/types/room.types"
 
+export function userImageData(imgsrc: string): { type: string; buffer: Buffer } | null {
+  const user = Object.values(db.ref.u).find((u) => u.img === imgsrc && u.imgData)
+  if (!user?.imgData) return null
+  const match = user.imgData.match(/^data:([^;]+);base64,(.+)$/)
+  if (!match) return null
+  return { type: match[1], buffer: Buffer.from(match[2], "base64") }
+}
 export function userFile(imgsrc: string): string | null {
   if (!fs.existsSync(`./dist/stg/user/${imgsrc}`)) return null
   return `./dist/stg/user/${imgsrc}`

@@ -137,6 +137,7 @@ export function setImg(uid: string, s: { img: string; name: string }): IRepTempB
   fs.writeFileSync(`${fpath}/${imgName}`, buffer)
 
   db.ref.u[uid].img = imgName
+  db.ref.u[uid].imgData = dataurl
   db.save("u")
 
   return { code: 200, data: { text: imgName } }

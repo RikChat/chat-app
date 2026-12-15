@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from "express"
-import { groupFile, langFile, postFile, roomFile, userFile } from "../controller/file.controller"
+import { groupFile, langFile, postFile, roomFile, userFile, userImageData } from "../controller/file.controller"
 import { storyFile } from "../controller/stories.controller"
 import { isUser } from "../main/middlewares"
 
@@ -20,6 +20,13 @@ router.use(isUser)
 
 router.get("/user/:imgsrc", (req: Request, res: Response) => {
   const { imgsrc } = req.params as { [key: string]: string }
+  const data = userImageData(imgsrc)
+  if (data) {
+    res.setHeader("Content-Type", data.type)
+    res.setHeader("Cache-Control", "private, max-age=86400")
+    res.send(data.buffer)
+    return
+  }
   const file = userFile(imgsrc)
   if (file) {
     res.sendFile(file, { root: "./" })
