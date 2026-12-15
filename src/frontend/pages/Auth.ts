@@ -174,9 +174,16 @@ class SignEmail {
         </div>
       </div>
       <div class="field">
+        <div class="labels"><label for="login-password">${lang.AUTH_OTP_CODE}</label></div>
+        <div class="inp"><input type="password" name="code" id="login-password" autocomplete="current-password" placeholder="••••••" minlength="6" required/></div>
+      </div>
+      <div class="field">
         <div class="inp">
-          <button class="btn btn-login">${lang.AUTH_LOGIN}</button>
+          <button class="btn btn-login">LOGIN</button>
         </div>
+      </div>
+      <div class="field">
+        <div class="inp"><button type="button" class="btn btn-register">DAFTAR</button></div>
       </div>
       <div class="field center field-or">
         <div class="txt center">${lang.OR}</div>
@@ -221,14 +228,23 @@ class SignEmail {
       await this.destroy()
       new SignEmail({ email: this.email }).run()
     }
+    const btnRegister: HTMLElement = this.el.querySelector(".btn-register") as HTMLElement
+    btnRegister.onclick = async () => {
+      if (this.isLocked) return
+      const emailInput = form.querySelector("#email") as HTMLInputElement
+      this.email = emailInput.value.trim().toLowerCase() || null
+      await this.destroy()
+      new SignRegister({ email: this.email }).run()
+    }
     form.onsubmit = async (e) => {
       e.preventDefault()
       if (this.isLocked) return
       this.isLocked = true
-      const data = {}
+      const data: { [key: string]: string } = {}
       const formData = new FormData(form)
       formData.forEach((val, k) => (data[k] = val.toString()))
-      const userLogin: IRepB = await modal.loading(xhr.post("/x/auth/sign-in", data))
+      data.email = String(data.email || "").trim().toLowerCase()
+      const userLogin: IRepB = await modal.loading(xhr.post("/x/auth/verify", data))
       if (!userLogin.ok) {
         await modal.alert(lang[userLogin.msg] || lang.ERROR)
         this.isLocked = false
@@ -236,11 +252,8 @@ class SignEmail {
       }
       this.isLocked = false
       await this.destroy()
-      if (userLogin?.data?.exists) {
-        new SignCode({ email: userLogin?.data?.email as string }).run()
-      } else {
-        new SignRegister({ email: userLogin?.data?.email as string }).run()
-      }
+      auth_container?.remove()
+      new Auth(true).run()
     }
   }
   async destroy(): Promise<void> {

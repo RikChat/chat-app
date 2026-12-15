@@ -2850,3 +2850,4 @@ html[data-theme="dark"] {
   .mid .chatlist .card.msg-voice:not(.me) .field .attach .voice .control .btn,.mid .chatlist .card.msg-audio:not(.me) .field .attach .voice .control .btn { background:var(--violet); color:#fff; }
   .bottom { margin-bottom:calc(8px + env(safe-area-inset-bottom)); border-radius:26px; padding:6px; .field .input{min-height:44px;padding-left:14px; textarea{font-size:15.5px;padding:6px 0;} .actions .btn{flex-basis:32px;width:32px;height:36px;font-size:17px;}} .field .voice{flex-basis:44px;.btn{width:44px;height:44px;}} }
 }
+.Auth .box .form .btn-register { width:100%; min-height:50px; border:2px solid var(--violet); border-radius:999px; background:transparent; color:var(--violet); font:inherit; font-weight:800; cursor:pointer; }
