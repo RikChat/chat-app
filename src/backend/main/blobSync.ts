@@ -70,7 +70,9 @@ async function loadFromBlob(): Promise<boolean> {
   for (const uid of Object.keys(db.ref.u)) {
     if (db.ref.u[uid].socket) sockets[uid] = db.ref.u[uid].socket as string
   }
+  let bloated = false
   for (const [rel, file] of Object.entries(state.files)) {
+    if (!rel.startsWith("dist/db/")) { bloated = true; continue }
     const dest = path.join(".", rel)
     fs.mkdirSync(path.dirname(dest), { recursive: true })
     fs.writeFileSync(dest, file.enc === "base64" ? Buffer.from(file.data, "base64") : file.data)
@@ -80,6 +82,7 @@ async function loadFromBlob(): Promise<boolean> {
     if (db.ref.u[uid]) db.ref.u[uid].socket = socket
   }
   lastSyncAt = Date.now()
+  if (bloated) void saveState()
   return true
 }
 
