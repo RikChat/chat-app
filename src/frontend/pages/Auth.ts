@@ -140,14 +140,16 @@ class SignEmail {
     this.el = kel("div", "box")
     this.el.innerHTML = `
     <div class="onboard-hero">
-      <div class="onboard-circles">
-        <div class="circle navy"><img src="/assets/user.jpg?v=2" alt="" /></div>
-        <div class="circle violet"><img src="/assets/group.jpg?v=2" alt="" /></div>
-        <div class="circle violet"><i class="fa-solid fa-comments"></i></div>
-        <div class="circle navy"><img src="/assets/ctbg.png" alt="" /></div>
+      <div class="brand-mark"><img src="/assets/rik-free-chat-icon.png" alt="RIK FREE CHAT" /></div>
+      <div class="brand-name">RIK FREE CHAT</div>
+      <h2>Chat lebih seru, lebih dekat</h2>
+      <p>Terhubung dengan teman di mana pun, gratis.</p>
+      <div class="feature-chips" aria-label="Fitur Rik Free Chat">
+        <span><i class="fa-solid fa-comments"></i> Chat</span>
+        <span><i class="fa-solid fa-circle-play"></i> Story</span>
+        <span><i class="fa-solid fa-video"></i> Video Call</span>
+        <span><i class="fa-solid fa-bell"></i> Notifikasi</span>
       </div>
-      <h2>Nikmati pengalaman baru chatting dengan teman di seluruh dunia</h2>
-      <p>Terhubung dengan orang-orang di mana pun, gratis.</p>
     </div>
     <form action="/x/auth/sign-in" method="post" class="form" id="sign-in-form">
       <div class="field">
