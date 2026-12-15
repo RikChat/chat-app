@@ -1142,6 +1142,197 @@ html[data-theme="dark"] {
   }
 }
 
+// Postingan: header, kartu, foto, dan tombol aksi sejajar rapi.
+.Posts {
+  .top {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    height: 58px;
+    padding: 0 8px;
+    box-sizing: border-box;
+
+    .btn {
+      top: 50%;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+
+      &.btn-back { left: 8px; }
+      &.btn-filter { right: 8px; }
+      &:active { background: var(--ios-fill); }
+    }
+
+    .sect-title {
+      max-width: calc(100% - 104px);
+      overflow: hidden;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  .wall {
+    top: 72px;
+    height: calc(100% - 72px);
+    padding: 12px 12px calc(104px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+
+    .card {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto 14px;
+      padding: 14px;
+      border-radius: 26px;
+      box-sizing: border-box;
+
+      .user {
+        gap: 11px;
+
+        .img img {
+          width: 48px;
+          height: 48px;
+        }
+
+        .name {
+          min-width: 0;
+
+          .dname {
+            color: var(--ios-text);
+            font-size: 16px;
+            line-height: 1.25;
+          }
+
+          .ts {
+            margin-top: 2px;
+            color: var(--ios-secondary);
+            font-size: 13px;
+            line-height: 1.25;
+          }
+        }
+      }
+
+      .media {
+        width: 100%;
+        aspect-ratio: 4 / 5;
+        min-height: 0;
+        max-height: 620px;
+        margin: 13px 0 8px;
+        overflow: hidden;
+        border-radius: 20px;
+        background: var(--ios-fill);
+
+        img {
+          width: 100%;
+          height: 100%;
+          max-width: none;
+          max-height: none;
+          object-fit: cover;
+          object-position: center;
+        }
+      }
+
+      .options {
+        min-height: 44px;
+        gap: 12px;
+
+        .opt-visitor {
+          gap: 8px;
+
+          .btn {
+            min-width: 44px;
+            height: 40px;
+            padding: 0 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border-radius: 999px;
+            color: var(--ios-text);
+            box-sizing: border-box;
+
+            i { font-size: 23px; }
+            span {
+              margin: 0;
+              font-size: 15px;
+              font-weight: 700;
+            }
+            &:active { background: var(--ios-fill); }
+          }
+
+          .btn-likes.liked {
+            color: var(--ios-red);
+            i { color: var(--ios-red); }
+          }
+
+          .btn-comments i { color: var(--violet); }
+        }
+
+        .opt-author .btn-delete {
+          width: 40px;
+          height: 40px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: rgba(255, 59, 48, 0.1);
+          color: var(--ios-red);
+
+          i { font-size: 18px; }
+        }
+      }
+
+      .text {
+        padding: 1px 4px 2px;
+        color: var(--ios-text);
+        font-size: 15.5px;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    .actions {
+      bottom: 12px;
+      padding: 0;
+      z-index: 2;
+
+      .btn-create {
+        width: min(320px, 100%);
+        min-height: 52px;
+        margin: 0 auto;
+        padding: 0 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        border-radius: 999px;
+        background: var(--violet);
+        color: #fff;
+        box-shadow: var(--violet-shadow);
+        font-size: 16px;
+        font-weight: 800;
+        box-sizing: border-box;
+      }
+    }
+
+    .nomore,
+    .post-wait {
+      max-width: 540px;
+      margin: 0 auto 14px;
+      padding: 28px 20px;
+      border-radius: 24px;
+      background: var(--ios-surface-solid);
+      color: var(--ios-secondary);
+      box-sizing: border-box;
+    }
+  }
+}
+
 // Menu, modal, notifikasi, panggilan: aksen violet.
 .header .header-options,
 .Room .top .options,
