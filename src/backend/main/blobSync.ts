@@ -8,8 +8,8 @@ import db from "./db"
 // (JSON db + file upload) disinkronkan ke Upstash Redis gratis supaya
 // akun dan pesan tidak hilang saat instance berganti.
 const BLOB_PATH = "database"
-const ROOTS = ["./dist/db", "./dist/stg"]
-const MAX_TOTAL_BYTES = 25 * 1024 * 1024
+const ROOTS = ["./dist/db"]
+const MAX_TOTAL_BYTES = 8 * 1024 * 1024
 
 type StoredFile = { enc: "utf8" | "base64"; data: string }
 type StoredState = { version: 1; savedAt: number; files: { [rel: string]: StoredFile } }
@@ -34,6 +34,16 @@ function collect(dir: string, out: { [rel: string]: StoredFile }, total: { bytes
       total.bytes += buf.length
       if (total.bytes > MAX_TOTAL_BYTES) return
       const rel = path.relative(".", full)
+      if (full.endsWith("u.json")) {
+        // Foto profil tersimpan permanen di profileStore; jangan ikutkan
+        // data gambarnya ke state supaya sinkronisasi tetap ringan.
+        try {
+          const users = JSON.parse(buf.toString("utf-8")) as { [uid: string]: { imgData?: string } }
+          Object.values(users).forEach((user) => delete user.imgData)
+          out[rel] = { enc: "utf8", data: JSON.stringify(users) }
+          return
+        } catch { /* pakai apa adanya */ }
+      }
       out[rel] = full.endsWith(".json")
         ? { enc: "utf8", data: buf.toString("utf-8") }
         : { enc: "base64", data: buf.toString("base64") }
