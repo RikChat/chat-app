@@ -67,7 +67,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
       req.path === "/x/profile/addfriend" ||
       req.path === "/x/profile/acceptfriend"
     ) {
-      await reloadIfStale(5000)
+      await reloadIfStale(60000)
     }
     // Akun baru bisa terdaftar di instance lain dan belum ada di memori
     // instance ini; muat ulang dari Blob supaya login tidak gagal 400.

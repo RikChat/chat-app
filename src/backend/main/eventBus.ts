@@ -11,6 +11,7 @@ import { IZender } from "../types/validate.types"
 const EVENT_TTL_MS = 10 * 60 * 1000
 const pendingWrites = new Set<Promise<void>>()
 const memoryEvents = new Map<string, Array<{ ts: number; data: IZender }>>()
+const fetchCache = new Map<string, { at: number; since: number; events: Array<{ ts: number; data: IZender }> }>()
 
 function enabled(): boolean {
   return storageEnabled()
@@ -87,8 +88,13 @@ export async function fetchEvents(userid: string, since: number): Promise<Array<
     (event) => event.ts > since
   )
   let remote: Array<{ ts: number; data: IZender }> = []
-  try {
+  const cacheKey = userid
+  const cached = fetchCache.get(cacheKey)
+  if (cached && Date.now() - cached.at < 4000 && cached.since <= since) {
+    remote = cached.events.filter((event) => event.ts > since)
+  } else try {
     remote = await fetchBlobEvents(userid, since)
+    fetchCache.set(cacheKey, { at: Date.now(), since, events: remote })
   } catch (err) {
     console.error("eventBus read gagal:", err instanceof Error ? err.message : err)
   }

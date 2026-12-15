@@ -1,5 +1,6 @@
 import fs from "fs"
 import path from "path"
+import zlib from "zlib"
 import { kvGet, kvSet, storageEnabled } from "./storage"
 import db from "./db"
 
@@ -50,6 +51,7 @@ async function loadFromBlob(): Promise<boolean> {
     return false
   }
   if (!text.trim()) return false
+  if (text.startsWith("gz:")) text = zlib.gunzipSync(Buffer.from(text.slice(3), "base64")).toString("utf-8")
   const state = JSON.parse(text) as StoredState
   if (!state.files) return false
 
@@ -131,7 +133,7 @@ async function uploadState(): Promise<void> {
       return
     }
     const state: StoredState = { version: 1, savedAt: Date.now(), files }
-    await kvSet(BLOB_PATH, JSON.stringify(state))
+    await kvSet(BLOB_PATH, "gz:" + zlib.gzipSync(JSON.stringify(state)).toString("base64"))
     lastSyncAt = Date.now()
   } catch (err) {
     console.error("blobSync save gagal:", err instanceof Error ? err.message : err)
