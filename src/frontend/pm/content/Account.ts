@@ -213,17 +213,19 @@ export default class Account implements PrimaryClass {
 
   private async renAdmin(): Promise<void> {
     const chp = kel("div", "chp admin-panel")
-    const title = kel("div", "admin-title", { e: `<i class="fa-solid fa-shield-halved"></i><span>Panel Admin</span>` })
+    const title = kel("div", "admin-title", { e: `<i class="fa-solid fa-shield-halved"></i><span>Panel Admin</span><small>Kelola pengguna, badge, broadcast, dan pesan</small>` })
     const stats = kel("div", "admin-stats", { e: "Memuat data admin..." })
     const search = kel("input", "admin-search", { a: { type: "search", placeholder: "Cari nama atau @username" } }) as HTMLInputElement
     const usersBox = kel("div", "admin-users")
     const broadcastTitle = kel("input", "admin-input", { a: { type: "text", placeholder: "Judul pengumuman", maxlength: "90" } }) as HTMLInputElement
     const broadcastBody = kel("textarea", "admin-textarea", { a: { placeholder: "Isi pengumuman untuk semua pengguna", maxlength: "500", rows: "3" } }) as HTMLTextAreaElement
     const broadcastBtn = kel("button", "admin-broadcast-btn", { e: `<i class="fa-solid fa-bullhorn"></i><span>Kirim Broadcast</span>` }) as HTMLButtonElement
-    const messagesTitle = kel("div", "admin-subtitle", { e: "Pesan terbaru" })
+    const usersTitle = kel("div", "admin-subtitle", { e: "Pengguna" })
+    const broadcastTitleLabel = kel("div", "admin-subtitle", { e: "Broadcast Pengumuman" })
+    const messagesTitle = kel("div", "admin-subtitle", { e: "Pesan Terbaru" })
     const messagesBox = kel("div", "admin-messages")
     const note = kel("div", "admin-note", { e: "Admin juga bisa menghapus postingan, komentar, dan Story langsung dari tampilannya." })
-    chp.append(title, stats, search, usersBox, broadcastTitle, broadcastBody, broadcastBtn, messagesTitle, messagesBox, note)
+    chp.append(title, stats, usersTitle, search, usersBox, broadcastTitleLabel, broadcastTitle, broadcastBody, broadcastBtn, messagesTitle, messagesBox, note)
     this.wall.append(chp)
 
     type AdminUser = { id: string; username: string; displayname: string; image?: string; badges: number[]; admin: boolean; banned: boolean; online: boolean }
