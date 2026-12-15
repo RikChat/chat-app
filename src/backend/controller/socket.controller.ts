@@ -1,11 +1,12 @@
 import db from "../main/db"
 import relay from "../main/relay"
-import zender from "../main/zender"
+import zender, { zenderGlobal } from "../main/zender"
 import { IMessageKeyB } from "../types/db.types"
 import { ISocketB, TSocketHandlerB } from "../types/relay.types"
 import { createAnswer, createCallKey, forceExitCall, rejectCall } from "./call.controller"
 import { getUser } from "./profile.controller"
 import { notifyUser } from "../main/notifications"
+import { enqueueEvent } from "../main/eventBus"
 
 const socketMessage: TSocketHandlerB = {
   calls: (uid, from, data) => {
@@ -30,20 +31,21 @@ const socketMessage: TSocketHandlerB = {
       if (data.to && data.callKey) rejectCall(uid, data.to as string, data.callKey as string)
     }
 
-    if (!udb.socket) {
-      const sender = relay.get(from)
-      if (sender) {
-        const user = getUser(uid, data.to as string)
-        sender.socket.send(JSON.stringify({ type: "calloffline", user }))
-      }
-      return
-    }
-    const peerid = udb.socket
-    const target = relay.get(peerid)
     const user = getUser(data.to as string, uid)
+    const target = udb.socket ? relay.get(udb.socket) : null
     if (target && target.socket.readyState === WebSocket.OPEN) {
       target.socket.send(JSON.stringify({ ...data, user }))
+      return
     }
+    // Lawan berada di instance lain: sinyal panggilan dititipkan ke bus
+    // event dan diambil frontend lawan lewat polling cepat, jadi panggilan
+    // tetap masuk realtime tanpa refresh dan tanpa dianggap offline.
+    void enqueueEvent(data.to as string, {
+      ...data,
+      user,
+      from: uid,
+      key: `${uid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    } as never)
   },
   offer: (uid, from, data) => {
     forceExitCall(uid)
@@ -93,6 +95,7 @@ const socketMessage: TSocketHandlerB = {
     }
     db.ref.p[postid].l.push(uid)
     db.save("p")
+    zenderGlobal(uid, "postupdate", { postid })
   },
   postunlike: (uid, from, data) => {
     const postid = data.postid as string
@@ -102,6 +105,7 @@ const socketMessage: TSocketHandlerB = {
       db.ref.p[postid].l = db.ref.p[postid].l.filter((usr) => usr !== uid)
     }
     db.save("p")
+    zenderGlobal(uid, "postupdate", { postid })
   }
 }
 

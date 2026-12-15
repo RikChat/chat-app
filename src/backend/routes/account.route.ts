@@ -4,6 +4,7 @@ import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 import validate from "../main/validate"
 import { fetchPresence, markOffline, markOnline } from "../main/presence"
+import { fetchEvents } from "../main/eventBus"
 
 // set-username set-displayname set-bio set-img
 const router: Router = express.Router()
@@ -68,3 +69,12 @@ router.get("/presence", async (req: Request, res: Response) => {
 })
 
 export default router
+
+// Event realtime lintas instance: frontend polling cepat ke sini dan
+// menjalankan event seperti event WebSocket, jadi tidak perlu refresh.
+router.get("/events", async (req: Request, res: Response) => {
+  const since = Number(req.query.since || 0)
+  const events = await fetchEvents(<string>req.user?.id, Number.isFinite(since) ? since : 0)
+  res.json(rep({ code: 200, data: { events, serverTime: Date.now() } }))
+  return
+})

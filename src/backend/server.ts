@@ -28,6 +28,7 @@ import serverConfig from "../config/server.config.json"
 import { startModelRemover } from "./controller/genai.controller"
 import webhookSender from "./main/webhook"
 import { markOnline } from "./main/presence"
+import { waitPendingEvents } from "./main/eventBus"
 
 if (!fs.existsSync("./dist")) fs.mkdirSync("./dist", { recursive: true })
 db.load()
@@ -82,10 +83,10 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     res.end = ((...args: any[]) => {
       if (ended) return (originalEnd as any)(...args)
       ended = true
-      const saving = saveState().catch((err) => console.error(err))
+      const saving = Promise.allSettled([saveState(), waitPendingEvents(5000)]).then(() => undefined)
       // Story harus sudah tersinkron sebelum respons selesai, supaya teman
       // yang membuka daftar Story di instance lain langsung melihatnya.
-      const saveWaitMs = req.path === "/x/stories/new" || req.path.startsWith("/x/stories/delete/") ? 15000 : req.path.startsWith("/x/stories/view/") ? 5000 : 2000
+      const saveWaitMs = req.path === "/x/stories/new" || req.path.startsWith("/x/stories/delete/") ? 15000 : 5000
       const bounded = new Promise<void>((resolve) => setTimeout(resolve, saveWaitMs))
       Promise.race([saving, bounded]).finally(() => (originalEnd as any)(...args))
       return res

@@ -6,6 +6,7 @@ import { getUser } from "./profile.controller"
 import { Post, PostCommentObject } from "../types/db.types"
 import { rNumber } from "../main/helper"
 import { notifyUser } from "../main/notifications"
+import { zenderGlobal } from "../main/zender"
 
 function getPost(uid: string, postid: string): IPostF {
   const pdb = db.ref.p[postid]
@@ -54,6 +55,7 @@ export function uploadPost(uid: string, s: Partial<IPostB>): IRepTempB {
   const postkey = Date.now().toString(36)
   db.ref.p[postkey] = postData
   db.save("p")
+  zenderGlobal(uid, "postupdate", { postid: postkey })
   return { code: 200, data: getPost(uid, postkey) }
 }
 
@@ -66,7 +68,7 @@ export function deletePost(uid: string, postid: string): IRepTempB {
   if (fs.existsSync(filepath)) fs.rmSync(filepath)
   delete db.ref.p[postid]
   db.save("p")
-
+  zenderGlobal(uid, "postupdate", { postid })
   return { code: 200, data: { postid } }
 }
 
@@ -104,6 +106,7 @@ export function setNewComment(uid: string, postid: string, s: Partial<ICommentB>
   if (!db.ref.p[postid].c) db.ref.p[postid].c = {}
   db.ref.p[postid].c[cmt_id] = comment
   db.save("p")
+  zenderGlobal(uid, "postupdate", { postid })
   if (pdb.u !== uid) {
     void notifyUser(pdb.u, {
       title: db.ref.u[uid]?.dname || "RIK FREE CHAT",
@@ -130,6 +133,6 @@ export function deleteComment(uid: string, postid: string, commentid: string): I
   if (db.ref.p[postid].c[commentid].u !== uid) return { code: 404, msg: "CMT_NOT_FOUND" }
   delete db.ref.p[postid].c[commentid]
   db.save("p")
-
+  zenderGlobal(uid, "postupdate", { postid })
   return { code: 200 }
 }

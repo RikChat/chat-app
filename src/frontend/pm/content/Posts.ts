@@ -130,6 +130,16 @@ export default class Posts implements PrimaryClass {
   get html(): HTMLDivElement {
     return this.el
   }
+  async refresh(): Promise<void> {
+    const getPosts = await xhr.get("/x/posts").catch(() => null)
+    if (!getPosts?.ok) return
+    const posts: TPostsF = getPosts.data
+    this.post_list = posts
+    const filteredPosts = this.currFilter === "mine" ? posts.filter((post) => post.user.id === db.me.id) : posts
+    while (this.wall.firstChild) this.wall.firstChild.remove()
+    filteredPosts.forEach((post) => this.renPost(post))
+    this.writeIfEmpty(posts)
+  }
   update(): void {}
   async destroy(instant?: boolean): Promise<void> {
     this.el.classList.add("out")

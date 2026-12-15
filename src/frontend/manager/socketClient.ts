@@ -14,6 +14,7 @@ import db from "./db"
 import { startPresence } from "./presence"
 import { startNotifications } from "./notifications"
 import { initSoundUnlock } from "./sounds"
+import { markRealtimeSeen, startRealtime } from "./realtime"
 
 function socketError(err: Event) {
   console.error(err)
@@ -21,6 +22,7 @@ function socketError(err: Event) {
 function socketMessage(data: MessageEvent) {
   try {
     const msg = JSON.parse(data.data.toString()) as IZender
+    markRealtimeSeen(msg.key ? String(msg.key) : undefined)
     processClient.run(msg.type, msg)
   } catch (err) {
     console.error(err)
@@ -151,6 +153,7 @@ export class SocketClient {
     startPresence()
     startNotifications()
     initSoundUnlock()
+    startRealtime()
   }
   run(s: IAccountB): this {
     this.init(s)

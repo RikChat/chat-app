@@ -13,6 +13,7 @@ import Chats from "../pm/center/Chats"
 import Friends from "../pm/center/Friends"
 import Group from "../pm/content/Group"
 import Room from "../pm/content/Room"
+import Posts from "../pm/content/Posts"
 import Tab from "../pm/parts/header/Tab"
 import Incoming from "../pm/parts/media/Incoming"
 import VCall from "../pm/parts/media/VCall"
@@ -25,6 +26,11 @@ import adap from "./adaptiveState"
 class ProcessClient {
   private presence(s: IZender): void {
     if (s.userid) applyPresence(s.userid as string, Boolean(s.online), s.lastSeen as number | undefined)
+  }
+  private postupdate(): void {
+    if (userState.content?.role === "posts") {
+      void (userState.content as Posts).refresh()
+    }
   }
   private storyupdate(): void {
     if (userState.center?.role === "chats") {

@@ -138,8 +138,8 @@ export function startPresence(): void {
   started = true
   void heartbeat()
   void poll()
-  heartbeatTimer = window.setInterval(() => void heartbeat(), 20000)
-  pollTimer = window.setInterval(() => void poll(), 15000)
+  heartbeatTimer = window.setInterval(() => void heartbeat(), 10000)
+  pollTimer = window.setInterval(() => void poll(), 5000)
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       void heartbeat()
