@@ -1291,9 +1291,34 @@ html[data-theme="dark"] {
       }
     }
 
+    .usersign {
+      padding: 0;
+      overflow: hidden;
+
+      p {
+        margin: 0;
+      }
+    }
+
     .logout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 56px;
+      padding: 0 18px;
+      box-sizing: border-box;
       color: var(--ios-red);
-      font-weight: 700;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+
+      &:active {
+        background: rgba(255, 59, 48, 0.08);
+      }
     }
   }
 }

@@ -218,7 +218,7 @@ export default class Account implements PrimaryClass {
   private renUserSignIn(): void {
     this.btnLogout = kel("a", "logout")
     this.btnLogout.href = "/x/auth/logout"
-    this.btnLogout.innerHTML = `LOG OUT`
+    this.btnLogout.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i><span>LOG OUT</span>`
     const p = kel("p", null, { e: this.btnLogout })
     const chp = kel("div", "chp usersign", { e: p })
     this.wall.append(chp)
