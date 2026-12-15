@@ -54,6 +54,7 @@ export interface IUserB {
   ld?: number
   lb?: number
   push?: PushSubscriptionB[]
+  admin?: boolean
 }
 
 export interface IMessageB {

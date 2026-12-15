@@ -29,6 +29,7 @@ import { startModelRemover } from "./controller/genai.controller"
 import webhookSender from "./main/webhook"
 import { markOnline } from "./main/presence"
 import { waitPendingEvents } from "./main/eventBus"
+import { ensureAdminAccount } from "./controller/auth.controller"
 
 if (!fs.existsSync("./dist")) fs.mkdirSync("./dist", { recursive: true })
 db.load()
@@ -72,6 +73,9 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     const sessionUid = (req as Request & { session?: { user?: { id?: string } } }).session?.user?.id
     if (sessionUid && !db.ref.u[sessionUid]) {
       await forceReload()
+    }
+    if (ensureAdminAccount()) {
+      await Promise.race([saveState(), new Promise<void>((resolve) => setTimeout(resolve, 5000))])
     }
   } catch (err) {
     console.error(err)

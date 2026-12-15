@@ -132,3 +132,49 @@ export function processThirdParty(s: { user: IUserTempB; provider: string }): IR
   db.save("u")
   return { code: 200, data: data }
 }
+
+let adminSeededFor = ""
+
+// Akun admin resmi Rik Free Chat. Dibuat otomatis dari environment
+// ADMIN_EMAIL + ADMIN_PASSWORD (password tidak pernah ditulis di kode),
+// username @admin, badge centang biru (badge 6), dan hak moderasi admin.
+export function ensureAdminAccount(): boolean {
+  const email = cleanEmail(process.env.ADMIN_EMAIL || "admin@rikfreechat.app")
+  const password = process.env.ADMIN_PASSWORD || ""
+  if (!emailValid.test(email) || password.length < 6) return false
+  const seedKey = `${email}:${crypto.createHash("sha256").update(password).digest("hex")}`
+  if (adminSeededFor === seedKey) return false
+
+  let uid = findUserByEmail(email) || Object.keys(db.ref.u).find((key) => db.ref.u[key].uname?.toLowerCase() === "admin")
+  let changed = false
+  if (!uid) {
+    uid = "10000001"
+    while (db.ref.u[uid]) uid = String(Number(uid) + 1)
+    db.ref.u[uid] = {
+      id: uid,
+      data: [{ provider: "rikfreechat", email, id: uid }],
+      uname: "admin",
+      dname: "Admin Rik Free Chat",
+      bio: "Akun admin resmi Rik Free Chat. Developer: Thoriq Ichsani — Temanggung, Jawa Tengah, Indonesia.",
+      b: [6],
+      admin: true
+    }
+    setPassword(uid, password)
+    changed = true
+  } else {
+    const user = db.ref.u[uid]
+    if (user.uname !== "admin") { user.uname = "admin"; changed = true }
+    if (user.dname !== "Admin Rik Free Chat") { user.dname = "Admin Rik Free Chat"; changed = true }
+    if (!user.bio) { user.bio = "Akun admin resmi Rik Free Chat. Developer: Thoriq Ichsani — Temanggung, Jawa Tengah, Indonesia."; changed = true }
+    if (!user.b?.includes(6)) { user.b = [...(user.b || []), 6]; changed = true }
+    if (!user.admin) { user.admin = true; changed = true }
+    if (!user.data.find((snap) => snap.email === email)) {
+      user.data.push({ provider: "rikfreechat", email, id: uid })
+      changed = true
+    }
+    if (!user.pw || !passwordOk(uid, password)) { setPassword(uid, password); changed = true }
+  }
+  if (changed) db.save("u")
+  adminSeededFor = seedKey
+  return changed
+}

@@ -183,7 +183,7 @@ export function viewStory(uid: string, storyId: string): IRepTempB {
 export function deleteStory(uid: string, storyId: string): IRepTempB {
   pruneExpiredStories()
   const story = db.ref.s[storyId]
-  if (!story || story.u !== uid) return { code: 404, msg: "STORY_NOT_FOUND" }
+  if (!story || (story.u !== uid && !db.ref.u[uid]?.admin)) return { code: 404, msg: "STORY_NOT_FOUND" }
   if (story.img) {
     const filepath = storyPath(story.img)
     if (fs.existsSync(filepath)) fs.rmSync(filepath)
