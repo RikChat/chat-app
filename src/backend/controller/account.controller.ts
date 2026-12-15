@@ -3,6 +3,7 @@ import db from "../main/db"
 import { getUser } from "./profile.controller"
 import { convertGroup, convertUser, escapeWhiteSpace, isProd, normalizeMessage, normalizeUsername, rUid, usernameError } from "../main/helper"
 import cfg from "../main/cfg"
+import { loadProfilePhoto, saveProfilePhoto } from "../main/profileStore"
 import { IChatsF, IRoomDataF, MeDB, SocketDB } from "../../frontend/types/db.types"
 import { IRepTempB } from "../types/validate.types"
 import { IAccountB } from "../types/account.types"
@@ -16,9 +17,17 @@ function initSocketClient(uid: string): SocketDB {
   return { id, host }
 }
 
-export function getMe(uid: string): IRepTempB {
+export async function getMe(uid: string): Promise<IRepTempB> {
   const udb = db.ref.u[uid]
   if (!udb) return { code: 400 }
+  // Pulihkan nama foto dari penyimpanan permanen bila database utama
+  // di instance ini belum membawa foto terbaru.
+  const stored = await loadProfilePhoto(uid)
+  if (stored && stored.img !== udb.img) {
+    udb.img = stored.img
+    udb.imgData = stored.imgData
+    db.save("u")
+  }
 
   const meData: MeDB = {
     id: udb.id,
@@ -118,7 +127,7 @@ export function setBio(uid: string, s: { bio: string }): IRepTempB {
   return { code: 200, data: { text: s.bio } }
 }
 
-export function setImg(uid: string, s: { img: string; name: string }): IRepTempB {
+export async function setImg(uid: string, s: { img: string; name: string }): Promise<IRepTempB> {
   const dataurl = decodeURIComponent(s.img)
   const buffer = Buffer.from(dataurl.split(",")[1], "base64")
   if (buffer.length > 2500000) return { code: 413, msg: "ACC_FILE_LIMIT" }
@@ -139,6 +148,8 @@ export function setImg(uid: string, s: { img: string; name: string }): IRepTempB
   db.ref.u[uid].img = imgName
   db.ref.u[uid].imgData = dataurl
   db.save("u")
+  // Tunggu foto benar-benar tersimpan permanen sebelum menjawab sukses.
+  await saveProfilePhoto(uid, imgName, dataurl)
 
   return { code: 200, data: { text: imgName } }
 }

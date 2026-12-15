@@ -2,6 +2,7 @@ import express, { Request, Response, Router } from "express"
 import { groupFile, langFile, postFile, roomFile, userFile, userImageData } from "../controller/file.controller"
 import { storyFile } from "../controller/stories.controller"
 import { isUser } from "../main/middlewares"
+import { loadProfilePhoto } from "../main/profileStore"
 
 const router: Router = express.Router()
 
@@ -18,7 +19,7 @@ router.get("/locales/:langid", express.json({ limit: "100KB" }), (req: Request, 
 
 router.use(isUser)
 
-router.get("/user/:imgsrc", (req: Request, res: Response) => {
+router.get("/user/:imgsrc", async (req: Request, res: Response) => {
   const { imgsrc } = req.params as { [key: string]: string }
   const data = userImageData(imgsrc)
   if (data) {
@@ -26,6 +27,21 @@ router.get("/user/:imgsrc", (req: Request, res: Response) => {
     res.setHeader("Cache-Control", "private, max-age=86400")
     res.send(data.buffer)
     return
+  }
+  // Cadangan permanen per pengguna: tetap tampil setelah reload,
+  // aplikasi dihapus lalu dipasang lagi, atau instance server berganti.
+  const uid = imgsrc.match(/^(\d+)/)?.[1]
+  if (uid) {
+    const stored = await loadProfilePhoto(uid)
+    if (stored && stored.img === imgsrc) {
+      const match = stored.imgData.match(/^data:([^;]+);base64,(.+)$/)
+      if (match) {
+        res.setHeader("Content-Type", match[1])
+        res.setHeader("Cache-Control", "private, max-age=86400")
+        res.send(Buffer.from(match[2], "base64"))
+        return
+      }
+    }
   }
   const file = userFile(imgsrc)
   if (file) {

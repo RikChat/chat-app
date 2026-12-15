@@ -7,9 +7,9 @@ import * as haccount from "./account.controller"
 import { IRepTempB, SivalKeyType } from "../types/validate.types"
 import { IUserTempB, ValidProviders } from "../types/binder.types"
 
-export function isUserLogged(uid?: string): IRepTempB {
+export async function isUserLogged(uid?: string): Promise<IRepTempB> {
   if (!uid) return { code: 400 }
-  return haccount.getMe(uid)
+  return await haccount.getMe(uid)
 }
 
 function hashPassword(password: string, salt: string): string {

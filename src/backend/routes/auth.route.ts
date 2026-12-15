@@ -9,8 +9,8 @@ const router: Router = express.Router()
 
 router.use(express.json({ limit: "100KB" }))
 
-router.get("/isUser", (req: Request, res: Response) => {
-  const isLogged = rep(isUserLogged(req.user?.id))
+router.get("/isUser", async (req: Request, res: Response) => {
+  const isLogged = rep(await isUserLogged(req.user?.id))
   res.status(isLogged.code).json(isLogged)
   return
 })

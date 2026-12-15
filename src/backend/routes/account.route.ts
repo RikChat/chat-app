@@ -39,12 +39,12 @@ router.post("/set-bio", express.json({ limit: "100KB" }), (req: Request, res: Re
   res.status(setAbout.code).json(setAbout)
   return
 })
-router.post("/set-img", express.json({ limit: "10MB" }), (req: Request, res: Response) => {
+router.post("/set-img", express.json({ limit: "10MB" }), async (req: Request, res: Response) => {
   if (!validate(["img", "name"], req.body)) {
     res.status(400).json(rep({ code: 400 }))
     return
   }
-  const setImage = rep(setImg(<string>req.user?.id, req.body))
+  const setImage = rep(await setImg(<string>req.user?.id, req.body))
   res.status(setImage.code).json(setImage)
   return
 })
