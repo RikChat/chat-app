@@ -2167,6 +2167,9 @@ html[data-theme="dark"] {
     object-fit: contain;
     cursor: pointer;
   }
+  .story-file {
+    display: none !important;
+  }
   .story-caption {
     width: 100%;
     min-height: 48px;

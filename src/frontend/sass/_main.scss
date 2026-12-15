@@ -41,6 +41,9 @@ img {
   pointer-events: none;
   display: block;
 }
+[hidden] {
+  display: none !important;
+}
 button,
 .btn,
 [role="button"] {
