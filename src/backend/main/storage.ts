@@ -19,7 +19,7 @@ async function call(op: string, key: string, value?: string): Promise<{ value?: 
       "x-rikstore-key": process.env.RIKSTORE_KEY || ""
     },
     body: JSON.stringify({ op, key, value }),
-    signal: AbortSignal.timeout(20000)
+    signal: AbortSignal.timeout(8000)
   })
   if (!res.ok) throw new Error(`rikstore ${op} gagal: HTTP ${res.status}`)
   return (await res.json()) as { value?: string | null; keys?: string[] }

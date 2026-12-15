@@ -125,10 +125,12 @@ export function saveState(): Promise<void> {
   saveRunning = true
   saveChain = (async () => {
     try {
+      let rounds = 0
       do {
         saveDirty = false
         await uploadState()
-      } while (saveDirty)
+        rounds++
+      } while (saveDirty && rounds < 2)
     } finally {
       saveRunning = false
     }
@@ -146,7 +148,9 @@ async function uploadState(): Promise<void> {
       return
     }
     const state: StoredState = { version: 1, savedAt: Date.now(), files }
-    await kvSet(BLOB_PATH, "gz:" + zlib.gzipSync(JSON.stringify(state)).toString("base64"))
+    const packed = "gz:" + zlib.gzipSync(JSON.stringify(state)).toString("base64")
+    console.info("blobSync state bytes", total.bytes, "packed", packed.length)
+    await kvSet(BLOB_PATH, packed)
     lastSyncAt = Date.now()
   } catch (err) {
     console.error("blobSync save gagal:", err instanceof Error ? err.message : err)
