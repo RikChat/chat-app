@@ -44,8 +44,13 @@ router.post("/set-img", express.json({ limit: "10MB" }), async (req: Request, re
     res.status(400).json(rep({ code: 400 }))
     return
   }
-  const setImage = rep(await setImg(<string>req.user?.id, req.body))
-  res.status(setImage.code).json(setImage)
+  try {
+    const setImage = rep(await setImg(<string>req.user?.id, req.body))
+    res.status(setImage.code).json(setImage)
+  } catch (err) {
+    console.error("set-img gagal:", err)
+    res.status(500).json(rep({ code: 500, msg: "ERROR" }))
+  }
   return
 })
 
