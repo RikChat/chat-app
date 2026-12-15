@@ -4,7 +4,7 @@ import cfg from "./cfg"
 
 const COOKIE = "rikfreechat_session"
 const LEGACY_COOKIE = "kirimin_session"
-const MAX_AGE = 1000 * 60 * 60 * 24 * 30
+const MAX_AGE = 1000 * 60 * 60 * 24 * 365
 
 function secret(): string {
   return (cfg.SESSION_SECRET as string) || "rikfreechat-dev-secret-change-me"

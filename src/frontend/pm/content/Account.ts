@@ -508,6 +508,7 @@ export default class Account implements PrimaryClass {
         this.isLocked = false
         return
       }
+      window.localStorage.removeItem("rikfreechat_logged_in")
       await modal.loading(xhr.get("/x/auth/logout"))
       this.isLocked = false
       window.location.href = "/x/auth/logout"
