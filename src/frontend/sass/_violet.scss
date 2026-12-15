@@ -1022,8 +1022,9 @@ body {
 
         &:first-child:has(.btn-lang) {
           display: flex;
-          justify-content: flex-end;
-          margin-bottom: 10px;
+          justify-content: center;
+          margin-top: 2px;
+          margin-bottom: 16px;
         }
 
         .labels {
@@ -1074,17 +1075,20 @@ body {
         .btn-lang {
           display: inline-flex;
           align-items: center;
+          justify-content: center;
           gap: 7px;
           width: auto;
+          min-width: 132px;
           min-height: 38px;
-          margin: 0;
-          padding: 0 14px;
+          margin: 0 auto;
+          padding: 0 16px;
           border: 0;
-          background: var(--ios-fill);
-          color: var(--ios-text);
+          background: var(--violet-soft);
+          color: var(--violet-deep);
           border-radius: 999px;
           font-size: 14px;
-          font-weight: 650;
+          font-weight: 700;
+          line-height: 1;
           cursor: pointer;
         }
 
