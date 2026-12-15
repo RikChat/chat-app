@@ -7,7 +7,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "start_url": "/app",
-  "scope": "/app",
+  "scope": "/",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",

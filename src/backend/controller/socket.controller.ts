@@ -5,6 +5,7 @@ import { IMessageKeyB } from "../types/db.types"
 import { ISocketB, TSocketHandlerB } from "../types/relay.types"
 import { createAnswer, createCallKey, forceExitCall, rejectCall } from "./call.controller"
 import { getUser } from "./profile.controller"
+import { notifyUser } from "../main/notifications"
 
 const socketMessage: TSocketHandlerB = {
   calls: (uid, from, data) => {
@@ -15,6 +16,13 @@ const socketMessage: TSocketHandlerB = {
       const callKey = createCallKey(uid, data.to as string)
       if (!callKey) return
       data.callKey = callKey
+      void notifyUser(data.to as string, {
+        title: db.ref.u[uid]?.dname || "RIK FREE CHAT",
+        body: data.video ? "Panggilan video masuk." : "Panggilan suara masuk.",
+        url: "/app",
+        tag: `call-${uid}`,
+        kind: "call"
+      }).catch((err) => console.error("notifikasi panggilan gagal:", err))
     } else if (data.type === "answer") {
       if (!data.to || !data.callKey) return
       if (!createAnswer(uid, data.to as string, data.callKey as string)) return

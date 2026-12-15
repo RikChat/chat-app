@@ -19,6 +19,25 @@ export interface UserProcess {
   data: IUserTempB
 }
 
+export interface PushSubscriptionB {
+  endpoint: string
+  expirationTime?: number | null
+  keys: {
+    p256dh: string
+    auth: string
+  }
+}
+
+export interface NotificationEventB {
+  id: string
+  ts: number
+  title: string
+  body: string
+  url: string
+  tag: string
+  kind: "message" | "friend" | "call" | "post" | "test"
+}
+
 export interface IUserB {
   id: string
   img?: string
@@ -34,6 +53,7 @@ export interface IUserB {
   lu?: number
   ld?: number
   lb?: number
+  push?: PushSubscriptionB[]
 }
 
 export interface IMessageB {
@@ -115,6 +135,7 @@ export type Databases = {
   p: { [key: string]: Post }
   s: { [key: string]: Story }
   v: { [key: string]: Call }
+  n: { [key: string]: NotificationEventB[] }
   k: { v?: number; g?: number }
 }
 

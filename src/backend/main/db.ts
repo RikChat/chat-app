@@ -9,7 +9,7 @@ const filefolders: string[] = ["room", "kirai"]
 class RikFreeChatLocal {
   public ref: Databases
   constructor() {
-    this.ref = { u: {}, t: {}, c: {}, p: {}, s: {}, v: {}, k: {} }
+    this.ref = { u: {}, t: {}, c: {}, p: {}, s: {}, v: {}, n: {}, k: {} }
   }
   load(): void {
     if (!fs.existsSync(dirpath)) fs.mkdirSync(dirpath)

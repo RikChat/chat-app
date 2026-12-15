@@ -5,6 +5,7 @@ import { ICommentB, ICommentF, IPostB, IPostF, TCommentsF, TPostsF } from "../..
 import { getUser } from "./profile.controller"
 import { Post, PostCommentObject } from "../types/db.types"
 import { rNumber } from "../main/helper"
+import { notifyUser } from "../main/notifications"
 
 function getPost(uid: string, postid: string): IPostF {
   const pdb = db.ref.p[postid]
@@ -102,6 +103,16 @@ export function setNewComment(uid: string, postid: string, s: Partial<ICommentB>
 
   if (!db.ref.p[postid].c) db.ref.p[postid].c = {}
   db.ref.p[postid].c[cmt_id] = comment
+  db.save("p")
+  if (pdb.u !== uid) {
+    void notifyUser(pdb.u, {
+      title: db.ref.u[uid]?.dname || "RIK FREE CHAT",
+      body: `Mengomentari postingan Anda: ${s.text.slice(0, 120)}`,
+      url: "/app",
+      tag: `post-${postid}`,
+      kind: "post"
+    }).catch((err) => console.error("notifikasi postingan gagal:", err))
+  }
 
   const data: ICommentF = {
     id: cmt_id,

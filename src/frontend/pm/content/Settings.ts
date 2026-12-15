@@ -5,6 +5,9 @@ import { epm, kel, qutor } from "../../helper/kel"
 import { klang, lang } from "../../helper/lang"
 import { Languages } from "../../types/helper.types"
 import adap from "../../main/adaptiveState"
+import { disableNotifications, enableNotifications, nativeBridge, notificationStatus, NotificationStatus } from "../../manager/notifications"
+import xhr from "../../helper/xhr"
+import notip from "../../helper/notip"
 
 function SelectLang() {
   return {
@@ -78,12 +81,19 @@ export default class Settings implements PrimaryClass {
       </div>
       <div class="set-caption">${lang.SET_IAP_NOTIF}</div>
       <div class="set-group usernotif"></div>
+      <div class="set-caption">${nativeBridge() ? "Notifikasi Aplikasi" : lang.SET_WEB_PUSH}</div>
       <div class="set-group">
-        <div class="set-row set-row-static">
-          <span class="set-ic tone-gray"><i class="fa-solid fa-bell"></i></span>
-          <span class="set-label">${lang.SET_WEB_PUSH}</span>
-          <span class="set-value">${lang.SET_WEB_PUSH_SOON || "Segera Hadir"}</span>
-        </div>
+        <label class="set-row set-row-switch" for="push-notif">
+          <span class="set-ic tone-violet"><i class="fa-solid fa-bell"></i></span>
+          <span class="set-label">${nativeBridge() ? "Notifikasi saat aplikasi ditutup" : "Notifikasi saat web ditutup"}</span>
+          <span class="ios-switch"><input type="checkbox" id="push-notif" /><span class="ios-track"></span></span>
+        </label>
+        <button type="button" class="set-row btn-test-notif">
+          <span class="set-ic tone-green"><i class="fa-solid fa-paper-plane"></i></span>
+          <span class="set-label">Kirim Notifikasi Uji</span>
+          <span class="set-value val-push">Memeriksa…</span>
+          <i class="fa-solid fa-chevron-right set-chev"></i>
+        </button>
       </div>
       <div class="chp dev-about">
         <div class="dev-badge"><i class="fa-solid fa-code"></i></div>
@@ -153,6 +163,64 @@ export default class Settings implements PrimaryClass {
         }
         this.isLocked = false
       }
+    const pushInput = this.el.querySelector("#push-notif") as HTMLInputElement | null
+    const pushValue = qutor(".val-push", this.el)
+    const paintPush = (status: NotificationStatus) => {
+      const active = status === "active" || status === "native-active"
+      if (pushInput) pushInput.checked = active
+      if (pushValue) {
+        pushValue.textContent =
+          status === "active" || status === "native-active"
+            ? "Aktif"
+            : status === "denied"
+              ? "Ditolak browser"
+              : status === "unsupported"
+                ? "Tidak didukung"
+                : "Nonaktif"
+      }
+    }
+    void notificationStatus()
+      .then(paintPush)
+      .catch(() => paintPush("inactive"))
+    if (pushInput) {
+      pushInput.onchange = async () => {
+        pushInput.disabled = true
+        try {
+          const status = pushInput.checked ? await enableNotifications() : await disableNotifications()
+          paintPush(status)
+          if (pushInput.checked && status !== "active" && status !== "native-active") {
+            notip({
+              ic: "bell-slash",
+              a: "Notifikasi belum aktif",
+              b:
+                status === "denied"
+                  ? "Izin notifikasi ditolak. Aktifkan dari pengaturan browser/HP."
+                  : status === "unsupported"
+                    ? "Browser ini belum mendukung notifikasi push."
+                    : "Ketuk lagi untuk memberi izin notifikasi.",
+              c: "4"
+            })
+          }
+        } catch {
+          paintPush("inactive")
+        } finally {
+          pushInput.disabled = false
+        }
+      }
+    }
+    const btnTest = qutor(".btn-test-notif", this.el)
+    if (btnTest) {
+      btnTest.onclick = async () => {
+        const status = await notificationStatus()
+        if (status !== "active" && status !== "native-active") {
+          const enabled = await enableNotifications().catch(() => "inactive" as NotificationStatus)
+          paintPush(enabled)
+          if (enabled !== "active" && enabled !== "native-active") return
+        }
+        await xhr.post("/x/notifications/test", {})
+        notip({ ic: "bell", a: "Notifikasi uji dikirim", b: "Periksa pemberitahuan di HP Anda.", c: "1" })
+      }
+    }
   }
   update(): void | Promise<void> {}
   async destroy(instant?: boolean): Promise<void> {

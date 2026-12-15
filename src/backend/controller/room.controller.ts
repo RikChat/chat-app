@@ -11,6 +11,7 @@ import { getUser } from "./profile.controller"
 import { getGlobalMembers } from "./group.controller"
 import { RikAIRoom } from "../../frontend/helper/AccountRikAI"
 import { clearAIChat, sendAIChat } from "./genai.controller"
+import { notifyUser } from "../main/notifications"
 
 export async function sendMessage(uid: string, room_id: string, room_type: TRoomTypeF, s: IWritterF): Promise<IRepTempB> {
   if (s.text) s.text = escapeWhiteSpace(s.text)
@@ -135,6 +136,33 @@ export async function sendMessage(uid: string, room_id: string, room_type: TRoom
 
   const onlineUsers = room_id === "696969" ? getAllOnlineUsers() : users
   onlineUsers.forEach((usr) => zender(uid, usr, "sendmessage", dataZender))
+
+  if (room_id !== "696969") {
+    const senderName = db.ref.u[uid]?.dname || db.ref.u[uid]?.uname || "RIK FREE CHAT"
+    const preview = s.text
+      ? s.text.slice(0, 140)
+      : s.type === "image"
+        ? "Mengirim foto"
+        : s.type === "video"
+          ? "Mengirim video"
+          : s.type === "voice"
+            ? "Mengirim pesan suara"
+            : s.type
+              ? "Mengirim file"
+              : (s.text || "Pesan baru").slice(0, 140)
+    const groupName = cdb[chatkey].t === "group" ? cdb[chatkey].n || "Grup" : ""
+    users
+      .filter((usr) => usr !== uid)
+      .forEach((usr) => {
+        void notifyUser(usr, {
+          title: groupName || senderName,
+          body: groupName ? `${senderName}: ${preview}` : preview,
+          url: "/app",
+          tag: `message-${chatkey}`,
+          kind: "message"
+        }).catch((err) => console.error("notifikasi pesan gagal:", err))
+      })
+  }
 
   return { code: 200, data: dataRep }
 }

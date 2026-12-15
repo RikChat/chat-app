@@ -18,6 +18,9 @@ const cfg = {
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET as string,
   GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID as string,
   GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET as string,
-  GENAI_API_KEY: process.env.GENAI_API_KEY as string
+  GENAI_API_KEY: process.env.GENAI_API_KEY as string,
+  VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY as string,
+  VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY as string,
+  VAPID_SUBJECT: process.env.VAPID_SUBJECT as string
 }
 export default cfg

@@ -4,6 +4,7 @@ import { convertUser } from "../main/helper"
 import zender from "../main/zender"
 import { presenceOf } from "../main/presenceStore"
 import { IRepTempB } from "../types/validate.types"
+import { notifyUser } from "../main/notifications"
 
 function isFriend(uid: string, userid: string): number {
   const cdb = db.ref.c
@@ -89,6 +90,13 @@ export function addfriend(uid: string, s: { userid: string }): IRepTempB {
   db.ref.u[s.userid].req?.push(uid)
   db.save("u")
   zender(uid, s.userid, "addfriend", { user: getUser(s.userid, uid) })
+  void notifyUser(s.userid, {
+    title: db.ref.u[uid]?.dname || "RIK FREE CHAT",
+    body: "Mengirim permintaan pertemanan.",
+    url: "/app",
+    tag: `friend-${uid}`,
+    kind: "friend"
+  }).catch((err) => console.error("notifikasi teman gagal:", err))
   return { code: 200, data: { user: getUser(uid, s.userid) } }
 }
 export function unfriend(uid: string, s: { userid: string }): IRepTempB {
@@ -146,6 +154,13 @@ export function acceptfriend(uid: string, s: { userid: string }): IRepTempB {
   db.save("u", "c")
 
   zender(uid, s.userid, "acceptfriend", { user: getUser(s.userid, uid) })
+  void notifyUser(s.userid, {
+    title: db.ref.u[uid]?.dname || "RIK FREE CHAT",
+    body: "Menerima permintaan pertemanan Anda.",
+    url: "/app",
+    tag: `friend-${uid}`,
+    kind: "friend"
+  }).catch((err) => console.error("notifikasi teman gagal:", err))
   return { code: 200, data: { user: getUser(uid, s.userid), room: convertUser(s.userid) } }
 }
 export function ignorefriend(uid: string, s: { userid: string }): IRepTempB {

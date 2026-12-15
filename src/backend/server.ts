@@ -15,6 +15,7 @@ import fileRouter from "./routes/file.route"
 import inviteRouter from "./routes/invite.route"
 import postsRouter from "./routes/posts.route"
 import storiesRouter from "./routes/stories.route"
+import notificationsRouter from "./routes/notifications.route"
 import cfg from "./main/cfg"
 import db from "./main/db"
 import { sessionUserBinder } from "./main/binder"
@@ -52,8 +53,16 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
   try {
     await ensureLoaded()
     if (
-      req.method === "GET" &&
-      (req.path === "/x/auth/isUser" || req.path === "/x/room/get-global" || req.path === "/x/stories" || req.path.startsWith("/file/story/"))
+      (req.method === "GET" &&
+        (req.path === "/x/auth/isUser" ||
+          req.path === "/x/room/get-global" ||
+          req.path === "/x/stories" ||
+          req.path === "/x/notifications/events" ||
+          req.path.startsWith("/file/story/"))) ||
+      req.path.startsWith("/x/room/sendMessage/") ||
+      req.path.startsWith("/x/notifications/") ||
+      req.path === "/x/profile/addfriend" ||
+      req.path === "/x/profile/acceptfriend"
     ) {
       await reloadIfStale(5000)
     }
@@ -103,6 +112,7 @@ app.use("/x/group", groupRouter)
 app.use("/x/room", roomRouter)
 app.use("/x/posts", postsRouter)
 app.use("/x/stories", storiesRouter)
+app.use("/x/notifications", notificationsRouter)
 app.use("/file", fileRouter)
 app.use("/invite", inviteRouter)
 
