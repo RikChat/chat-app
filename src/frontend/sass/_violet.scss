@@ -2840,3 +2840,13 @@ html[data-theme="dark"] {
   .admin-broadcast-btn { width:100%; min-height:50px; border:0; border-radius:999px; background:var(--violet); color:#fff; font:inherit; font-weight:800; display:flex; align-items:center; justify-content:center; gap:9px; margin:2px 0 18px; cursor:pointer; box-shadow:var(--violet-shadow); }
   .admin-subtitle { font-size:16px; font-weight:800; color:var(--ios-text); margin-bottom:10px; }
 }
+
+// Ruang chat lebih ringkas seperti foto 15 Des: bubble tidak kegedean,
+// pesan suara pendek, composer tidak kepotong di bawah.
+.Room {
+  .top { height:64px; margin:8px 10px 0; border-radius:22px; .left .user .img{width:42px;height:42px;} .left .user .names .uname{font-size:16px;} .left .user .names .dname{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;} .right .btn{width:38px;height:38px;font-size:18px;} }
+  .mid { height:calc(100% - (72px + 68px + env(safe-area-inset-bottom))); .chatlist{padding:14px 14px 4px; .card{margin-top:18px !important; .field{max-width:min(78%,520px);padding:10px 14px;border-radius:19px;font-size:15.5px; .text{font-size:15.5px;line-height:1.38;} .time{bottom:-17px;font-size:11.5px;}} &.me .field{border-radius:19px;} } } }
+  .mid .chatlist .card.msg-voice .field,.mid .chatlist .card.msg-audio .field { width:min(78vw,320px); max-width:min(78%,320px); padding:9px 12px; .attach .voice{display:flex;align-items:center;gap:9px;min-height:44px; .icon-type{font-size:17px;opacity:.9;} .control .btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.95);color:var(--violet);font-size:16px;} .range{flex:1;min-width:70px;} .duration p{margin:0;font-size:13px;white-space:nowrap;} } .time{margin-top:2px;} }
+  .mid .chatlist .card.msg-voice:not(.me) .field .attach .voice .control .btn,.mid .chatlist .card.msg-audio:not(.me) .field .attach .voice .control .btn { background:var(--violet); color:#fff; }
+  .bottom { margin-bottom:calc(8px + env(safe-area-inset-bottom)); border-radius:26px; padding:6px; .field .input{min-height:44px;padding-left:14px; textarea{font-size:15.5px;padding:6px 0;} .actions .btn{flex-basis:32px;width:32px;height:36px;font-size:17px;}} .field .voice{flex-basis:44px;.btn{width:44px;height:44px;}} }
+}
