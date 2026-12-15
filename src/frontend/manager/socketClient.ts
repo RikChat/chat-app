@@ -13,6 +13,7 @@ import ForceClose from "../pages/ForceClose"
 import db from "./db"
 import { startPresence } from "./presence"
 import { startNotifications } from "./notifications"
+import { initSoundUnlock } from "./sounds"
 
 function socketError(err: Event) {
   console.error(err)
@@ -149,6 +150,7 @@ export class SocketClient {
     this.start()
     startPresence()
     startNotifications()
+    initSoundUnlock()
   }
   run(s: IAccountB): this {
     this.init(s)

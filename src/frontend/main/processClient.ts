@@ -5,6 +5,7 @@ import noMessage from "../helper/noMessage"
 import notip from "../helper/notip"
 import db from "../manager/db"
 import { applyPresence } from "../manager/presence"
+import { playMessageSound } from "../manager/sounds"
 import negotiator from "../manager/negotiator"
 import ForceClose from "../pages/ForceClose"
 import Calls from "../pm/center/Calls"
@@ -188,6 +189,7 @@ class ProcessClient {
       })
     }
     dbchat = db.c.find((k) => k.r.id === s.roomdata.id)
+    let isNewMessage = false
     if (dbchat) {
       const oldDB = dbchat.m.find((ch) => ch.id === s.chat.id)
       if (oldDB) {
@@ -195,9 +197,11 @@ class ProcessClient {
         oldDB.timestamp = s.chat.timestamp
         oldDB.edited = s.chat.edited
       } else {
+        isNewMessage = true
         dbchat.m.push(s.chat)
       }
     }
+    if (isNewMessage && s.chat.userid !== db.me.id && s.chat.type !== "call") playMessageSound()
     if (userState.content && userState.content.role === "room") {
       const room = userState.content as Room
       if (room.data.id === s.roomdata.id) {

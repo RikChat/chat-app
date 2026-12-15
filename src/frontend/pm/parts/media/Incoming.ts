@@ -4,6 +4,7 @@ import modal from "../../../helper/modal"
 import setbadge from "../../../helper/setbadge"
 import userState from "../../../main/userState"
 import socketClient from "../../../manager/socketClient"
+import { startRingtone, stopRingtone } from "../../../manager/sounds"
 import { IUserF } from "../../../types/db.types"
 import { ICallUpdateF } from "../../../types/peer.types"
 import VCall from "./VCall"
@@ -84,6 +85,7 @@ export default class Incoming {
     this.el.onclick = async (e) => {
       if (e.target instanceof Node === false) return
       if (this.btnIgnore.contains(e.target)) {
+        stopRingtone("incoming")
         this.el.classList.add("out")
         await modal.waittime(190)
         this.el.classList.remove("out")
@@ -116,9 +118,11 @@ export default class Incoming {
     this.writeCallType()
     this.writeCallActions()
     this.btnListener()
+    startRingtone("incoming")
     this.timeout = setTimeout(() => this.destroy(), 45000)
   }
   destroy(): void {
+    stopRingtone("incoming")
     if (this.timeout) clearTimeout(this.timeout)
     this.timeout = null
     this.el?.remove()

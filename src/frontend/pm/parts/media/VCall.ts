@@ -8,6 +8,7 @@ import negotiator from "../../../manager/negotiator"
 import { PeerCallHandler } from "../../../manager/Peer"
 import getPeerStream from "../../../manager/peerStream"
 import socketClient from "../../../manager/socketClient"
+import { startRingtone, stopRingtone } from "../../../manager/sounds"
 import { IUserF } from "../../../types/db.types"
 
 export default class VCall {
@@ -148,6 +149,7 @@ export default class VCall {
       return this.destroy()
     }
     this.timestamp.textContent = lang.CALL_CALLING
+    startRingtone("outgoing")
     try {
       await this.peer.call(this.mediaStream, this.videoCall)
     } catch (err) {
@@ -173,6 +175,7 @@ export default class VCall {
   }
   private enableActions(): void {
     if (this.connected || this.destroyed) return
+    stopRingtone("outgoing")
     this.connected = true
     if (this.calltimeout) {
       clearTimeout(this.calltimeout)
@@ -304,6 +307,7 @@ export default class VCall {
     }
   }
   off(): void {
+    stopRingtone("outgoing")
     socketClient.send({ type: "hangup", to: this.user.id })
     this.peer?.hangup()
     if (this.peerMedia) {
