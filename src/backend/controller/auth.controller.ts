@@ -56,6 +56,7 @@ export function authVerify(s: SivalKeyType): IRepTempB {
   if (password.length < 6) return { code: 400, msg: "AUTH_ERR_03" }
 
   const existing = findUserByEmail(email)
+  if (existing && db.ref.u[existing].banned) return { code: 403, msg: "ACCOUNT_BANNED" }
   if (existing) {
     if (db.ref.u[existing].pw && !passwordOk(existing, password)) {
       return { code: 400, msg: "AUTH_ERR_04" }

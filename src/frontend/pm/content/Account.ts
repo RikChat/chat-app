@@ -44,6 +44,7 @@ export default class Account implements PrimaryClass {
     this.renDname()
     this.renBio()
     this.renEmails()
+    if (db.me.admin) this.renAdmin()
     this.renDeveloper()
     this.renUserSignIn()
   }
@@ -208,6 +209,130 @@ export default class Account implements PrimaryClass {
     db.me.email?.forEach((sid) => {
       chpValue.append(kel("p", null, { e: `${sid.email} - ${sid.provider}` }))
     })
+  }
+
+  private async renAdmin(): Promise<void> {
+    const chp = kel("div", "chp admin-panel")
+    const title = kel("div", "admin-title", { e: `<i class="fa-solid fa-shield-halved"></i><span>Panel Admin</span>` })
+    const stats = kel("div", "admin-stats", { e: "Memuat data admin..." })
+    const search = kel("input", "admin-search", { a: { type: "search", placeholder: "Cari nama atau @username" } }) as HTMLInputElement
+    const usersBox = kel("div", "admin-users")
+    const broadcastTitle = kel("input", "admin-input", { a: { type: "text", placeholder: "Judul pengumuman", maxlength: "90" } }) as HTMLInputElement
+    const broadcastBody = kel("textarea", "admin-textarea", { a: { placeholder: "Isi pengumuman untuk semua pengguna", maxlength: "500", rows: "3" } }) as HTMLTextAreaElement
+    const broadcastBtn = kel("button", "admin-broadcast-btn", { e: `<i class="fa-solid fa-bullhorn"></i><span>Kirim Broadcast</span>` }) as HTMLButtonElement
+    const messagesTitle = kel("div", "admin-subtitle", { e: "Pesan terbaru" })
+    const messagesBox = kel("div", "admin-messages")
+    const note = kel("div", "admin-note", { e: "Admin juga bisa menghapus postingan, komentar, dan Story langsung dari tampilannya." })
+    chp.append(title, stats, search, usersBox, broadcastTitle, broadcastBody, broadcastBtn, messagesTitle, messagesBox, note)
+    this.wall.append(chp)
+
+    type AdminUser = { id: string; username: string; displayname: string; image?: string; badges: number[]; admin: boolean; banned: boolean; online: boolean }
+    type AdminMessage = { chatkey: string; messageid: string; displayname: string; username: string; text: string; timestamp: number; room: string }
+    let users: AdminUser[] = []
+    let messages: AdminMessage[] = []
+
+    const renderUsers = () => {
+      const query = search.value.trim().toLowerCase().replace(/^@/, "")
+      usersBox.innerHTML = ""
+      users.filter((user) => !query || user.displayname.toLowerCase().includes(query) || user.username.toLowerCase().includes(query)).slice(0, 100).forEach((user) => {
+        const row = kel("div", "admin-user")
+        const img = new Image()
+        img.src = user.image ? `/file/user/${user.image}` : "/assets/user.jpg?v=2"
+        img.alt = user.username
+        const info = kel("div", "admin-user-info")
+        const name = kel("div", "admin-user-name")
+        name.textContent = user.displayname
+        if (user.badges.includes(6)) setbadge(name, [6])
+        const meta = kel("div", "admin-user-meta")
+        meta.textContent = `@${user.username} • ${user.online ? "Online" : "Offline"}${user.banned ? " • Diblokir" : ""}${user.admin ? " • Admin" : ""}`
+        info.append(name, meta)
+        const actions = kel("div", "admin-actions")
+        const badgeBtn = kel("button", user.badges.includes(6) ? "admin-action active" : "admin-action", { e: `<i class="fa-solid fa-circle-check"></i>` }) as HTMLButtonElement
+        badgeBtn.title = user.badges.includes(6) ? "Cabut centang biru" : "Beri centang biru"
+        badgeBtn.onclick = async () => {
+          const result = await modal.loading(xhr.post("/x/admin/badge", { uid: user.id, verified: !user.badges.includes(6) }))
+          if (!result?.ok) return modal.alert("Gagal mengubah badge")
+          await load()
+        }
+        actions.append(badgeBtn)
+        if (!user.admin) {
+          const banBtn = kel("button", user.banned ? "admin-action danger active" : "admin-action danger", { e: `<i class="fa-solid fa-ban"></i>` }) as HTMLButtonElement
+          banBtn.title = user.banned ? "Buka blokir" : "Blokir pengguna"
+          banBtn.onclick = async () => {
+            const yes = await modal.confirm(user.banned ? `Buka blokir @${user.username}?` : `Blokir @${user.username}? Pengguna tidak bisa masuk dan memakai aplikasi.`)
+            if (!yes) return
+            const result = await modal.loading(xhr.post("/x/admin/ban", { uid: user.id, banned: !user.banned }))
+            if (!result?.ok) return modal.alert("Gagal mengubah status blokir")
+            await load()
+          }
+          actions.append(banBtn)
+        }
+        row.append(img, info, actions)
+        usersBox.append(row)
+      })
+      if (!usersBox.children.length) usersBox.append(kel("div", "admin-empty", { e: "Tidak ada pengguna yang cocok." }))
+    }
+
+    const renderMessages = () => {
+      messagesBox.innerHTML = ""
+      messages.slice(0, 30).forEach((message) => {
+        const row = kel("div", "admin-message")
+        const info = kel("div", "admin-message-info")
+        const head = kel("div", "admin-message-head")
+        head.textContent = `${message.displayname} • ${message.room}`
+        const text = kel("div", "admin-message-text")
+        text.textContent = message.text
+        info.append(head, text)
+        const del = kel("button", "admin-action danger", { e: `<i class="fa-solid fa-trash"></i>` }) as HTMLButtonElement
+        del.title = "Hapus pesan"
+        del.onclick = async () => {
+          const yes = await modal.confirm("Hapus pesan ini untuk semua orang?")
+          if (!yes) return
+          const result = await modal.loading(xhr.post("/x/admin/delete-message", { chatkey: message.chatkey, messageid: message.messageid }))
+          if (!result?.ok) return modal.alert("Gagal menghapus pesan")
+          await load()
+        }
+        row.append(info, del)
+        messagesBox.append(row)
+      })
+      if (!messagesBox.children.length) messagesBox.append(kel("div", "admin-empty", { e: "Belum ada pesan." }))
+    }
+
+    const load = async () => {
+      const result = await xhr.get("/x/admin/overview")
+      if (!result?.ok) {
+        stats.textContent = "Gagal memuat Panel Admin."
+        return
+      }
+      const data = result.data as { stats: Record<string, number>; users: AdminUser[]; messages: AdminMessage[] }
+      users = data.users
+      messages = data.messages
+      stats.innerHTML = ""
+      ;[
+        ["Pengguna", data.stats.users], ["Online", data.stats.online], ["Centang biru", data.stats.verified],
+        ["Diblokir", data.stats.banned], ["Postingan", data.stats.posts], ["Story", data.stats.stories]
+      ].forEach(([label, value]) => {
+        const item = kel("div", "admin-stat")
+        item.innerHTML = `<b>${value}</b><span>${label}</span>`
+        stats.append(item)
+      })
+      renderUsers()
+      renderMessages()
+    }
+    search.oninput = renderUsers
+    broadcastBtn.onclick = async () => {
+      const titleText = broadcastTitle.value.trim()
+      const bodyText = broadcastBody.value.trim()
+      if (!titleText || !bodyText) return modal.alert("Judul dan isi pengumuman wajib diisi.")
+      const yes = await modal.confirm(`Kirim broadcast ke semua pengguna?\n\n${titleText}\n${bodyText}`)
+      if (!yes) return
+      const result = await modal.loading(xhr.post("/x/admin/broadcast", { title: titleText, body: bodyText }))
+      if (!result?.ok) return modal.alert("Broadcast gagal dikirim.")
+      broadcastTitle.value = ""
+      broadcastBody.value = ""
+      await modal.alert(`Broadcast terkirim ke ${result.data?.recipients || 0} pengguna.`)
+    }
+    await load()
   }
   private renDeveloper(): void {
     const chp = kel("div", "chp dev-about", {

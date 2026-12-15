@@ -27,6 +27,13 @@ class ProcessClient {
   private presence(s: IZender): void {
     if (s.userid) applyPresence(s.userid as string, Boolean(s.online), s.lastSeen as number | undefined)
   }
+  private adminbroadcast(s: IZender): void {
+    notip({ ic: "bullhorn", a: String(s.title || "Pengumuman Admin"), b: String(s.body || "") })
+  }
+  private adminbanned(): void {
+    notip({ ic: "ban", a: "Akun diblokir", b: "Akun Anda diblokir oleh admin Rik Free Chat." })
+    setTimeout(() => { window.location.href = "/x/auth/logout" }, 1200)
+  }
   private postupdate(): void {
     if (userState.content?.role === "posts") {
       void (userState.content as Posts).refresh()

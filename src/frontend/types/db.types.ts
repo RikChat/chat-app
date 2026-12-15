@@ -18,6 +18,7 @@ export interface MeDB {
   badges?: number[]
   bio?: string
   image?: string
+  admin?: boolean
   req?: IUserF[]
 }
 

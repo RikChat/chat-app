@@ -2819,3 +2819,24 @@ html[data-theme="dark"] {
   .story-creator .story-sheet { border-radius: 28px; }
   .story-viewer .story-stage { height: min(100dvh, 920px); top: 50%; transform: translateY(-50%); border-radius: 28px; }
 }
+
+// Panel Admin di halaman Akun.
+.Account .wall .admin-panel {
+  padding: 18px;
+  text-align: left;
+  .admin-title { display:flex; align-items:center; gap:10px; font-size:19px; font-weight:800; color:var(--ios-text); margin-bottom:14px; i{color:var(--violet);} }
+  .admin-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-bottom:14px; }
+  .admin-stat { background:var(--ios-fill); border-radius:16px; padding:11px 6px; text-align:center; b{display:block;font-size:19px;color:var(--ios-text);} span{font-size:11.5px;color:var(--ios-secondary);} }
+  .admin-search,.admin-input,.admin-textarea { width:100%; box-sizing:border-box; border:0; outline:0; border-radius:16px; background:var(--ios-fill); color:var(--ios-text); padding:13px 15px; margin-bottom:10px; font:inherit; }
+  .admin-textarea { resize:vertical; min-height:82px; }
+  .admin-users,.admin-messages { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; max-height:430px; overflow:auto; }
+  .admin-user,.admin-message { display:flex; align-items:center; gap:11px; padding:10px; border-radius:17px; background:var(--ios-fill); }
+  .admin-user img { width:44px; height:44px; border-radius:50%; object-fit:cover; flex:0 0 auto; }
+  .admin-user-info,.admin-message-info { flex:1; min-width:0; }
+  .admin-user-name,.admin-message-head { font-weight:750; color:var(--ios-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .admin-user-meta,.admin-message-text,.admin-note,.admin-empty { font-size:12.5px; color:var(--ios-secondary); margin-top:2px; overflow-wrap:anywhere; }
+  .admin-actions { display:flex; gap:7px; }
+  .admin-action { width:38px; height:38px; border:0; border-radius:50%; background:var(--ios-surface-solid); color:var(--ios-secondary); cursor:pointer; &.active{color:#1d9bf0;} &.danger{color:var(--ios-red);} }
+  .admin-broadcast-btn { width:100%; min-height:50px; border:0; border-radius:999px; background:var(--violet); color:#fff; font:inherit; font-weight:800; display:flex; align-items:center; justify-content:center; gap:9px; margin:2px 0 18px; cursor:pointer; box-shadow:var(--violet-shadow); }
+  .admin-subtitle { font-size:16px; font-weight:800; color:var(--ios-text); margin-bottom:10px; }
+}

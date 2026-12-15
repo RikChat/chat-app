@@ -1,0 +1,105 @@
+import db from "../main/db"
+import { notifyUser } from "../main/notifications"
+import { presenceOf } from "../main/presenceStore"
+import zender, { zenderGlobal } from "../main/zender"
+import { IMessageKeyB } from "../types/db.types"
+import { IRepTempB } from "../types/validate.types"
+
+export function isAdmin(uid?: string): boolean {
+  return Boolean(uid && db.ref.u[uid]?.admin)
+}
+
+function userRow(uid: string) {
+  const user = db.ref.u[uid]
+  const presence = presenceOf(uid)
+  return {
+    id: uid,
+    username: user.uname,
+    displayname: user.dname,
+    image: user.img,
+    bio: user.bio,
+    badges: user.b || [],
+    admin: Boolean(user.admin),
+    banned: Boolean(user.banned),
+    online: presence.online,
+    lastSeen: presence.lastSeen
+  }
+}
+
+export function adminOverview(): IRepTempB {
+  const users = Object.keys(db.ref.u).map(userRow).sort((a, b) => Number(b.online) - Number(a.online) || a.displayname.localeCompare(b.displayname))
+  const messages: Array<{ chatkey: string; messageid: string; userid: string; username: string; displayname: string; text: string; timestamp: number; room: string }> = []
+  for (const chatkey of Object.keys(db.ref.c)) {
+    const room = (db.fileGet(chatkey, "room") || {}) as IMessageKeyB
+    for (const messageid of Object.keys(room)) {
+      const message = room[messageid]
+      if (!message || message.d) continue
+      const sender = db.ref.u[message.u]
+      messages.push({
+        chatkey,
+        messageid,
+        userid: message.u,
+        username: sender?.uname || message.u,
+        displayname: sender?.dname || sender?.uname || message.u,
+        text: message.txt || (message.ty ? `[${message.ty}]` : "[pesan]"),
+        timestamp: message.ts,
+        room: db.ref.c[chatkey].t === "group" ? db.ref.c[chatkey].n || "Grup" : "Chat pribadi"
+      })
+    }
+  }
+  messages.sort((a, b) => b.timestamp - a.timestamp)
+  return {
+    code: 200,
+    data: {
+      stats: {
+        users: users.length,
+        online: users.filter((user) => user.online).length,
+        banned: users.filter((user) => user.banned).length,
+        verified: users.filter((user) => user.badges.includes(6)).length,
+        posts: Object.keys(db.ref.p || {}).length,
+        stories: Object.keys(db.ref.s || {}).length,
+        chats: Object.keys(db.ref.c || {}).length
+      },
+      users,
+      messages: messages.slice(0, 50)
+    }
+  }
+}
+
+export function adminSetBan(adminId: string, uid: string, banned: boolean): IRepTempB {
+  if (!db.ref.u[uid]) return { code: 404, msg: "FIND_NOTFOUND" }
+  if (uid === adminId || db.ref.u[uid].admin) return { code: 403, msg: "ADMIN_PROTECTED" }
+  db.ref.u[uid].banned = banned
+  db.save("u")
+  zender(adminId, uid, banned ? "adminbanned" : "adminunbanned", { force: true })
+  return { code: 200, data: { user: userRow(uid) } }
+}
+
+export function adminSetBadge(uid: string, verified: boolean): IRepTempB {
+  if (!db.ref.u[uid]) return { code: 404, msg: "FIND_NOTFOUND" }
+  const badges = new Set(db.ref.u[uid].b || [])
+  if (verified) badges.add(6)
+  else if (!db.ref.u[uid].admin) badges.delete(6)
+  db.ref.u[uid].b = [...badges].sort((a, b) => a - b)
+  db.save("u")
+  return { code: 200, data: { user: userRow(uid) } }
+}
+
+export async function adminBroadcast(adminId: string, titleRaw: unknown, bodyRaw: unknown): Promise<IRepTempB> {
+  const title = typeof titleRaw === "string" ? titleRaw.trim().slice(0, 90) : ""
+  const body = typeof bodyRaw === "string" ? bodyRaw.trim().slice(0, 500) : ""
+  if (!title || !body) return { code: 400, msg: "BROADCAST_EMPTY" }
+  const recipients = Object.keys(db.ref.u).filter((uid) => uid !== adminId && !db.ref.u[uid].banned)
+  zenderGlobal(adminId, "adminbroadcast", { title, body })
+  await Promise.allSettled(recipients.map((uid) => notifyUser(uid, { title, body, url: "/app", tag: `broadcast-${Date.now()}`, kind: "post" }, true)))
+  return { code: 200, data: { recipients: recipients.length } }
+}
+
+export function adminDeleteMessage(chatkey: string, messageid: string): IRepTempB {
+  if (!db.ref.c[chatkey]) return { code: 404, msg: "ROOM_NOT_FOUND" }
+  const room = (db.fileGet(chatkey, "room") || {}) as IMessageKeyB
+  if (!room[messageid]) return { code: 404, msg: "MSG_NOT_FOUND" }
+  room[messageid] = { ...room[messageid], d: true, txt: undefined, ty: undefined, i: undefined }
+  db.fileSet(chatkey, "room", room)
+  return { code: 200, data: { chatkey, messageid } }
+}

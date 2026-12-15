@@ -26,7 +26,8 @@ export function getMe(uid: string): IRepTempB {
     displayname: udb.dname as string,
     image: udb.img,
     bio: udb.bio,
-    badges: udb.b
+    badges: udb.b,
+    admin: Boolean(udb.admin)
   }
   meData.email = udb.data.map((usr) => {
     return { email: <string>usr.email, provider: <string>usr.provider }
