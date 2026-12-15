@@ -134,7 +134,7 @@ export async function setImg(uid: string, s: { img: string; name: string }): Pro
 
   const fpath = "./dist/stg/user"
 
-  if (!fs.existsSync(fpath)) fs.mkdirSync(fpath)
+  fs.mkdirSync(fpath, { recursive: true })
 
   const udb = db.ref.u[uid]
   if (udb.img) {
