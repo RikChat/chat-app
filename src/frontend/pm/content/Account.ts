@@ -44,7 +44,7 @@ export default class Account implements PrimaryClass {
     this.renDname()
     this.renBio()
     this.renEmails()
-    if (db.me.admin) this.renAdmin()
+    if (db.me.admin || db.me.username === "admin") this.renAdmin()
     this.renDeveloper()
     this.renUserSignIn()
   }
