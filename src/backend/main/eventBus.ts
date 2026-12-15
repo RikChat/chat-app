@@ -1,4 +1,4 @@
-import { del, get, list, put } from "@vercel/blob"
+import { kvDel, kvGet, kvList, kvSet, storageEnabled } from "./storage"
 import { IZender } from "../types/validate.types"
 
 // Bus event lintas instance Vercel.
@@ -13,7 +13,7 @@ const pendingWrites = new Set<Promise<void>>()
 const memoryEvents = new Map<string, Array<{ ts: number; data: IZender }>>()
 
 function enabled(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN)
+  return storageEnabled()
 }
 
 function safeId(value: string): string {
@@ -31,15 +31,8 @@ export function enqueueEvent(userid: string, data: IZender): Promise<void> {
   )
   if (!enabled()) return Promise.resolve()
 
-  const pathname = `chat-app/events/${safeId(userid)}/${ts}-${safeId(String(data.key || ts))}.json`
-  const write = put(pathname, JSON.stringify({ ts, data: eventData }), {
-    access: "private",
-    allowOverwrite: true,
-    contentType: "application/json",
-    cacheControlMaxAge: 0,
-    abortSignal: AbortSignal.timeout(8000)
-  })
-    .then(() => undefined)
+  const pathname = `events/${safeId(userid)}/${ts}-${safeId(String(data.key || ts))}`
+  const write = kvSet(pathname, JSON.stringify({ ts, data: eventData }))
     .catch((err) => console.error("eventBus write gagal:", err instanceof Error ? err.message : err))
   pendingWrites.add(write)
   void write.finally(() => pendingWrites.delete(write))
@@ -56,44 +49,35 @@ export async function waitPendingEvents(timeoutMs = 5000): Promise<void> {
 
 async function fetchBlobEvents(userid: string, since: number): Promise<Array<{ ts: number; data: IZender }>> {
   if (!enabled()) return []
-  const prefixes = [`chat-app/events/${safeId(userid)}/`, "chat-app/events/_global/"]
+  const prefixes = [`events/${safeId(userid)}/`, "events/_global/"]
   const found: Array<{ ts: number; data: IZender }> = []
   const expired: string[] = []
 
   for (const prefix of prefixes) {
-    let cursor: string | undefined
-    do {
-      const page = await list({ prefix, limit: 100, cursor })
-      cursor = page.hasMore ? page.cursor : undefined
-      const candidates = page.blobs.filter((blob) => {
-        const match = blob.pathname.match(/\/(\d+)-/)
-        const ts = match ? Number(match[1]) : 0
-        if (ts && Date.now() - ts > EVENT_TTL_MS) expired.push(blob.pathname)
-        return ts > since
+    const keys = await kvList(prefix)
+    const candidates = keys.filter((key) => {
+      const match = key.match(/\/(\d+)-/)
+      const ts = match ? Number(match[1]) : 0
+      if (ts && Date.now() - ts > EVENT_TTL_MS) expired.push(key)
+      return ts > since
+    })
+    const loaded = await Promise.all(
+      candidates.map(async (key) => {
+        try {
+          const text = await kvGet(key)
+          return text ? (JSON.parse(text) as { ts: number; data: IZender }) : null
+        } catch {
+          return null
+        }
       })
-      const loaded = await Promise.all(
-        candidates.map(async (blob) => {
-          try {
-            const result = await get(blob.pathname, {
-              access: "private",
-              useCache: false,
-              abortSignal: AbortSignal.timeout(6000)
-            })
-            if (!result || result.statusCode !== 200 || !result.stream) return null
-            return JSON.parse(await new Response(result.stream).text()) as { ts: number; data: IZender }
-          } catch {
-            return null
-          }
-        })
-      )
-      loaded.forEach((event) => {
-        if (event?.data) found.push(event)
-      })
-    } while (cursor)
+    )
+    loaded.forEach((event) => {
+      if (event?.data) found.push(event)
+    })
   }
 
   if (expired.length) {
-    void del(expired.slice(0, 100)).catch(() => undefined)
+    void Promise.allSettled(expired.slice(0, 100).map((key) => kvDel(key)))
   }
   return found
 }

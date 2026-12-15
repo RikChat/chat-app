@@ -1,4 +1,4 @@
-import { get, put } from "@vercel/blob"
+import { kvGet, kvSet, storageEnabled } from "./storage"
 import db from "./db"
 import zender from "./zender"
 import { ONLINE_WINDOW_MS, PresenceInfo, presenceLeave, presenceOf, presenceSeed, presenceTouch } from "./presenceStore"
@@ -13,11 +13,11 @@ const lastWrite = new Map<string, number>()
 const readCache = new Map<string, { at: number; info: PresenceInfo }>()
 
 function enabled(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN)
+  return storageEnabled()
 }
 
 function blobPath(uid: string): string {
-  return `chat-app/presence/${uid}.json`
+  return `presence/${uid}`
 }
 
 async function writeBlob(uid: string, offline: boolean, force = false): Promise<void> {
@@ -26,13 +26,7 @@ async function writeBlob(uid: string, offline: boolean, force = false): Promise<
   if (!force && now - (lastWrite.get(uid) || 0) < WRITE_THROTTLE_MS) return
   lastWrite.set(uid, now)
   try {
-    await put(blobPath(uid), JSON.stringify({ ts: now, offline }), {
-      access: "private",
-      allowOverwrite: true,
-      contentType: "application/json",
-      cacheControlMaxAge: 0,
-      abortSignal: AbortSignal.timeout(8000)
-    })
+    await kvSet(blobPath(uid), JSON.stringify({ ts: now, offline }))
   } catch (err) {
     console.error("presence write gagal:", err instanceof Error ? err.message : err)
   }
@@ -72,13 +66,9 @@ async function readBlob(uid: string): Promise<PresenceInfo> {
   let info: PresenceInfo = { online: false }
   if (enabled()) {
     try {
-      const result = await get(blobPath(uid), {
-        access: "private",
-        useCache: false,
-        abortSignal: AbortSignal.timeout(6000)
-      })
-      if (result && result.statusCode === 200 && result.stream) {
-        const parsed = JSON.parse(await new Response(result.stream).text()) as { ts?: number; offline?: boolean }
+      const text = await kvGet(blobPath(uid))
+      if (text) {
+        const parsed = JSON.parse(text) as { ts?: number; offline?: boolean }
         if (parsed.ts) {
           presenceSeed(uid, parsed.ts, Boolean(parsed.offline))
           info = {

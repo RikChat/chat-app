@@ -1,12 +1,12 @@
 import fs from "fs"
 import path from "path"
-import { get, put } from "@vercel/blob"
+import { kvGet, kvSet, storageEnabled } from "./storage"
 import db from "./db"
 
 // Di Vercel filesystem bersifat sementara (/tmp). Seluruh data chat
-// (JSON db + file upload) disinkronkan ke Vercel Blob privat supaya
+// (JSON db + file upload) disinkronkan ke Upstash Redis gratis supaya
 // akun dan pesan tidak hilang saat instance berganti.
-const BLOB_PATH = "chat-app/database.json"
+const BLOB_PATH = "database"
 const ROOTS = ["./dist/db", "./dist/stg"]
 const MAX_TOTAL_BYTES = 25 * 1024 * 1024
 
@@ -19,7 +19,7 @@ let loadPromise: Promise<void> | null = null
 let saveChain: Promise<void> = Promise.resolve()
 
 function enabled(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN)
+  return storageEnabled()
 }
 
 function collect(dir: string, out: { [rel: string]: StoredFile }, total: { bytes: number }): void {
@@ -44,17 +44,9 @@ async function loadFromBlob(): Promise<boolean> {
   if (!enabled()) return false
   let text = ""
   try {
-    const result = await get(BLOB_PATH, {
-      access: "private",
-      useCache: false,
-      abortSignal: AbortSignal.timeout(10000)
-    })
-    if (!result || result.statusCode !== 200 || !result.stream) return false
-    text = await new Response(result.stream).text()
+    text = (await kvGet(BLOB_PATH)) || ""
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    if (/not found|404/i.test(msg)) return false
-    console.error("blobSync load gagal:", msg)
+    console.error("blobSync load gagal:", err instanceof Error ? err.message : err)
     return false
   }
   if (!text.trim()) return false
@@ -139,13 +131,7 @@ async function uploadState(): Promise<void> {
       return
     }
     const state: StoredState = { version: 1, savedAt: Date.now(), files }
-    await put(BLOB_PATH, JSON.stringify(state), {
-      access: "private",
-      allowOverwrite: true,
-      contentType: "application/json",
-      cacheControlMaxAge: 60,
-      abortSignal: AbortSignal.timeout(20000)
-    })
+    await kvSet(BLOB_PATH, JSON.stringify(state))
     lastSyncAt = Date.now()
   } catch (err) {
     console.error("blobSync save gagal:", err instanceof Error ? err.message : err)

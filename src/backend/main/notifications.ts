@@ -15,7 +15,7 @@ function base64url(buf: Buffer): string {
 }
 
 function derivedVapidKeys(): { publicKey: string; privateKey: string } {
-  const secret = cfg.SESSION_SECRET || process.env.BLOB_READ_WRITE_TOKEN || "rikfreechat-dev-secret-change-me"
+  const secret = cfg.SESSION_SECRET || process.env.RIKSTORE_KEY || "rikfreechat-dev-secret-change-me"
   const digest = crypto.createHmac("sha256", secret).update("rik-free-chat-vapid-v1").digest()
   const order = BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551")
   let scalar = (BigInt(`0x${digest.toString("hex")}`) % (order - BigInt(1))) + BigInt(1)
