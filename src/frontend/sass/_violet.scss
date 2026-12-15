@@ -2851,3 +2851,11 @@ html[data-theme="dark"] {
   .bottom { margin-bottom:calc(8px + env(safe-area-inset-bottom)); border-radius:26px; padding:6px; .field .input{min-height:44px;padding-left:14px; textarea{font-size:15.5px;padding:6px 0;} .actions .btn{flex-basis:32px;width:32px;height:36px;font-size:17px;}} .field .voice{flex-basis:44px;.btn{width:44px;height:44px;}} }
 }
 .Auth .box .form .btn-register { width:100%; min-height:50px; border:2px solid var(--violet); border-radius:999px; background:transparent; color:var(--violet); font:inherit; font-weight:800; cursor:pointer; }
+
+// Performa: blur lebih ringan, render kartu seperlunya, animasi pendek.
+.header,.tab,.Room .top,.Room .bottom,.modal .box,.notip,.header-options,.Room .top .options,.Room .mid .chatlist .card .optmenu { backdrop-filter:blur(6px) saturate(135%) !important; -webkit-backdrop-filter:blur(6px) saturate(135%) !important; }
+.Room .mid .chatlist .card,.Chats .card,.Friends .card,.Posts .card { content-visibility:auto; contain-intrinsic-size:auto 72px; }
+.Room .mid .chatlist,.Chats .list,.Friends .list { -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+button,.btn,a { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+img { content-visibility:auto; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
