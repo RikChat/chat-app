@@ -134,16 +134,19 @@ export async function setImg(uid: string, s: { img: string; name: string }): Pro
 
   const fpath = "./dist/stg/user"
 
-  fs.mkdirSync(fpath, { recursive: true })
-
   const udb = db.ref.u[uid]
-  if (udb.img) {
-    if (fs.existsSync(`${fpath}/${udb.img}`)) fs.unlinkSync(`${fpath}/${udb.img}`)
-  }
-
   const imgExt = /\.([a-zA-Z0-9]+)$/
-  const imgName = `${uid}${Date.now().toString(35)}.${s.name.match(imgExt)?.[1]}`
-  fs.writeFileSync(`${fpath}/${imgName}`, buffer)
+  const imgName = `${uid}${Date.now().toString(35)}.${s.name.match(imgExt)?.[1] || "jpg"}`
+  // File lokal hanya cache instance ini; sumber permanennya imgData +
+  // profileStore. Di Vercel filesystem bisa read-only, jadi kegagalan
+  // menulis cache tidak boleh menggagalkan ganti foto.
+  try {
+    fs.mkdirSync(fpath, { recursive: true })
+    if (udb.img && fs.existsSync(`${fpath}/${udb.img}`)) fs.unlinkSync(`${fpath}/${udb.img}`)
+    fs.writeFileSync(`${fpath}/${imgName}`, buffer)
+  } catch (err) {
+    console.error("cache foto lokal gagal:", err instanceof Error ? err.message : err)
+  }
 
   db.ref.u[uid].img = imgName
   db.ref.u[uid].imgData = dataurl
