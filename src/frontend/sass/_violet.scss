@@ -3113,3 +3113,12 @@ img { content-visibility:auto; }
 
 /* Konfirmasi selalu di atas menu aksi chat. */
 .modal { z-index:2200 !important; }
+
+/* Keadaan kosong akun baru: kartu Temukan rapi, bukan oval besar. */
+.Chats .card-list > .nomore { width:min(92%,440px); margin:18px auto 12px; padding:0; background:transparent; border:0; box-shadow:none; text-align:center; color:var(--ios-secondary,#6b6478); font-size:14px; line-height:1.5; box-sizing:border-box; }
+.Chats .card-list > .btn-findmore { width:min(92%,440px); min-height:76px; margin:0 auto; padding:14px 18px; display:flex; flex-direction:row; align-items:center; gap:14px; border-radius:24px; background:var(--glass-bg-strong,rgba(255,255,255,.94)); color:var(--ios-text,#171321); box-shadow:0 14px 34px rgba(43,22,110,.12); box-sizing:border-box; cursor:pointer; text-align:left; }
+.Chats .card-list > .btn-findmore .quick-icon { flex:0 0 48px; width:48px; height:48px; border-radius:50%; background:var(--violet,#7c3aed); color:#fff; display:grid; place-items:center; font-size:19px; }
+.Chats .card-list > .btn-findmore .quick-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.Chats .card-list > .btn-findmore .quick-text b { font-size:17px; line-height:1.15; }
+.Chats .card-list > .btn-findmore .quick-text small { font-size:13px; line-height:1.3; color:var(--ios-secondary,#6b6478); white-space:normal; overflow:visible; }
+.Chats .card-list > .btn-findmore .quick-arrow { flex:0 0 auto; color:var(--ios-tertiary,#9a93a8); font-size:14px; }
