@@ -2892,3 +2892,32 @@ img { content-visibility:auto; }
 .forward-item img { width:46px; height:46px; border-radius:50%; object-fit:cover; }
 .forward-empty { padding:14px 4px; color:var(--ios-secondary,#666); }
 .forward-cancel { width:100%; border:0; border-radius:999px; padding:13px; margin-top:10px; background:var(--ios-fill,rgba(0,0,0,.06)); color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+
+// Mode Anonim
+.Chats .btn-anon { display:flex; align-items:center; justify-content:center; gap:8px; margin:10px auto 0; width:fit-content; padding:12px 22px; border-radius:999px; background:#24123f; color:#fff; font-weight:800; cursor:pointer; box-shadow:0 10px 24px rgba(36,18,63,.25); }
+.anon-overlay { position:fixed; inset:0; z-index:1000; background:rgba(20,10,45,.48); display:flex; justify-content:center; }
+.anon-sheet { width:min(560px,100%); height:100dvh; display:flex; flex-direction:column; background:var(--ios-bg,#f5f3fa); color:var(--ios-text,#171321); }
+.anon-head { display:flex; align-items:center; gap:12px; padding:calc(14px + env(safe-area-inset-top)) 16px 12px; background:var(--glass-bg-strong,rgba(255,255,255,.9)); }
+.anon-avatar { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:#24123f; color:#fff; font-size:20px; }
+.anon-head-text { flex:1; min-width:0; } .anon-title { font-size:18px; font-weight:850; } .anon-subtitle { font-size:12.5px; color:var(--ios-secondary,#6b6478); }
+.anon-icon-btn { width:40px; height:40px; border:0; border-radius:50%; background:var(--ios-fill,rgba(0,0,0,.06)); color:inherit; cursor:pointer; }
+.anon-content { padding:24px 20px; overflow:auto; } .anon-center { text-align:center; }
+.anon-hero { width:88px; height:88px; margin:18px auto; border-radius:30px; display:grid; place-items:center; background:linear-gradient(145deg,#7c3aed,#24123f); color:#fff; font-size:40px; box-shadow:0 18px 38px rgba(124,58,237,.32); }
+.anon-content h2 { text-align:center; margin:8px 0; } .anon-desc { text-align:center; color:var(--ios-secondary,#6b6478); line-height:1.5; }
+.anon-field { margin:20px 0; } .anon-label { font-weight:800; margin-bottom:9px; } .anon-chips { display:flex; gap:8px; flex-wrap:wrap; }
+.anon-chip { border:0; border-radius:999px; padding:11px 17px; background:var(--ios-fill,rgba(0,0,0,.06)); color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+.anon-chip.active { background:var(--violet,#7c3aed); color:#fff; }
+.anon-primary { width:100%; border:0; border-radius:999px; padding:15px; background:var(--violet,#7c3aed); color:#fff; font:inherit; font-weight:850; cursor:pointer; }
+.anon-secondary { border:0; border-radius:999px; padding:13px 20px; background:var(--ios-fill,rgba(0,0,0,.06)); color:inherit; font:inherit; font-weight:750; cursor:pointer; }
+.anon-note { font-size:12.5px; line-height:1.5; color:var(--ios-secondary,#6b6478); text-align:center; }
+.anon-searching { font-size:52px; color:var(--violet,#7c3aed); margin:50px 0 18px; }
+.anon-actions { display:flex; gap:8px; padding:10px 14px 4px; } .anon-actions button { flex:1; border:0; border-radius:999px; padding:10px 6px; background:var(--ios-fill,rgba(0,0,0,.06)); color:inherit; font:inherit; font-size:13px; font-weight:750; cursor:pointer; } .anon-actions button.danger { color:#e11d48; }
+.anon-messages { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:8px; }
+.anon-bubble { max-width:78%; align-self:flex-start; padding:10px 14px; border-radius:20px 20px 20px 6px; background:var(--ios-surface-solid,#fff); line-height:1.4; overflow-wrap:anywhere; box-shadow:0 3px 12px rgba(43,22,110,.06); }
+.anon-bubble.mine { align-self:flex-end; border-radius:20px 20px 6px 20px; background:var(--violet,#7c3aed); color:#fff; }
+.anon-bubble img { display:block; max-width:100%; max-height:320px; border-radius:14px; }
+.anon-system { align-self:center; text-align:center; font-size:12.5px; color:var(--ios-secondary,#6b6478); background:var(--ios-fill,rgba(0,0,0,.05)); padding:8px 12px; border-radius:999px; }
+.anon-typing { min-height:20px; padding:0 18px; font-size:12.5px; color:var(--ios-secondary,#6b6478); }
+.anon-composer { display:flex; align-items:flex-end; gap:8px; padding:10px 12px calc(12px + env(safe-area-inset-bottom)); background:var(--glass-bg-strong,rgba(255,255,255,.92)); }
+.anon-composer textarea { flex:1; min-width:0; max-height:110px; border:0; outline:0; resize:none; border-radius:22px; padding:12px 15px; background:var(--ios-fill,rgba(0,0,0,.06)); color:inherit; font:inherit; }
+.anon-send { width:46px; height:46px; border:0; border-radius:50%; background:var(--violet,#7c3aed); color:#fff; cursor:pointer; }

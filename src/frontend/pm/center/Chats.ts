@@ -11,6 +11,7 @@ import { kel, epm, qutor } from "../../helper/kel"
 import { TChatsTypeF } from "../../types/room.types"
 import FolderCard from "../parts/chats/FolderCard"
 import Stories from "../parts/chats/Stories"
+import AnonChat from "../parts/chats/AnonChat"
 import FolderAPI from "../props/chats/FolderAPI"
 import noMessage from "../../helper/noMessage"
 import xhr from "../../helper/xhr"
@@ -88,12 +89,15 @@ export default class Chats implements PrimaryClass {
   private renderGlobalCard(): void {
     const btnGenAI = kel("div", "btn btn-genai")
     btnGenAI.innerHTML = `<i class="fa-solid fa-sparkles"></i> <span>Kir<strong>AI</strong></span>`
+    const btnAnon = kel("div", "btn btn-anon")
+    btnAnon.innerHTML = '<i class="fa-solid fa-user-secret"></i> <span>Mode Anonim</span>'
+    btnAnon.onclick = () => new AnonChat().run()
     const btnGlobal = kel("div", "btn btn-global")
     btnGlobal.innerHTML = '<i class="fa-solid fa-earth-asia"></i> <span>Global Chat</span>'
 
     if (appConfig.GEN_AI_FEATURE) this.card_list.append(btnGenAI)
 
-    this.card_list.append(btnGlobal)
+    this.card_list.append(btnAnon, btnGlobal)
     btnGenAI.onclick = async () => {
       if (this.isLocked) return
 
@@ -205,7 +209,7 @@ export default class Chats implements PrimaryClass {
       if (matchesType && matchesSearch) chat.show()
       else chat.hide()
     })
-    this.card_list.querySelectorAll(":scope > .btn-global, :scope > .btn-genai").forEach((card) => {
+    this.card_list.querySelectorAll(":scope > .btn-global, :scope > .btn-genai, :scope > .btn-anon").forEach((card) => {
       const el = card as HTMLElement
       el.style.display = !this.searchQuery || (el.textContent || "").toLowerCase().includes(this.searchQuery) ? "" : "none"
     })
