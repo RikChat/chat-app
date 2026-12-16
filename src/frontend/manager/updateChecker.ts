@@ -17,8 +17,7 @@ async function relogForUpdate(): Promise<void> {
   } catch {
     // Tetap lanjut relog walaupun pembersihan cache gagal.
   }
-  localStorage.removeItem("rikfreechat_logged_in")
-  window.location.href = `/x/auth/logout?update=${Date.now()}`
+  window.location.href = `/app?update=${Date.now()}`
 }
 
 function showUpdateAlert(version: string): void {
@@ -29,7 +28,7 @@ function showUpdateAlert(version: string): void {
     <div class="update-alert-card" role="alertdialog" aria-modal="true" aria-label="Update terbaru tersedia">
       <div class="update-alert-icon"><i class="fa-solid fa-rocket"></i></div>
       <h2>Update Terbaru Tersedia</h2>
-      <p>Rik Free Chat versi terbaru sudah live. Relog sekarang untuk memuat fitur dan tampilan terbaru.</p>
+      <p>Rik Free Chat versi terbaru sudah live. Relog sekarang untuk memuat fitur dan tampilan terbaru tanpa keluar dari akun.</p>
       <button type="button" class="update-alert-primary"><i class="fa-solid fa-right-to-bracket"></i> Relog &amp; Perbarui</button>
       <button type="button" class="update-alert-later">Nanti Saja</button>
     </div>`
