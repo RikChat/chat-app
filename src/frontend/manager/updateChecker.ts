@@ -1,7 +1,9 @@
 function currentVersion(): string {
   const script = document.querySelector('script[src*="/bundle/app-"]') as HTMLScriptElement | null
-  const match = script?.src.match(/app-[a-f0-9]+\.js/)
-  return match?.[0] || ""
+  const style = document.querySelector('link[href*="/bundle/app-"]') as HTMLLinkElement | null
+  const js = script?.src.match(/app-[a-f0-9]+\.js/)?.[0] || ""
+  const css = style?.href.match(/app-[a-f0-9]+\.css/)?.[0] || ""
+  return [js, css].filter(Boolean).join("|")
 }
 
 async function relogForUpdate(): Promise<void> {

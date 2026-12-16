@@ -129,7 +129,9 @@ app.get("/x/version", (_req: Request, res: Response) => {
   let version = ""
   try {
     const html = fs.readFileSync(path.join(projectRoot, "views", "app.ejs"), "utf-8")
-    version = html.match(/app-[a-f0-9]+\.js/)?.[0] || ""
+    const js = html.match(/app-[a-f0-9]+\.js/)?.[0] || ""
+    const css = html.match(/app-[a-f0-9]+\.css/)?.[0] || ""
+    version = [js, css].filter(Boolean).join("|")
   } catch {
     version = ""
   }

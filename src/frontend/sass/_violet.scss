@@ -3029,3 +3029,18 @@ img { content-visibility:auto; }
 .chat-action-icon.tone-violet { background:#7c3aed; }
 .chat-action-icon.tone-green { background:#059669; }
 .chat-action-icon.tone-red { background:#dc2626; }
+
+/* Shortcut chat versi rapi: satu kartu putih, ikon bulat, tanpa blok warna besar. */
+.Chats .chat-shortcuts { width:min(calc(100% - 32px),440px); margin:0 auto 12px; }
+.Chats .chat-shortcuts .quick-menu { padding:8px 0; gap:0; border:1px solid var(--ios-separator,rgba(0,0,0,.07)); border-radius:24px; background:var(--ios-surface-solid,#fff); box-shadow:0 6px 20px rgba(43,22,110,.06); overflow:hidden; }
+.Chats .chat-shortcuts .quick-menu > .btn { min-height:68px; padding:6px 4px; gap:6px; border-radius:0; background:transparent !important; color:var(--ios-text,#171321) !important; box-shadow:none !important; transition:transform .15s ease,background .15s ease; }
+.Chats .chat-shortcuts .quick-menu > .btn + .btn { border-left:1px solid var(--ios-separator,rgba(0,0,0,.07)); }
+.Chats .chat-shortcuts .quick-menu > .btn:active { transform:scale(.97); background:var(--ios-fill,rgba(124,58,237,.06)) !important; }
+.Chats .chat-shortcuts .quick-icon { flex:none !important; width:40px !important; height:40px !important; aspect-ratio:1; border-radius:50%; font-size:16px; }
+.Chats .chat-shortcuts .btn-nearby .quick-icon { background:#d1fae5 !important; color:#047857 !important; }
+.Chats .chat-shortcuts .btn-anon .quick-icon { background:#24123f !important; color:#fff !important; }
+.Chats .chat-shortcuts .btn-global .quick-icon,.Chats .chat-shortcuts .btn-genai .quick-icon { background:#ede9fe !important; color:#6d28d9 !important; }
+.Chats .chat-shortcuts .quick-text { flex:none; align-items:center; }
+.Chats .chat-shortcuts .quick-text b { font-size:13px; font-weight:750; line-height:1; }
+.Chats .type-list { padding-left:16px; padding-right:16px; }
+.Chats .type-list .card.folder-chip { min-height:36px; padding:0 14px; }
