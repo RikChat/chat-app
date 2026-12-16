@@ -90,9 +90,16 @@ export default class Stories {
   private refreshTimer: number | null = null
   private viewer: StoryViewer | null = null
   private destroyed = false
+  private myImageSrc = ""
+  private onProfileImageUpdated = (event: Event): void => {
+    const detail = (event as CustomEvent<{ src?: string }>).detail
+    if (detail?.src) this.myImageSrc = detail.src
+    this.render()
+  }
 
   constructor() {
     this.el = kel("div", "story-bar", { a: { "aria-label": lang.STORY_TITLE || "Story" } })
+    window.addEventListener("rik-profile-image-updated", this.onProfileImageUpdated)
     this.render()
   }
 
@@ -116,6 +123,7 @@ export default class Stories {
 
   destroy(): void {
     this.destroyed = true
+    window.removeEventListener("rik-profile-image-updated", this.onProfileImageUpdated)
     if (this.refreshTimer) window.clearInterval(this.refreshTimer)
     this.viewer?.close()
   }
@@ -132,7 +140,7 @@ export default class Stories {
     })
     myButton.innerHTML = `
       <span class="story-ring ${mine?.stories.length ? "seen" : "empty"}">
-        <img src="${escapeHTML(db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg?v=2")}" alt="" />
+        <img src="${escapeHTML(this.myImageSrc || (db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg?v=2"))}" alt="" onerror="this.src='/assets/user.jpg?v=2'" />
         <span class="story-add" role="button" aria-label="${escapeHTML(lang.STORY_ADD || "Tambah Story")}"><i class="fa-solid fa-plus"></i></span>
       </span>
       <span class="story-name">${escapeHTML(lang.STORY_MINE || "Story Saya")}</span>`

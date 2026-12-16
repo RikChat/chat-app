@@ -56,7 +56,7 @@ export default class Account implements PrimaryClass {
     this.bioListener()
     this.logoutListener()
   }
-  private renImage(): void {
+  private renImage(previewSrc?: string): void {
     let chp = qutor(".chp.userphoto", this.wall)
     if (!chp) {
       chp = kel("div", "chp userphoto")
@@ -77,7 +77,7 @@ export default class Account implements PrimaryClass {
     if (outer.firstChild) outer.firstChild.remove()
     const img = new Image()
     img.onerror = () => (img.src = "/assets/user.jpg?v=2")
-    img.src = db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg?v=2"
+    img.src = previewSrc || (db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg?v=2")
     img.alt = db.me.username
     outer.prepend(img)
   }
@@ -427,7 +427,10 @@ export default class Account implements PrimaryClass {
           }
           db.me.image = <string>setImg.data?.text
           this.isLocked = false
-          this.renImage()
+          this.renImage(imgsrc)
+          // Beri tahu halaman Pesan/Story Saya supaya foto yang sama
+          // langsung berubah tanpa relog atau refresh.
+          window.dispatchEvent(new CustomEvent("rik-profile-image-updated", { detail: { src: imgsrc, image: db.me.image } }))
         }
         inp.click()
       }
