@@ -2,6 +2,7 @@ import { kel } from "../../../helper/kel"
 import { lang } from "../../../helper/lang"
 import userState from "../../../main/userState"
 import db from "../../../manager/db"
+import { chatPref } from "../../../manager/chatPrefs"
 import { TChatsTypeF } from "../../../types/room.types"
 import Chats from "../../center/Chats"
 
@@ -43,10 +44,10 @@ export default class FolderCard {
     if (this.typeName === "all") return
     const cdb =
       this.typeName === "unread"
-        ? db.c.filter((k) => {
-            return k.m && k.m.length >= 1
-          })
-        : db.c.filter((k) => k.r.type === this.typeName && k.m && k.m.length >= 1)
+        ? db.c.filter((k) => k.m && k.m.length >= 1 && !chatPref(k.r.id).archive)
+        : this.typeName === "archived"
+          ? db.c.filter((k) => k.m && k.m.length >= 1 && chatPref(k.r.id).archive)
+          : db.c.filter((k) => k.r.type === this.typeName && k.m && k.m.length >= 1 && !chatPref(k.r.id).archive)
     const curUnread = cdb.filter((k) => k.m.find((msg) => msg.userid !== db.me.id && msg.type !== "call" && msg.type !== "deleted" && (!msg.readers || !msg.readers.find((usr) => usr === db.me.id))))
     this.unread = curUnread.length
   }

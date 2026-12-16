@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from "express"
-import { hideNearby, nearbyUsers, setBio, setDisplayname, setImg, setUsername } from "../controller/account.controller"
+import { hideNearby, nearbyUsers, setBio, setChatPref, setDisplayname, setImg, setUsername } from "../controller/account.controller"
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 import validate from "../main/validate"
@@ -75,6 +75,10 @@ router.get("/presence", async (req: Request, res: Response) => {
 
 router.post("/nearby", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
   const result = rep(nearbyUsers(<string>req.user?.id, req.body))
+  res.status(result.code).json(result)
+})
+router.post("/chat-pref", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
+  const result = rep(setChatPref(<string>req.user?.id, req.body))
   res.status(result.code).json(result)
 })
 router.post("/nearby/off", express.json({ limit: "10KB" }), (req: Request, res: Response) => {

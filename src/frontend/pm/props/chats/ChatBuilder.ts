@@ -22,11 +22,15 @@ export default class ChatBuilder {
   private eright: HTMLDivElement
   private timestamp: HTMLDivElement
   unread: number
+  pinned = false
+  lastTimestamp = 0
+  private pinIcon: HTMLDivElement
   private parent?: Chats
   constructor(s: { data: IRoomDataF; users: IUserF[]; chat: IMessageF; parent?: Chats }) {
     this.data = s.data
     this.users = s.users
     this.chat = s.chat
+    this.lastTimestamp = s.chat.timestamp || 0
     this.unread = 0
     this.parent = s.parent
   }
@@ -67,8 +71,11 @@ export default class ChatBuilder {
     this.timestamp = kel("div", "last", { e: sdate.dateOrTime(this.chat.timestamp) })
     this.eunread = kel("div", "unread", { e: this.unread.toString() })
 
+    this.pinIcon = kel("div", "chat-pin", { e: '<i class="fa-solid fa-thumbtack"></i>' })
+    this.pinIcon.title = "Disematkan"
     this.eright = kel("div", "right")
     this.eright.append(this.timestamp)
+    if (this.pinned) this.eright.append(this.pinIcon)
     if (this.unread >= 1) this.eright.append(this.eunread)
 
     this.el.append(eleft, this.eright)
@@ -110,8 +117,40 @@ export default class ChatBuilder {
     }
     return this
   }
+  setPinned(pinned: boolean): void {
+    this.pinned = pinned
+    this.el.classList.toggle("pinned", pinned)
+    if (!this.eright || !this.pinIcon) return
+    if (pinned && !this.eright.contains(this.pinIcon)) this.eright.append(this.pinIcon)
+    if (!pinned && this.eright.contains(this.pinIcon)) this.pinIcon.remove()
+  }
   private clickListener(): void {
+    let pressTimer = 0
+    let longPressed = false
+    const clearPress = () => window.clearTimeout(pressTimer)
+    this.el.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return
+      longPressed = false
+      clearPress()
+      pressTimer = window.setTimeout(() => {
+        longPressed = true
+        navigator.vibrate?.(25)
+        this.parent?.openChatActions(this)
+      }, 550)
+    })
+    this.el.addEventListener("pointerup", clearPress)
+    this.el.addEventListener("pointercancel", clearPress)
+    this.el.addEventListener("pointermove", clearPress)
+    this.el.addEventListener("contextmenu", (event) => {
+      event.preventDefault()
+      longPressed = true
+      this.parent?.openChatActions(this)
+    })
     this.el.onclick = () => {
+      if (longPressed) {
+        longPressed = false
+        return
+      }
       if (userState.content?.role === "room") {
         if (userState.content.isLocked) return
         const room = userState.content as Room
@@ -128,6 +167,8 @@ export default class ChatBuilder {
     this.clickListener()
   }
   updateChat(chat: IMessageF, roomdata: IRoomDataF): void {
+    this.chat = chat
+    this.lastTimestamp = chat.timestamp || this.lastTimestamp
     const lastUser = this.data.type === "group" ? this.users.find((usr) => usr.id === chat.userid) : undefined
     if (roomdata.image && roomdata.image !== this.data.image) {
       this.data.image = roomdata.image

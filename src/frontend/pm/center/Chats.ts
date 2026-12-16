@@ -14,6 +14,8 @@ import Stories from "../parts/chats/Stories"
 import AnonChat from "../parts/chats/AnonChat"
 import NearbyUsers from "../parts/chats/NearbyUsers"
 import { refreshNearbyIfEnabled } from "../../manager/nearby"
+import { chatPref, saveChatPref, ChatPrefAction } from "../../manager/chatPrefs"
+import notip from "../../helper/notip"
 import FolderAPI from "../props/chats/FolderAPI"
 import noMessage from "../../helper/noMessage"
 import xhr from "../../helper/xhr"
@@ -25,7 +27,8 @@ const typeOrder: { [key: string]: number } = {
   all: 1,
   unread: 4,
   user: 2,
-  group: 3
+  group: 3,
+  archived: 5
 }
 
 export default class Chats implements PrimaryClass {
@@ -37,6 +40,7 @@ export default class Chats implements PrimaryClass {
   list: ChatsAPI
   private folders: FolderAPI
   private type_list: HTMLDivElement
+  private shortcut_list: HTMLDivElement
   private stories: Stories
   private searchQuery = ""
   constructor() {
@@ -51,6 +55,7 @@ export default class Chats implements PrimaryClass {
     this.el = kel("div", "Chats pmcenter")
     this.card_list = kel("div", "card-list")
     this.type_list = kel("div", "type-list")
+    this.shortcut_list = kel("div", "chat-shortcuts")
     const search = kel("div", "chat-search")
     search.innerHTML = `<div class="chat-search-pill"><i class="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="Search message..." autocomplete="off" /></div><div class="btn-compose" role="button" aria-label="Chat baru"><i class="fa-regular fa-pen-to-square"></i></div>`
     const searchInput = search.querySelector("input") as HTMLInputElement
@@ -63,13 +68,14 @@ export default class Chats implements PrimaryClass {
       const navFind = qutor(".nav-find")
       if (navFind) navFind.click()
     }
-    this.el.append(search, this.stories.html, this.type_list, this.card_list)
+    this.el.append(search, this.stories.html, this.type_list, this.shortcut_list, this.card_list)
   }
   private writeChatList(): void {
     const cdb: IChatsF[] = db.c.sort((a, b) => {
-      if ((a.m[a.m.length - 1]?.timestamp || 0) < (b.m[b.m.length - 1]?.timestamp || 0)) return 1
-      if ((a.m[a.m.length - 1]?.timestamp || 0) > (b.m[b.m.length - 1]?.timestamp || 0)) return -1
-      return 0
+      const pinA = chatPref(a.r.id).pin ? 1 : 0
+      const pinB = chatPref(b.r.id).pin ? 1 : 0
+      if (pinA !== pinB) return pinB - pinA
+      return (b.m[b.m.length - 1]?.timestamp || 0) - (a.m[a.m.length - 1]?.timestamp || 0)
     })
     cdb
       .filter((ch) => ch.r.id !== RikAIRoom.id && (ch.r.type === "group" || (ch.m && ch.m.length >= 1)))
@@ -81,7 +87,9 @@ export default class Chats implements PrimaryClass {
         const lastchat = ch.m[ch.m.length - 1] || noMessage()
         const roomDetail: IRoomDataF = ch.r
         const card = new ChatBuilder({ data: roomDetail, users: ch.u, chat: lastchat, parent: this })
+        card.pinned = Boolean(chatPref(roomDetail.id).pin)
         card.setUnread(unread).run()
+        card.setPinned(card.pinned)
         this.list.add(card)
         this.card_list.append(card.html)
       })
@@ -92,20 +100,18 @@ export default class Chats implements PrimaryClass {
     const btnGenAI = kel("div", "btn btn-genai")
     btnGenAI.innerHTML = `<i class="fa-solid fa-sparkles"></i> <span>Kir<strong>AI</strong></span>`
     const btnAnon = kel("div", "btn btn-anon")
-    btnAnon.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-user-secret"></i></span><span class="quick-text"><b>Mode Anonim</b><small>Ngobrol acak, identitas rahasia</small></span><i class="fa-solid fa-chevron-right quick-arrow"></i>'
+    btnAnon.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-user-secret"></i></span><span class="quick-text"><b>Anonim</b></span>'
     btnAnon.onclick = () => new AnonChat().run()
     const btnNearby = kel("div", "btn btn-nearby")
-    btnNearby.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-location-dot"></i></span><span class="quick-text"><b>Pengguna Sekitar</b><small>Temukan pengguna di dekatmu</small></span><i class="fa-solid fa-chevron-right quick-arrow"></i>'
+    btnNearby.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-location-dot"></i></span><span class="quick-text"><b>Sekitar</b></span>'
     btnNearby.onclick = () => new NearbyUsers().run()
     const btnGlobal = kel("div", "btn btn-global")
-    btnGlobal.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-earth-asia"></i></span><span class="quick-text"><b>Global Chat</b><small>Ngobrol bareng semua pengguna</small></span><i class="fa-solid fa-chevron-right quick-arrow"></i>'
+    btnGlobal.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-earth-asia"></i></span><span class="quick-text"><b>Global</b></span>'
 
     const quickMenu = kel("div", "quick-menu")
-    const findMore = this.card_list.querySelector(".btn-findmore")
-    if (findMore) quickMenu.append(findMore)
     if (appConfig.GEN_AI_FEATURE) quickMenu.append(btnGenAI)
     quickMenu.append(btnNearby, btnAnon, btnGlobal)
-    this.card_list.append(quickMenu)
+    this.shortcut_list.replaceChildren(quickMenu)
     btnGenAI.onclick = async () => {
       if (this.isLocked) return
 
@@ -210,17 +216,75 @@ export default class Chats implements PrimaryClass {
   private applyChatFilter(): void {
     const chatType = this.folders.enabled
     this.list.entries.forEach((chat) => {
+      const pref = chatPref(chat.id)
+      const deleted = Boolean(pref.hiddenAt && chat.lastTimestamp <= pref.hiddenAt)
+      const matchesArchive = chatType === "archived" ? Boolean(pref.archive) : !pref.archive
       const matchesType =
-        chatType === "all" ||
+        chatType === "all" || chatType === "archived" ||
         (chatType === "unread" ? chat.unread >= 1 : chat.data.type === chatType)
       const matchesSearch = !this.searchQuery || (chat.html.textContent || "").toLowerCase().includes(this.searchQuery)
-      if (matchesType && matchesSearch) chat.show()
+      if (!deleted && matchesArchive && matchesType && matchesSearch) chat.show()
       else chat.hide()
     })
-    this.card_list.querySelectorAll(".btn-global, .btn-genai, .btn-anon, .btn-nearby").forEach((card) => {
-      const el = card as HTMLElement
-      el.style.display = !this.searchQuery || (el.textContent || "").toLowerCase().includes(this.searchQuery) ? "" : "none"
+    this.shortcut_list.style.display = this.searchQuery ? "none" : ""
+  }
+  private sortCards(): void {
+    ;[...this.list.entries]
+      .sort((a, b) => {
+        const pinA = chatPref(a.id).pin ? 1 : 0
+        const pinB = chatPref(b.id).pin ? 1 : 0
+        if (pinA !== pinB) return pinB - pinA
+        return b.lastTimestamp - a.lastTimestamp
+      })
+      .forEach((card) => this.card_list.append(card.html))
+  }
+  openChatActions(card: ChatBuilder): void {
+    const pref = chatPref(card.id)
+    const overlay = kel("div", "chat-action-picker")
+    overlay.innerHTML = `<div class="chat-action-sheet">
+      <div class="chat-action-head"><div><h2></h2><p>Pilih tindakan untuk chat ini.</p></div><button type="button" class="chat-action-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
+      <button type="button" class="chat-action-btn" data-action="${pref.pin ? "unpin" : "pin"}"><span class="chat-action-icon tone-violet"><i class="fa-solid fa-thumbtack"></i></span><span><b>${pref.pin ? "Lepas Sematan" : "Sematkan"}</b><small>${pref.pin ? "Kembalikan ke urutan biasa" : "Selalu tampil di urutan atas"}</small></span></button>
+      <button type="button" class="chat-action-btn" data-action="${pref.archive ? "unarchive" : "archive"}"><span class="chat-action-icon tone-green"><i class="fa-solid fa-box-archive"></i></span><span><b>${pref.archive ? "Buka Arsip" : "Arsipkan"}</b><small>${pref.archive ? "Kembalikan ke daftar utama" : "Sembunyikan dari daftar utama"}</small></span></button>
+      <button type="button" class="chat-action-btn danger" data-action="delete"><span class="chat-action-icon tone-red"><i class="fa-solid fa-trash"></i></span><span><b>Hapus Chat</b><small>Hanya hilang dari daftar kamu</small></span></button>
+    </div>`
+    const title = overlay.querySelector("h2") as HTMLHeadingElement
+    title.textContent = card.data.long || card.data.short || "Chat"
+    ;(overlay.querySelector(".chat-action-close") as HTMLButtonElement).onclick = () => overlay.remove()
+    overlay.onclick = (event) => { if (event.target === overlay) overlay.remove() }
+    overlay.querySelectorAll<HTMLButtonElement>(".chat-action-btn").forEach((button) => {
+      button.onclick = async () => {
+        const action = button.dataset.action as ChatPrefAction
+        if (action === "delete") {
+          const yes = await modal.confirm({
+            ic: "trash",
+            msg: `Hapus chat dengan ${card.data.long || card.data.short} dari daftar kamu? Chat lawan bicara tidak ikut terhapus. Chat akan muncul lagi jika ada pesan baru.`,
+            okx: "Hapus"
+          })
+          if (!yes) return
+        }
+        button.disabled = true
+        const ok = await saveChatPref(card.id, action)
+        if (!ok) {
+          button.disabled = false
+          notip({ ic: "triangle-exclamation", a: "Gagal menyimpan", b: "Coba lagi sebentar.", c: "4" })
+          return
+        }
+        card.setPinned(Boolean(chatPref(card.id).pin))
+        this.sortCards()
+        this.applyChatFilter()
+        this.folders.entries.forEach((folder) => folder.updateUnread())
+        overlay.remove()
+        const labels: { [key in ChatPrefAction]: string } = {
+          pin: "Chat disematkan",
+          unpin: "Sematan dilepas",
+          archive: "Chat diarsipkan",
+          unarchive: "Chat dibuka dari arsip",
+          delete: "Chat dihapus dari daftar kamu"
+        }
+        notip({ ic: action === "delete" ? "trash" : action.includes("archive") ? "box-archive" : "thumbtack", a: labels[action], b: card.data.long || card.data.short, c: "4" })
+      }
     })
+    document.body.append(overlay)
   }
   refreshStories(): void {
     void this.stories.load()
@@ -248,7 +312,8 @@ export default class Chats implements PrimaryClass {
     const read = s.chat.userid === db.me.id || (s.chat.readers && s.chat.readers.find((usr) => usr === db.me.id)) || s.chat.type === "deleted" || s.chat.type === "call" || s.chat.id === "-1"
     if (!read) card.addUnread(1)
     card.updateChat(s.chat, s.roomdata)
-    this.card_list.prepend(card.html)
+    if (!card.html.parentElement) this.card_list.append(card.html)
+    this.sortCards()
     this.setTypeList(this.folders.enabled)
 
     this.folders.entries.forEach((folder) => folder.updateUnread())

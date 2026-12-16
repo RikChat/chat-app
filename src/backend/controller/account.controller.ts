@@ -36,7 +36,8 @@ export async function getMe(uid: string): Promise<IRepTempB> {
     image: udb.img,
     bio: udb.bio,
     badges: udb.b,
-    admin: Boolean(udb.admin)
+    admin: Boolean(udb.admin),
+    chatPrefs: udb.chatPrefs || {}
   }
   meData.email = udb.data.map((usr) => {
     return { email: <string>usr.email, provider: <string>usr.provider }
@@ -217,4 +218,31 @@ export function hideNearby(uid: string): IRepTempB {
     db.save("u")
   }
   return { code: 200, data: { ok: true } }
+}
+
+
+export function setChatPref(uid: string, s: { roomId?: string; action?: string }): IRepTempB {
+  const roomId = String(s?.roomId || "").trim()
+  const action = String(s?.action || "")
+  if (!roomId || roomId.length > 80 || !["pin", "unpin", "archive", "unarchive", "delete"].includes(action)) {
+    return { code: 400, msg: "CHAT_PREF_INVALID" }
+  }
+  const user = db.ref.u[uid]
+  if (!user) return { code: 400 }
+  user.chatPrefs = user.chatPrefs || {}
+  if (!user.chatPrefs[roomId] && Object.keys(user.chatPrefs).length >= 500) return { code: 400, msg: "CHAT_PREF_LIMIT" }
+  const pref = user.chatPrefs[roomId] || {}
+  if (action === "pin") pref.pin = true
+  if (action === "unpin") delete pref.pin
+  if (action === "archive") pref.archive = true
+  if (action === "unarchive") delete pref.archive
+  if (action === "delete") {
+    pref.hiddenAt = Date.now()
+    delete pref.pin
+    delete pref.archive
+  }
+  if (Object.keys(pref).length) user.chatPrefs[roomId] = pref
+  else delete user.chatPrefs[roomId]
+  db.save("u")
+  return { code: 200, data: { roomId, pref: user.chatPrefs[roomId] || null } }
 }

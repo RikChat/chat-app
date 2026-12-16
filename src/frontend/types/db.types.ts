@@ -10,6 +10,11 @@ export interface SocketDB {
   host: string
 }
 
+export interface ChatPrefF {
+  pin?: boolean
+  archive?: boolean
+  hiddenAt?: number
+}
 export interface MeDB {
   id: string
   username: string
@@ -20,6 +25,7 @@ export interface MeDB {
   image?: string
   admin?: boolean
   req?: IUserF[]
+  chatPrefs?: { [roomId: string]: ChatPrefF }
 }
 
 export interface IUserF {

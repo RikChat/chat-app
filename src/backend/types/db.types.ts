@@ -58,6 +58,7 @@ export interface IUserB {
   banned?: boolean
   imgData?: string
   loc?: { lat: number; lng: number; ts: number; visible: boolean }
+  chatPrefs?: { [roomId: string]: { pin?: boolean; archive?: boolean; hiddenAt?: number } }
 }
 
 export interface IMessageB {

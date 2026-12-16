@@ -10,7 +10,7 @@ export interface IRoomFormF {
   file?: IRoomFileF
 }
 export type TRoomTypeF = "user" | "group"
-export type TChatsTypeF = "all" | "user" | "group" | "unread"
+export type TChatsTypeF = "all" | "user" | "group" | "unread" | "archived"
 export type TFriendsTypeF = "friend" | "request"
 
 export type TStatusIcon = {
