@@ -17,6 +17,7 @@ import AudioBuilder from "./AudioBuilder"
 import { escapeHTML, escapeWhiteSpace, renderer } from "../../../helper/escaper"
 import CallMsgBuilder from "./CallMsgBuilder"
 import { RikAIRoom } from "../../../helper/AccountRikAI"
+import xhr from "../../../helper/xhr"
 
 const tickSvg = (double: boolean): string =>
   `<svg class="tick-svg${double ? " tick-double" : ""}" viewBox="0 0 ${double ? 22 : 15} 12" width="${double ? 20 : 14}" height="11" fill="none" aria-hidden="true">` +
@@ -36,8 +37,9 @@ const msgoptIndex: { [key in MessageOptionType]: number } = {
   reply: 4,
   edit: 5,
   retry: 6,
-  delete: 7,
-  cancel: 8
+  forward: 7,
+  delete: 8,
+  cancel: 9
 }
 
 function getOptOffsetToList(child: HTMLDivElement, parent: HTMLDivElement) {
@@ -64,6 +66,7 @@ export default class MessageBuilder {
   private textEdidted: HTMLSpanElement
   private sendStatus?: HTMLDivElement | null
   private optmenu: HTMLDivElement
+  private reactionsEl?: HTMLDivElement
   public room: Room
   private optLocked: boolean
   private isRetry: boolean
@@ -269,6 +272,54 @@ export default class MessageBuilder {
       }
     }
   }
+  private renderReactions(): void {
+    this.reactionsEl?.remove()
+    const reactions = this.s.reactions || {}
+    const entries = Object.entries(reactions).filter(([, users]) => users.length)
+    if (!entries.length || this.s.type === "deleted" || this.s.type === "call") return
+    this.reactionsEl = kel("div", "message-reactions")
+    entries.forEach(([emoji, users]) => {
+      const chip = kel("button", users.includes(db.me.id) ? "reaction-chip mine" : "reaction-chip", { e: `${emoji} ${users.length}` }) as HTMLButtonElement
+      chip.onclick = (event) => { event.stopPropagation(); void this.react(emoji) }
+      this.reactionsEl?.append(chip)
+    })
+    this.field.append(this.reactionsEl)
+  }
+  setReactions(reactions?: { [emoji: string]: string[] }): void {
+    this.s.reactions = reactions || {}
+    this.renderReactions()
+  }
+  async react(emoji: string): Promise<void> {
+    const result = await xhr.post(`/x/room/react/${this.room.data.type}/${this.room.data.id}/${this.s.id}`, { emoji }).catch(() => null)
+    if (result?.ok) this.setReactions(result.data?.chat?.reactions)
+    else await modal.alert("Reaksi gagal dikirim. Coba lagi ya.")
+  }
+  openForwardPicker(): void {
+    const targets = db.c.filter((chat) => chat.r.id !== this.room.data.id)
+    const overlay = kel("div", "forward-overlay")
+    const sheet = kel("div", "forward-sheet")
+    const title = kel("div", "forward-title", { e: "Teruskan ke..." })
+    sheet.append(title)
+    if (!targets.length) sheet.append(kel("div", "forward-empty", { e: "Belum ada chat lain untuk tujuan teruskan." }))
+    targets.forEach((chat) => {
+      const item = kel("button", "forward-item") as HTMLButtonElement
+      const img = new Image(); img.src = chat.r.image ? `/file/${chat.r.type === "group" ? "group" : "user"}/${chat.r.image}` : `/assets/${chat.r.type === "group" ? "group" : "user"}.jpg`; img.onerror = () => (img.src = "/assets/user.jpg?v=2")
+      const name = kel("span", null, { e: escapeHTML(chat.r.long || chat.r.short) })
+      item.append(img, name)
+      item.onclick = async () => {
+        item.disabled = true
+        const result = await xhr.post(`/x/room/forward/${this.room.data.type}/${this.room.data.id}/${this.s.id}`, { target_type: chat.r.type, target_id: chat.r.id }).catch(() => null)
+        overlay.remove()
+        await modal.alert(result?.ok ? `Pesan diteruskan ke ${chat.r.long || chat.r.short}.` : "Pesan gagal diteruskan. Coba lagi ya.")
+      }
+      sheet.append(item)
+    })
+    const cancel = kel("button", "forward-cancel", { e: "Batal" }) as HTMLButtonElement
+    cancel.onclick = () => overlay.remove()
+    sheet.append(cancel); overlay.append(sheet)
+    overlay.onclick = (event) => { if (event.target === overlay) overlay.remove() }
+    document.body.append(overlay)
+  }
   private renderTime(): void {
     const timeParent = kel("div", "chp time")
     this.timestamp = kel("div", "ts", { e: sdate.parseTime(this.s.timestamp) })
@@ -302,7 +353,12 @@ export default class MessageBuilder {
     this.renderReply()
     this.renderAttach(isTemp)
     this.renderCall()
+    if (this.s.forwarded && this.s.type !== "deleted") {
+      const forwarded = kel("div", "forwarded-label", { e: `<i class="fa-solid fa-share"></i> Diteruskan` })
+      this.field.append(forwarded)
+    }
     this.renderText()
+    this.renderReactions()
     this.renderTime()
     if (this.s.type === "deleted") this.deleted = true
     this.clickListener()
@@ -380,7 +436,15 @@ export default class MessageBuilder {
       this.fixElHeight(this.optmenu)
       return
     }
+    const reactionRow = kel("div", "reaction-row")
+    ;["❤️", "😂", "😮", "😢", "👍", "🙏"].forEach((emoji) => {
+      const btn = kel("button", "reaction-pick", { e: emoji }) as HTMLButtonElement
+      btn.onclick = (event) => { event.stopPropagation(); void this.react(emoji); void this.closeOptmenu() }
+      reactionRow.append(btn)
+    })
+    this.optmenu.append(reactionRow)
     this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "reply" }).run())
+    this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "forward" }).run())
     if (this.s.type !== "voice" && this.user.id === db.me.id) {
       this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "edit" }).run())
     }
@@ -405,6 +469,20 @@ export default class MessageBuilder {
     delete this.room.opt
   }
   clickListener(...args: MessageOptionType[]): void {
+    let startX = 0; let startY = 0; let swiping = false
+    this.el.ontouchstart = (e) => { const t = e.touches[0]; startX = t.clientX; startY = t.clientY; swiping = false }
+    this.el.ontouchmove = (e) => {
+      const t = e.touches[0]; const dx = t.clientX - startX; const dy = t.clientY - startY
+      if (dx > 12 && Math.abs(dx) > Math.abs(dy) * 1.4 && this.s.type !== "deleted" && this.s.type !== "call") {
+        swiping = true; this.field.style.transform = `translateX(${Math.min(dx, 72)}px)`; this.field.style.transition = "none"
+      }
+    }
+    this.el.ontouchend = (e) => {
+      const dx = e.changedTouches[0].clientX - startX
+      this.field.style.transition = "transform .18s ease"; this.field.style.transform = ""
+      if (swiping && dx > 55) this.room.form.setReply(this.s.id)
+      swiping = false
+    }
     this.el.onclick = (e) => {
       if (this.room.data.id === RikAIRoom.id) return
       const { target } = e

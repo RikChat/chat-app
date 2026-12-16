@@ -2871,3 +2871,24 @@ img { content-visibility:auto; }
 .Room .bottom .field .input textarea { display:block; width:100%; max-height:132px; box-sizing:border-box; resize:none; overflow-x:hidden; overflow-wrap:anywhere; word-break:break-word; scrollbar-width:thin; }
 .Room .bottom .field .input .actions { align-self:flex-end; padding-bottom:3px; }
 .Room .bottom .field .voice { align-self:flex-end; }
+
+// Paket chat modern: reaksi, teruskan, cari pesan, geser untuk balas.
+.Room .mid .chatlist .card .field { transition:transform .18s ease; }
+.Room .forwarded-label { font-size:11.5px; font-style:italic; opacity:.72; margin-bottom:3px; }
+.Room .message-reactions { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+.Room .reaction-chip { border:0; border-radius:999px; padding:2px 8px; background:rgba(124,58,237,.12); color:inherit; font:inherit; font-size:13px; cursor:pointer; }
+.Room .reaction-chip.mine { background:var(--violet); color:#fff; }
+.Room .optmenu .reaction-row { display:flex; gap:2px; padding:6px 8px 2px; }
+.Room .optmenu .reaction-pick { border:0; background:transparent; font-size:22px; padding:4px; cursor:pointer; }
+.Room .room-search { position:absolute; z-index:30; top:calc(82px + env(safe-area-inset-top)); left:12px; right:12px; display:flex; align-items:center; gap:6px; padding:8px; border-radius:20px; background:var(--glass-bg-strong); box-shadow:0 10px 28px rgba(43,22,110,.16); backdrop-filter:blur(8px); }
+.Room .room-search input { flex:1; min-width:0; border:0; outline:0; border-radius:999px; padding:10px 14px; background:var(--ios-fill); color:var(--ios-text); font:inherit; }
+.Room .room-search button { flex:0 0 36px; width:36px; height:36px; border:0; border-radius:50%; background:var(--ios-fill); color:var(--ios-text); cursor:pointer; }
+.Room .room-search-count { font-size:12px; color:var(--ios-secondary); min-width:34px; text-align:center; }
+.forward-overlay { position:fixed; inset:0; z-index:999; display:flex; align-items:flex-end; justify-content:center; background:rgba(20,10,45,.42); }
+.forward-sheet { width:min(520px,100%); max-height:78dvh; overflow:auto; border-radius:26px 26px 0 0; padding:18px; background:var(--ios-surface-solid,#fff); color:var(--ios-text,#111); box-sizing:border-box; }
+.forward-title { font-size:18px; font-weight:800; margin-bottom:12px; }
+.forward-item { width:100%; display:flex; align-items:center; gap:12px; border:0; border-radius:18px; padding:10px; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.forward-item:hover { background:var(--ios-fill,rgba(0,0,0,.06)); }
+.forward-item img { width:46px; height:46px; border-radius:50%; object-fit:cover; }
+.forward-empty { padding:14px 4px; color:var(--ios-secondary,#666); }
+.forward-cancel { width:100%; border:0; border-radius:999px; padding:13px; margin-top:10px; background:var(--ios-fill,rgba(0,0,0,.06)); color:inherit; font:inherit; font-weight:700; cursor:pointer; }

@@ -357,3 +357,82 @@ export function delCallLog(uid: string, s: { all?: boolean; items?: { room_id: s
     })
   return { code: 200, data: { deleted, ids: deletedIds } }
 }
+
+
+function resolveChatKey(uid: string, room_id: string, room_type: TRoomTypeF): string | undefined {
+  const cdb = db.ref.c
+  return room_type === "user"
+    ? Object.keys(cdb).find((k) => cdb[k].t === "user" && cdb[k].u.includes(uid) && cdb[k].u.includes(room_id))
+    : Object.keys(cdb).find((k) => room_id === "696969" || (cdb[k].t === "group" && k === room_id && cdb[k].u.includes(uid)))
+}
+
+const allowedReactions = ["❤️", "😂", "😮", "😢", "👍", "🙏"]
+export function reactMessage(uid: string, room_id: string, room_type: TRoomTypeF, message_id: string, emoji: string): IRepTempB {
+  if (!allowedReactions.includes(emoji)) return { code: 400, msg: "REACTION_INVALID" }
+  const chatkey = resolveChatKey(uid, room_id, room_type)
+  if (!chatkey) return { code: 403, msg: "GRP_KICKED" }
+  const dbOld = (db.fileGet(chatkey, "room") || {}) as IMessageKeyB
+  const msg = dbOld[message_id]
+  if (!msg || msg.d || msg.ty === "deleted" || msg.ty === "call") return { code: 404, msg: "MSG_NOT_FOUND" }
+  if (!msg.rx) msg.rx = {}
+  // Satu pengguna hanya punya satu reaksi; ketuk emoji yang sama untuk melepas.
+  let hadSame = false
+  for (const key of Object.keys(msg.rx)) {
+    if (key === emoji && msg.rx[key].includes(uid)) hadSame = true
+    msg.rx[key] = msg.rx[key].filter((id) => id !== uid)
+    if (!msg.rx[key].length) delete msg.rx[key]
+  }
+  if (!hadSame) msg.rx[emoji] = [...(msg.rx[emoji] || []), uid]
+  db.fileSet(chatkey, "room", dbOld)
+  const cdb = db.ref.c[chatkey]
+  const users = room_id === "696969" ? getGlobalMembers(uid, dbOld) : cdb.u
+  const chatData = { ...normalizeMessage(message_id, msg) }
+  const dataZender = { chat: chatData, roomdata: cdb.t === "user" ? convertUser(uid) : convertGroup(chatkey), users: users.map((usr) => getUser(usr, uid)) }
+  const dataRep = { chat: chatData, roomdata: cdb.t === "user" ? convertUser(room_id) : convertGroup(chatkey), users: users.map((usr) => getUser(uid, usr)) }
+  const onlineUsers = room_id === "696969" ? getAllOnlineUsers() : users
+  onlineUsers.forEach((usr) => zender(uid, usr, "reactionmessage", dataZender))
+  return { code: 200, data: dataRep }
+}
+
+export function forwardMessage(uid: string, source_id: string, source_type: TRoomTypeF, message_id: string, target_id: string, target_type: TRoomTypeF): IRepTempB {
+  const sourceKey = resolveChatKey(uid, source_id, source_type)
+  if (!sourceKey) return { code: 403, msg: "GRP_KICKED" }
+  const sourceDb = (db.fileGet(sourceKey, "room") || {}) as IMessageKeyB
+  const original = sourceDb[message_id]
+  if (!original || original.d || original.ty === "deleted" || original.ty === "call") return { code: 404, msg: "MSG_NOT_FOUND" }
+  let targetKey = resolveChatKey(uid, target_id, target_type)
+  if (!targetKey) {
+    if (target_type !== "user" || !db.ref.u[target_id]) return { code: 404, msg: "FIND_NOTFOUND" }
+    targetKey = `${uid}u${target_id}`
+    db.ref.c[targetKey] = { u: [uid, target_id], c: targetKey, t: "user" }
+    db.save("c")
+  }
+  const targetDb = (db.fileGet(targetKey, "room") || {}) as IMessageKeyB
+  const chat_id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+  const copied = { ...original, u: uid, ts: Date.now(), w: [], fw: true }
+  delete copied.r; delete copied.e; delete copied.rx; delete copied.cid; delete copied.h
+  if (copied.i) {
+    const from = `./dist/stg/room/${sourceKey}/${copied.i}`
+    const toDir = `./dist/stg/room/${targetKey}`
+    if (fs.existsSync(from)) {
+      fs.mkdirSync(toDir, { recursive: true })
+      const safeName = copied.i.replace(/[\\/]/g, "_")
+      copied.i = `fwd-${Date.now().toString(36)}-${safeName}`
+      fs.copyFileSync(from, `${toDir}/${copied.i}`)
+    } else if (!copied.txt) {
+      return { code: 404, msg: "MSG_NOT_FOUND" }
+    } else {
+      delete copied.i; delete copied.ty
+    }
+  }
+  targetDb[chat_id] = copied
+  db.fileSet(targetKey, "room", targetDb)
+  const cdb = db.ref.c[targetKey]
+  const users = target_id === "696969" ? getGlobalMembers(uid, targetDb) : cdb.u
+  const chatData = { ...normalizeMessage(chat_id, copied) }
+  const dataZender = { chat: chatData, roomdata: cdb.t === "user" ? convertUser(uid) : convertGroup(targetKey), users: users.map((usr) => getUser(usr, uid)) }
+  const dataRep = { chat: chatData, roomdata: cdb.t === "user" ? convertUser(target_id) : convertGroup(targetKey), users: users.map((usr) => getUser(uid, usr)) }
+  const onlineUsers = target_id === "696969" ? getAllOnlineUsers() : users
+  onlineUsers.forEach((usr) => zender(uid, usr, "sendmessage", dataZender))
+  return { code: 200, data: dataRep }
+}

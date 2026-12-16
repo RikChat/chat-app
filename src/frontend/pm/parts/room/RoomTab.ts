@@ -32,6 +32,7 @@ export default class RoomTab {
   private btnVoice?: HTMLDivElement
   private btnVideo?: HTMLDivElement
   private btnMore: HTMLDivElement
+  private btnSearch: HTMLDivElement
   private card?: FriendBuilder
   classBefore?: PrimaryClass
   private options?: OptionRoomTabBuilder | null
@@ -68,7 +69,8 @@ export default class RoomTab {
     this.btnVideo = kel("div", "btn btn-video", { e: `<i class="fa-solid fa-video fa-fw"></i>`, a: { role: "button", "aria-label": "Video call" } })
     this.btnVoice = kel("div", "btn btn-call", { e: `<i class="fa-solid fa-phone fa-fw"></i>`, a: { role: "button", "aria-label": "Panggilan suara" } })
     this.btnMore = kel("div", "btn btn-more", { e: `<i class="fa-solid fa-ellipsis fa-fw"></i>`, a: { role: "button", "aria-label": "Menu" } })
-    this.right = kel("div", "right", { e: [this.btnVideo, this.btnVoice, this.btnMore] })
+    this.btnSearch = kel("div", "btn btn-search", { e: `<i class="fa-solid fa-magnifying-glass fa-fw"></i>`, a: { role: "button", "aria-label": "Cari pesan" } })
+    this.right = kel("div", "right", { e: [this.btnSearch, this.btnVideo, this.btnVoice, this.btnMore] })
   }
   private createElement(): void {
     this.createLeft()
@@ -107,6 +109,7 @@ export default class RoomTab {
   private btnListener(): void {
     this.btnBack.onclick = () => adap.swipe(this.classBefore)
 
+    this.btnSearch.onclick = () => this.room.toggleSearch()
     this.btnMore.onclick = () => {
       if (this.options) return
       this.options = new OptionRoomTabBuilder({ tab: this, top: this.top })

@@ -303,6 +303,7 @@ export default class Room implements PrimaryClass {
     }, 1000)
 
     if (msg) {
+      if (s.chat.reactions) msg.setReactions(s.chat.reactions)
       if (s.chat.type === "call" && msg.json.message.type === "call") {
         msg.call?.update(s.chat.duration ?? 0)
       } else if (s.chat.text) {
@@ -317,6 +318,35 @@ export default class Room implements PrimaryClass {
 
     const newMessage = new MessageBuilder(s.chat, user, this)
     this.field.send(newMessage)
+  }
+  toggleSearch(): void {
+    const existing = this.el.querySelector(".room-search")
+    if (existing) { existing.remove(); return }
+    const bar = kel("div", "room-search")
+    const input = kel("input", null, { a: { type: "search", placeholder: "Cari pesan di chat ini..." } }) as HTMLInputElement
+    const count = kel("span", "room-search-count", { e: "0/0" })
+    const prev = kel("button", null, { e: '<i class="fa-solid fa-chevron-up"></i>' }) as HTMLButtonElement
+    const next = kel("button", null, { e: '<i class="fa-solid fa-chevron-down"></i>' }) as HTMLButtonElement
+    const close = kel("button", null, { e: '<i class="fa-solid fa-xmark"></i>' }) as HTMLButtonElement
+    bar.append(input, count, prev, next, close)
+    this.el.append(bar)
+    let matches: MessageBuilder[] = []; let index = -1
+    const go = (dir: number) => {
+      if (!matches.length) return
+      index = (index + dir + matches.length) % matches.length
+      count.textContent = `${index + 1}/${matches.length}`
+      matches[index].html.scrollIntoView({ behavior: "smooth", block: "center" })
+      void matches[index].highlight()
+    }
+    input.oninput = () => {
+      const q = input.value.trim().toLowerCase(); index = -1
+      matches = q ? this.field.list.entries.filter((m) => (m.json.message.text || "").toLowerCase().includes(q)) : []
+      count.textContent = `0/${matches.length}`
+      if (matches.length) go(1)
+    }
+    input.onkeydown = (e) => { if (e.key === "Enter") go(e.shiftKey ? -1 : 1) }
+    prev.onclick = () => go(-1); next.onclick = () => go(1); close.onclick = () => bar.remove()
+    setTimeout(() => input.focus(), 50)
   }
   async destroy(instant?: boolean): Promise<void> {
     this.el.classList.add("out")

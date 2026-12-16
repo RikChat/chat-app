@@ -14,6 +14,7 @@ const innerBtn: { [key in MessageOptionType]: string } = {
   reply: '<i class="fa-duotone fa-regular fa-reply fa-fw"></i> {TEXT}',
   edit: '<i class="fa-duotone fa-regular fa-pen-to-square fa-fw"></i> {TEXT}',
   retry: '<i class="fa-regular fa-rotate-left fa-fw"></i> {TEXT}',
+  forward: '<i class="fa-duotone fa-regular fa-share fa-fw"></i> {TEXT}',
   delete: '<i class="fa-duotone fa-regular fa-trash-xmark fa-fw"></i> {TEXT}',
   cancel: '<i class="fa-duotone fa-regular fa-rectangle-xmark fa-fw"></i> {TEXT}'
 }
@@ -52,6 +53,10 @@ export default class OptionMsgBuilder {
       }
       case "edit": {
         this.room.form.setEdit(this.msg.id)
+        break
+      }
+      case "forward": {
+        this.msg.openForwardPicker()
         break
       }
       case "delete": {

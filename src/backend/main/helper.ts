@@ -104,7 +104,9 @@ export function normalizeMessage(message_id: string, s: IMessageB): IMessageF {
     source: s.i,
     readers: s.w,
     duration: s.dur,
-    cid: s.cid
+    cid: s.cid,
+    reactions: s.rx || {},
+    forwarded: Boolean(s.fw)
   }
 }
 export function minimizeMessage(uid: string, s: IMessageTempF): IMessageB {

@@ -292,6 +292,15 @@ class ProcessClient {
     }
     userState.tab?.update("chats")
   }
+  private reactionmessage(s: IMessageUpdateF): void {
+    const dbchat = db.c.find((k) => k.r.id === s.roomdata.id)
+    const oldDB = dbchat?.m.find((ch) => ch.id === s.chat.id)
+    if (oldDB) oldDB.reactions = s.chat.reactions
+    if (userState.content?.role === "room") {
+      const room = userState.content as Room
+      if (room.data.id === s.roomdata.id) room.update(s)
+    }
+  }
   private deletemessage(s: IMessageUpdateF): void {
     const dbchat = db.c.find((k) => k.r.id === s.roomdata.id)
     if (!dbchat && s.roomdata.id === "696969") return

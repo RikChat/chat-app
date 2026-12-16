@@ -47,6 +47,8 @@ export interface IMessageTempF {
   reply?: string
   source?: string
   cid?: string
+  reactions?: { [emoji: string]: string[] }
+  forwarded?: boolean
 }
 export interface IMessageF extends IMessageTempF {
   id: string

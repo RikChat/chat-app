@@ -73,6 +73,8 @@ export interface IMessageB {
   vc?: 1 | 0
   cid?: string
   h?: string[] // user id yang menghapus log ini untuk dirinya saja
+  rx?: { [emoji: string]: string[] }
+  fw?: boolean
 }
 
 export interface IChatB {

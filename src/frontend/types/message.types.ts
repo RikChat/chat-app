@@ -20,7 +20,7 @@ export interface IWritterF {
   cid?: string
 }
 
-export type MessageOptionType = "profile" | "copy" | "download" | "reply" | "edit" | "retry" | "delete" | "cancel"
+export type MessageOptionType = "profile" | "copy" | "download" | "reply" | "edit" | "retry" | "forward" | "delete" | "cancel"
 
 export interface IMessageUpdateF {
   roomdata: IRoomDataF

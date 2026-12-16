@@ -299,5 +299,6 @@
   "STORY_VIDEO_INVALID": "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV.",
   "STORY_VIDEO_LIMIT": "Video maksimal 6 MB",
   "STORY_VIDEO_DURATION": "Video maksimal 30 detik",
-  "STORY_VIDEO_SAVE_FAILED": "Video gagal disimpan, coba lagi"
+  "STORY_VIDEO_SAVE_FAILED": "Video gagal disimpan, coba lagi",
+  "OPT_forward": "Teruskan"
 }

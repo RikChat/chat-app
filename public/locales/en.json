@@ -297,5 +297,6 @@
   "STORY_VIDEO_INVALID": "This video cannot be processed. Use MP4, WebM, or MOV.",
   "STORY_VIDEO_LIMIT": "Video must be 6 MB or smaller",
   "STORY_VIDEO_DURATION": "Video must be 30 seconds or shorter",
-  "STORY_VIDEO_SAVE_FAILED": "Video could not be saved, please try again"
+  "STORY_VIDEO_SAVE_FAILED": "Video could not be saved, please try again",
+  "OPT_forward": "Forward"
 }
