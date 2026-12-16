@@ -289,5 +289,13 @@
   "STORY_NO_FILE": "Choose a photo first",
   "STORY_FILE_INVALID": "Invalid photo file",
   "STORY_CAPTION_LENGTH": "Caption must be at most 140 characters",
-  "STORY_NOT_FOUND": "Story not found or expired"
+  "STORY_NOT_FOUND": "Story not found or expired",
+  "STORY_VIDEO": "Video",
+  "STORY_CHOOSE_VIDEO": "Choose Video",
+  "STORY_VIDEO_HINT": "Maximum 30 seconds and 6 MB",
+  "STORY_PROCESSING_VIDEO": "Processing video...",
+  "STORY_VIDEO_INVALID": "This video cannot be processed. Use MP4, WebM, or MOV.",
+  "STORY_VIDEO_LIMIT": "Video must be 6 MB or smaller",
+  "STORY_VIDEO_DURATION": "Video must be 30 seconds or shorter",
+  "STORY_VIDEO_SAVE_FAILED": "Video could not be saved, please try again"
 }

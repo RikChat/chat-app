@@ -291,5 +291,13 @@
   "STORY_NO_FILE": "Pilih foto dulu",
   "STORY_FILE_INVALID": "File foto tidak valid",
   "STORY_CAPTION_LENGTH": "Keterangan maksimal 140 karakter",
-  "STORY_NOT_FOUND": "Story tidak ditemukan atau sudah kedaluwarsa"
+  "STORY_NOT_FOUND": "Story tidak ditemukan atau sudah kedaluwarsa",
+  "STORY_VIDEO": "Video",
+  "STORY_CHOOSE_VIDEO": "Pilih Video",
+  "STORY_VIDEO_HINT": "Maksimal 30 detik dan 6 MB",
+  "STORY_PROCESSING_VIDEO": "Memproses video...",
+  "STORY_VIDEO_INVALID": "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV.",
+  "STORY_VIDEO_LIMIT": "Video maksimal 6 MB",
+  "STORY_VIDEO_DURATION": "Video maksimal 30 detik",
+  "STORY_VIDEO_SAVE_FAILED": "Video gagal disimpan, coba lagi"
 }

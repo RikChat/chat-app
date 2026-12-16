@@ -5,6 +5,7 @@ import zender from "../main/zender"
 import { Story } from "../types/db.types"
 import { IRepTempB } from "../types/validate.types"
 import { getUser } from "./profile.controller"
+import { kvDel, kvGet, kvSet, storageEnabled } from "../main/storage"
 
 export const STORY_TTL_MS = 24 * 60 * 60 * 1000
 const STORY_DIR = "./dist/stg/story"
@@ -17,6 +18,7 @@ type StoryInput = {
   text?: unknown
   caption?: unknown
   bg?: unknown
+  duration?: unknown
 }
 
 export function friendIds(uid: string): string[] {
@@ -44,10 +46,12 @@ export function pruneExpiredStories(now = Date.now()): boolean {
   let changed = false
   Object.entries(db.ref.s).forEach(([id, story]) => {
     if (!story || story.exp <= now) {
-      if (story?.img) {
-        const filepath = storyPath(story.img)
+      const media = story?.img || story?.vid
+      if (media) {
+        const filepath = storyPath(media)
         if (fs.existsSync(filepath)) fs.rmSync(filepath)
       }
+      if (story?.ty === "video") void kvDel(`story/${id}`).catch(() => null)
       delete db.ref.s[id]
       changed = true
     }
@@ -62,6 +66,8 @@ function serializeStory(uid: string, id: string, story: Story) {
     id,
     type: story.ty,
     image: story.img ? `/file/story/${id}/${story.img}` : undefined,
+    video: story.vid ? `/file/story/${id}/${story.vid}` : undefined,
+    duration: story.dur,
     text: story.txt,
     caption: story.cap,
     bg: story.bg,
@@ -110,9 +116,9 @@ function notifyFriends(uid: string): void {
   friendIds(uid).forEach((friendId) => zender(uid, friendId, "storyupdate", { userid: uid }))
 }
 
-export function createStory(uid: string, input: StoryInput): IRepTempB {
+export async function createStory(uid: string, input: StoryInput): Promise<IRepTempB> {
   pruneExpiredStories()
-  if (!input || (input.type !== "image" && input.type !== "text")) return { code: 400, msg: "STORY_TYPE_INVALID" }
+  if (!input || (input.type !== "image" && input.type !== "text" && input.type !== "video")) return { code: 400, msg: "STORY_TYPE_INVALID" }
 
   const now = Date.now()
   const story: Story = {
@@ -130,25 +136,47 @@ export function createStory(uid: string, input: StoryInput): IRepTempB {
     story.bg = typeof input.bg === "string" && STORY_BG.includes(input.bg) ? input.bg : STORY_BG[0]
   } else {
     if (typeof input.file !== "string") return { code: 400, msg: "STORY_NO_FILE" }
-    const match = input.file.match(/^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/)
-    if (!match) return { code: 400, msg: "STORY_FILE_INVALID" }
+    const isVideo = input.type === "video"
+    const match = isVideo
+      ? input.file.match(/^data:video\/(mp4|webm|quicktime);base64,([A-Za-z0-9+/=]+)$/)
+      : input.file.match(/^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/)
+    if (!match) return { code: 400, msg: isVideo ? "STORY_VIDEO_INVALID" : "STORY_FILE_INVALID" }
     const buffer = Buffer.from(match[2], "base64")
-    if (buffer.length < 1) return { code: 400, msg: "STORY_FILE_INVALID" }
-    if (buffer.length > 2500000) return { code: 413, msg: "ACC_FILE_LIMIT" }
-    const ext = match[1] === "jpeg" ? "jpg" : match[1]
-    const filename = `${genhex()}.${ext}`
-    fs.mkdirSync(STORY_DIR, { recursive: true })
-    fs.writeFileSync(storyPath(filename), buffer)
-    story.img = filename
+    if (buffer.length < 1) return { code: 400, msg: isVideo ? "STORY_VIDEO_INVALID" : "STORY_FILE_INVALID" }
+    if (buffer.length > (isVideo ? 6000000 : 2500000)) return { code: 413, msg: isVideo ? "STORY_VIDEO_LIMIT" : "ACC_FILE_LIMIT" }
     const caption = typeof input.caption === "string" ? input.caption.trim() : ""
-    if (caption.length > 140) {
-      fs.rmSync(storyPath(filename))
-      return { code: 400, msg: "STORY_CAPTION_LENGTH" }
+    if (caption.length > 140) return { code: 400, msg: "STORY_CAPTION_LENGTH" }
+    const ext = match[1] === "jpeg" ? "jpg" : match[1] === "quicktime" ? "mov" : match[1]
+    const filename = `${genhex()}.${ext}`
+    try {
+      fs.mkdirSync(STORY_DIR, { recursive: true })
+      fs.writeFileSync(storyPath(filename), buffer)
+    } catch {
+      // File lokal hanya cache instance ini.
+    }
+    if (isVideo) {
+      story.vid = filename
+      const duration = typeof input.duration === "number" && Number.isFinite(input.duration) ? input.duration : 0
+      if (duration > 30.5) return { code: 400, msg: "STORY_VIDEO_DURATION" }
+      story.dur = Math.min(30, Math.max(1, Math.round(duration || 15)))
+    } else {
+      story.img = filename
     }
     if (caption) story.cap = caption
   }
 
   const id = `story${genhex()}`
+  if (story.ty === "video") {
+    // Video tidak boleh hanya ada di file lokal satu instance Vercel.
+    // Simpan permanen (terpecah otomatis) sebelum story diumumkan.
+    try {
+      if (!storageEnabled()) throw new Error("storage off")
+      await kvSet(`story/${id}`, JSON.stringify({ file: story.vid, data: input.file, ts: now }))
+    } catch (err) {
+      console.error("simpan story video gagal:", err instanceof Error ? err.message : err)
+      return { code: 500, msg: "STORY_VIDEO_SAVE_FAILED" }
+    }
+  }
   db.ref.s[id] = story
   db.save("s")
   notifyFriends(uid)
@@ -184,10 +212,12 @@ export function deleteStory(uid: string, storyId: string): IRepTempB {
   pruneExpiredStories()
   const story = db.ref.s[storyId]
   if (!story || (story.u !== uid && !db.ref.u[uid]?.admin)) return { code: 404, msg: "STORY_NOT_FOUND" }
-  if (story.img) {
-    const filepath = storyPath(story.img)
+  const media = story.img || story.vid
+  if (media) {
+    const filepath = storyPath(media)
     if (fs.existsSync(filepath)) fs.rmSync(filepath)
   }
+  if (story.ty === "video") void kvDel(`story/${storyId}`).catch(() => null)
   delete db.ref.s[storyId]
   db.save("s")
   notifyFriends(uid)
@@ -197,7 +227,28 @@ export function deleteStory(uid: string, storyId: string): IRepTempB {
 export function storyFile(uid: string, storyId: string, filename: string): string | null {
   pruneExpiredStories()
   const story = db.ref.s[storyId]
-  if (!story || story.img !== filename || !isFriend(uid, story.u)) return null
+  if (!story || (story.img !== filename && story.vid !== filename) || !isFriend(uid, story.u)) return null
   const filepath = storyPath(filename)
   return fs.existsSync(filepath) ? filepath : null
+}
+
+export async function storyFileData(uid: string, storyId: string, filename: string): Promise<{ buffer: Buffer; type: string } | null> {
+  pruneExpiredStories()
+  const story = db.ref.s[storyId]
+  if (!story || story.ty !== "video" || story.vid !== filename || !isFriend(uid, story.u)) return null
+  const filepath = storyPath(filename)
+  const types: { [ext: string]: string } = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" }
+  const type = types[filename.split(".").pop()?.toLowerCase() || ""] || "video/mp4"
+  if (fs.existsSync(filepath)) return { buffer: fs.readFileSync(filepath), type }
+  try {
+    const text = await kvGet(`story/${storyId}`)
+    if (!text) return null
+    const stored = JSON.parse(text) as { file?: string; data?: string }
+    if (stored.file !== filename || typeof stored.data !== "string") return null
+    const match = stored.data.match(/^data:([^;]+);base64,(.+)$/)
+    if (!match) return null
+    return { buffer: Buffer.from(match[2], "base64"), type: match[1] }
+  } catch {
+    return null
+  }
 }

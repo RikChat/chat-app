@@ -116,8 +116,10 @@ export interface Story {
   u: string
   ts: number
   exp: number
-  ty: "image" | "text"
+  ty: "image" | "text" | "video"
   img?: string
+  vid?: string
+  dur?: number
   txt?: string
   cap?: string
   bg?: string

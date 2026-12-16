@@ -58,6 +58,32 @@ async function compressStoryImage(file: File): Promise<{ src: string; name: stri
   return { src, name: `${base}.jpg` }
 }
 
+async function readStoryVideo(file: File): Promise<{ src: string; name: string; duration: number }> {
+  if (file.size > 6000000) throw new Error("size")
+  const objectUrl = URL.createObjectURL(file)
+  try {
+    const duration = await new Promise<number>((resolve, reject) => {
+      const video = document.createElement("video")
+      video.preload = "metadata"
+      video.onloadedmetadata = () => resolve(video.duration)
+      video.onerror = () => reject(new Error("metadata"))
+      video.src = objectUrl
+    })
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error("duration")
+    if (duration > 30.5) throw new Error("long")
+    const src = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result?.toString() || "")
+      reader.onerror = () => reject(new Error("read"))
+      reader.readAsDataURL(file)
+    })
+    if (!src.startsWith("data:video/")) throw new Error("type")
+    return { src, name: file.name, duration }
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
+
 export default class Stories {
   private el: HTMLDivElement
   private groups: IStoryGroupF[] = []
@@ -171,6 +197,7 @@ export default class Stories {
         </div>
         <div class="story-tabs" role="tablist">
           <button type="button" class="story-tab on" data-tab="photo"><i class="fa-regular fa-image"></i> ${escapeHTML(lang.STORY_PHOTO || "Foto")}</button>
+          <button type="button" class="story-tab" data-tab="video"><i class="fa-solid fa-video"></i> ${escapeHTML(lang.STORY_VIDEO || "Video")}</button>
           <button type="button" class="story-tab" data-tab="text"><i class="fa-solid fa-font"></i> ${escapeHTML(lang.STORY_TEXT || "Teks")}</button>
         </div>
         <div class="story-pane story-pane-photo">
@@ -181,6 +208,16 @@ export default class Stories {
           <img class="story-photo-preview" alt="" hidden />
           <input class="story-caption" type="text" maxlength="140" placeholder="${escapeHTML(lang.STORY_CAPTION || "Tambahkan keterangan...")}" autocomplete="off" />
           <input class="story-file" type="file" accept="image/*" hidden />
+        </div>
+        <div class="story-pane story-pane-video" hidden>
+          <button type="button" class="story-photo-pick story-video-pick">
+            <i class="fa-solid fa-video"></i>
+            <span>${escapeHTML(lang.STORY_CHOOSE_VIDEO || "Pilih Video")}</span>
+            <small>${escapeHTML(lang.STORY_VIDEO_HINT || "Maksimal 30 detik dan 6 MB")}</small>
+          </button>
+          <video class="story-photo-preview story-video-preview" controls playsinline preload="metadata" hidden></video>
+          <input class="story-caption story-video-caption" type="text" maxlength="140" placeholder="${escapeHTML(lang.STORY_CAPTION || "Tambahkan keterangan...")}" autocomplete="off" />
+          <input class="story-file story-video-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mov" hidden />
         </div>
         <div class="story-pane story-pane-text" hidden>
           <div class="story-text-preview" style="background:${STORY_COLORS[0]}">
@@ -195,8 +232,9 @@ export default class Stories {
       </div>`
     eroot().append(overlay)
 
-    let mode: "photo" | "text" = "photo"
+    let mode: "photo" | "video" | "text" = "photo"
     let photo: { src: string; name: string } | null = null
+    let video: { src: string; name: string; duration: number } | null = null
     let color = STORY_COLORS[0]
     let busy = false
     const close = () => overlay.remove()
@@ -205,11 +243,15 @@ export default class Stories {
     const preview = overlay.querySelector(".story-photo-preview") as HTMLImageElement
     const pick = overlay.querySelector(".story-photo-pick") as HTMLButtonElement
     const caption = overlay.querySelector(".story-caption") as HTMLInputElement
+    const videoInput = overlay.querySelector(".story-video-file") as HTMLInputElement
+    const videoPreview = overlay.querySelector(".story-video-preview") as HTMLVideoElement
+    const videoPick = overlay.querySelector(".story-video-pick") as HTMLButtonElement
+    const videoCaption = overlay.querySelector(".story-video-caption") as HTMLInputElement
     const textarea = overlay.querySelector("textarea") as HTMLTextAreaElement
     const textPreview = overlay.querySelector(".story-text-preview") as HTMLDivElement
 
     const syncPublish = () => {
-      publish.disabled = busy || (mode === "photo" ? !photo : !textarea.value.trim())
+      publish.disabled = busy || (mode === "photo" ? !photo : mode === "video" ? !video : !textarea.value.trim())
     }
     syncPublish()
 
@@ -219,10 +261,12 @@ export default class Stories {
     }
     overlay.querySelectorAll<HTMLButtonElement>(".story-tab").forEach((tab) => {
       tab.onclick = () => {
-        mode = tab.dataset.tab === "text" ? "text" : "photo"
+        mode = tab.dataset.tab === "text" ? "text" : tab.dataset.tab === "video" ? "video" : "photo"
         overlay.querySelectorAll(".story-tab").forEach((item) => item.classList.toggle("on", item === tab))
         ;(overlay.querySelector(".story-pane-photo") as HTMLDivElement).hidden = mode !== "photo"
+        ;(overlay.querySelector(".story-pane-video") as HTMLDivElement).hidden = mode !== "video"
         ;(overlay.querySelector(".story-pane-text") as HTMLDivElement).hidden = mode !== "text"
+        if (mode !== "video") videoPreview.pause()
         syncPublish()
         if (mode === "text") textarea.focus()
       }
@@ -249,6 +293,35 @@ export default class Stories {
         syncPublish()
       }
     }
+    videoPick.onclick = () => videoInput.click()
+    videoPreview.onclick = () => videoInput.click()
+    videoInput.onchange = async () => {
+      const file = videoInput.files?.[0]
+      if (!file) return
+      busy = true
+      publish.textContent = lang.STORY_PROCESSING_VIDEO || "Memproses video..."
+      syncPublish()
+      try {
+        video = await readStoryVideo(file)
+        videoPreview.src = video.src
+        videoPreview.hidden = false
+        videoPick.hidden = true
+      } catch (err) {
+        video = null
+        const reason = err instanceof Error ? err.message : ""
+        await modal.alert(
+          reason === "size"
+            ? lang.STORY_VIDEO_LIMIT || "Video maksimal 6 MB"
+            : reason === "long"
+              ? lang.STORY_VIDEO_DURATION || "Video maksimal 30 detik"
+              : lang.STORY_VIDEO_INVALID || "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV."
+        )
+      } finally {
+        busy = false
+        publish.textContent = lang.STORY_PUBLISH || "Bagikan Story"
+        syncPublish()
+      }
+    }
     textarea.oninput = syncPublish
     overlay.querySelectorAll<HTMLButtonElement>(".story-color").forEach((button) => {
       button.onclick = () => {
@@ -266,7 +339,9 @@ export default class Stories {
       const payload =
         mode === "photo" && photo
           ? { type: "image", file: photo.src, name: photo.name, caption: caption.value.trim() }
-          : { type: "text", text: textarea.value.trim(), bg: color }
+          : mode === "video" && video
+            ? { type: "video", file: video.src, name: video.name, caption: videoCaption.value.trim(), duration: video.duration }
+            : { type: "text", text: textarea.value.trim(), bg: color }
       const res = await xhr.upload("/x/stories/new", payload, true).catch(() => null)
       busy = false
       if (!res?.ok) {
@@ -300,6 +375,7 @@ class StoryViewer {
   private closed = false
   private holdTimer: number | null = null
   private held = false
+  private durationMs = STORY_DURATION
 
   constructor(groups: IStoryGroupF[], groupIndex: number, storyIndex: number, callbacks: ViewerCallbacks) {
     this.groups = groups
@@ -351,13 +427,14 @@ class StoryViewer {
       if (this.paused || this.closed) return
       const elapsed = this.elapsedBeforePause + (Date.now() - this.startedAt)
       const fill = this.el.querySelector<HTMLElement>(".story-progress .segment.current i")
-      if (fill) fill.style.width = `${Math.min(100, (elapsed / STORY_DURATION) * 100)}%`
-      if (elapsed >= STORY_DURATION) this.next()
+      if (fill) fill.style.width = `${Math.min(100, (elapsed / this.durationMs) * 100)}%`
+      if (elapsed >= this.durationMs) this.next()
     }, 50)
   }
 
   private pause(): void {
     if (this.paused) return
+    this.el.querySelector<HTMLVideoElement>(".story-video-media")?.pause()
     this.elapsedBeforePause += Date.now() - this.startedAt
     this.paused = true
     this.el.classList.add("paused")
@@ -368,6 +445,7 @@ class StoryViewer {
     this.startedAt = Date.now()
     this.paused = false
     this.el.classList.remove("paused")
+    void this.el.querySelector<HTMLVideoElement>(".story-video-media")?.play().catch(() => null)
   }
 
   private render(): void {
@@ -378,10 +456,12 @@ class StoryViewer {
       return
     }
     this.elapsedBeforePause = 0
+    this.durationMs = story.type === "video" ? Math.min(30000, Math.max(3000, (story.duration || 15) * 1000)) : STORY_DURATION
     const viewerNames = (story.viewers || []).map((viewer) => viewer.displayname || viewer.username).join(", ")
     this.el.innerHTML = `
-      <div class="story-stage ${story.type === "text" ? "is-text" : "is-image"}" ${story.type === "text" ? `style="background:${escapeHTML(story.bg || STORY_COLORS[0])}"` : ""}>
+      <div class="story-stage ${story.type === "text" ? "is-text" : story.type === "video" ? "is-video" : "is-image"}" ${story.type === "text" ? `style="background:${escapeHTML(story.bg || STORY_COLORS[0])}"` : ""}>
         ${story.type === "image" && story.image ? `<img class="story-media" src="${escapeHTML(story.image)}" alt="" />` : ""}
+        ${story.type === "video" && story.video ? `<video class="story-media story-video-media" src="${escapeHTML(story.video)}" autoplay playsinline preload="auto"></video>` : ""}
         ${story.type === "text" ? `<div class="story-text-content">${escapeHTML(story.text || "")}</div>` : ""}
         <div class="story-shade"></div>
         <div class="story-progress">
@@ -482,6 +562,20 @@ class StoryViewer {
     ;(this.el.querySelector(".story-tap-next") as HTMLButtonElement).onclick = () => {
       if (!this.held) this.next()
       this.held = false
+    }
+
+    const videoEl = this.el.querySelector<HTMLVideoElement>(".story-video-media")
+    if (videoEl) {
+      videoEl.onloadedmetadata = () => {
+        if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
+          this.durationMs = Math.min(30000, Math.max(3000, videoEl.duration * 1000))
+        }
+      }
+      videoEl.onended = () => this.next()
+      void videoEl.play().catch(() => {
+        videoEl.muted = true
+        void videoEl.play().catch(() => null)
+      })
     }
 
     if (!group.mine && !story.seen) {

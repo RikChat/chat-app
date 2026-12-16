@@ -12,8 +12,8 @@ router.get("/", (req: Request, res: Response) => {
   res.status(result.code).json(result)
 })
 
-router.post("/new", cdUser, express.json({ limit: "10MB" }), (req: Request, res: Response) => {
-  const result = rep(createStory(req.user?.id as string, req.body))
+router.post("/new", cdUser, express.json({ limit: "12MB" }), async (req: Request, res: Response) => {
+  const result = rep(await createStory(req.user?.id as string, req.body))
   res.status(result.code).json(result)
 })
 

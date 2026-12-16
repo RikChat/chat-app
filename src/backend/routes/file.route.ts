@@ -1,6 +1,6 @@
 import express, { Request, Response, Router } from "express"
 import { groupFile, langFile, postFile, roomFile, userFile, userImageData } from "../controller/file.controller"
-import { storyFile } from "../controller/stories.controller"
+import { storyFile, storyFileData } from "../controller/stories.controller"
 import { isUser } from "../main/middlewares"
 import { loadProfilePhoto } from "../main/profileStore"
 
@@ -106,12 +106,36 @@ router.get("/post/:postid/:postimg", (req: Request, res: Response) => {
 
 export default router
 
-router.get("/story/:storyid/:filename", (req: Request, res: Response) => {
+router.get("/story/:storyid/:filename", async (req: Request, res: Response) => {
   const { storyid, filename } = req.params as { [key: string]: string }
   const file = storyFile(<string>req.user?.id, storyid, filename)
   if (file) {
-    res.sendFile(file, { root: "./", headers: { "Cache-Control": "private, max-age=3600" } })
+    res.sendFile(file, { root: "./", headers: { "Cache-Control": "private, max-age=3600" }, acceptRanges: true })
     return
   }
-  res.sendStatus(404)
+  const data = await storyFileData(<string>req.user?.id, storyid, filename)
+  if (!data) {
+    res.sendStatus(404)
+    return
+  }
+  const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
+  res.setHeader("Content-Type", data.type)
+  res.setHeader("Cache-Control", "private, max-age=3600")
+  res.setHeader("Accept-Ranges", "bytes")
+  if (range) {
+    const start = range[1] ? Number(range[1]) : 0
+    const end = range[2] ? Math.min(Number(range[2]), data.buffer.length - 1) : data.buffer.length - 1
+    if (start > end || start >= data.buffer.length) {
+      res.setHeader("Content-Range", `bytes */${data.buffer.length}`)
+      res.sendStatus(416)
+      return
+    }
+    res.status(206)
+    res.setHeader("Content-Range", `bytes ${start}-${end}/${data.buffer.length}`)
+    res.setHeader("Content-Length", String(end - start + 1))
+    res.send(data.buffer.subarray(start, end + 1))
+    return
+  }
+  res.setHeader("Content-Length", String(data.buffer.length))
+  res.send(data.buffer)
 })

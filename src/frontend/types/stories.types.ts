@@ -2,8 +2,10 @@ import { IUserF } from "./db.types"
 
 export interface IStoryF {
   id: string
-  type: "image" | "text"
+  type: "image" | "text" | "video"
   image?: string
+  video?: string
+  duration?: number
   text?: string
   caption?: string
   bg?: string
