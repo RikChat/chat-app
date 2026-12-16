@@ -95,6 +95,15 @@ export default class Settings implements PrimaryClass {
           <span class="ios-switch"><input type="checkbox" id="push-notif" /><span class="ios-track"></span></span>
         </label>
       </div>
+      <div class="set-caption">Privasi & Keamanan</div>
+      <div class="set-group">
+        <button type="button" class="set-row btn-privacy">
+          <span class="set-ic tone-green"><i class="fa-solid fa-shield-halved"></i></span>
+          <span class="set-label">Privasi & Keamanan</span>
+          <span class="set-value">Izin & data</span>
+          <i class="fa-solid fa-chevron-right set-chev"></i>
+        </button>
+      </div>
       <div class="chp dev-about">
         <div class="dev-badge"><i class="fa-solid fa-code"></i></div>
         <div class="dev-name">Thoriq Ichsani</div>
@@ -196,6 +205,26 @@ export default class Settings implements PrimaryClass {
       }
       ;(overlay.querySelector(".wallpaper-close") as HTMLButtonElement).onclick = () => overlay.remove()
       ;(overlay.querySelector(".wallpaper-reset") as HTMLButtonElement).onclick = () => { setWallpaper("default"); paintWallpaper(); overlay.remove() }
+      overlay.onclick = (event) => { if (event.target === overlay) overlay.remove() }
+      document.body.append(overlay)
+    }
+    const btnPrivacy = qutor(".btn-privacy", this.el)
+    if (btnPrivacy) btnPrivacy.onclick = () => {
+      const overlay = kel("div", "privacy-picker")
+      overlay.innerHTML = `<div class="privacy-sheet">
+        <div class="privacy-head"><div><h2>Privasi & Keamanan</h2><p>Izin hanya dipakai sesuai fitur yang kamu gunakan.</p></div><button type="button" class="privacy-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="privacy-hero"><i class="fa-solid fa-shield-halved"></i></div>
+        <div class="privacy-list">
+          <section><h3><i class="fa-solid fa-location-dot"></i> Lokasi</h3><p>Hanya untuk Pengguna Sekitar dan hanya tampil jika kamu mengaktifkannya sendiri. Pengguna lain melihat jarak perkiraan, bukan alamat atau titik lokasi persis. Berhenti tampil kapan saja lewat tombol <b>Sembunyikan Lokasiku</b>.</p></section>
+          <section><h3><i class="fa-solid fa-camera"></i> Kamera & mikrofon</h3><p>Untuk panggilan video, pesan suara, dan mengambil foto atau video yang kamu pilih.</p></section>
+          <section><h3><i class="fa-solid fa-image"></i> Foto & media</h3><p>Untuk foto profil, Story, serta gambar atau video yang kamu kirim.</p></section>
+          <section><h3><i class="fa-solid fa-bell"></i> Notifikasi</h3><p>Untuk memberi tahu pesan, permintaan teman, komentar, dan panggilan masuk.</p></section>
+          <section><h3><i class="fa-solid fa-lock"></i> Akun & data</h3><p>Koneksi memakai HTTPS dan password disimpan dalam bentuk hash, bukan teks biasa. Jangan membagikan password atau kode verifikasi kepada siapa pun, termasuk orang yang mengaku admin.</p></section>
+          <section><h3><i class="fa-solid fa-download"></i> Link resmi</h3><p>Unduh aplikasi hanya dari <b>chat-app-sigma-pearl.vercel.app</b>. Android dapat menampilkan pemeriksaan keamanan untuk aplikasi dari luar Play Store.</p></section>
+        </div>
+        <a class="privacy-full" href="/privacy" target="_blank" rel="noopener">Baca Kebijakan Privasi Lengkap</a>
+      </div>`
+      ;(overlay.querySelector(".privacy-close") as HTMLButtonElement).onclick = () => overlay.remove()
       overlay.onclick = (event) => { if (event.target === overlay) overlay.remove() }
       document.body.append(overlay)
     }
