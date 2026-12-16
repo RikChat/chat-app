@@ -122,7 +122,7 @@ export default class NearbyUsers {
       const text = kel("span", "nearby-user-text")
       const name = kel("b")
       name.textContent = user.displayname
-      name.append(setbadge(user.badges))
+      setbadge(name, user.badges || [])
       const detail = kel("small")
       const age = user.updatedAt ? Date.now() - user.updatedAt : 0
       const ageText = age < 60 * 60 * 1000 ? "baru saja" : age < 24 * 60 * 60 * 1000 ? `${Math.floor(age / (60 * 60 * 1000))} jam lalu` : `${Math.floor(age / (24 * 60 * 60 * 1000))} hari lalu`
