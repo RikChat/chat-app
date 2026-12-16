@@ -90,14 +90,17 @@ export default class Chats implements PrimaryClass {
     const btnGenAI = kel("div", "btn btn-genai")
     btnGenAI.innerHTML = `<i class="fa-solid fa-sparkles"></i> <span>Kir<strong>AI</strong></span>`
     const btnAnon = kel("div", "btn btn-anon")
-    btnAnon.innerHTML = '<i class="fa-solid fa-user-secret"></i> <span>Mode Anonim</span>'
+    btnAnon.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-user-secret"></i></span><span class="quick-text"><b>Mode Anonim</b><small>Ngobrol acak, identitas rahasia</small></span><i class="fa-solid fa-chevron-right quick-arrow"></i>'
     btnAnon.onclick = () => new AnonChat().run()
     const btnGlobal = kel("div", "btn btn-global")
-    btnGlobal.innerHTML = '<i class="fa-solid fa-earth-asia"></i> <span>Global Chat</span>'
+    btnGlobal.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-earth-asia"></i></span><span class="quick-text"><b>Global Chat</b><small>Ngobrol bareng semua pengguna</small></span><i class="fa-solid fa-chevron-right quick-arrow"></i>'
 
-    if (appConfig.GEN_AI_FEATURE) this.card_list.append(btnGenAI)
-
-    this.card_list.append(btnAnon, btnGlobal)
+    const quickMenu = kel("div", "quick-menu")
+    const findMore = this.card_list.querySelector(".btn-findmore")
+    if (findMore) quickMenu.append(findMore)
+    if (appConfig.GEN_AI_FEATURE) quickMenu.append(btnGenAI)
+    quickMenu.append(btnAnon, btnGlobal)
+    this.card_list.append(quickMenu)
     btnGenAI.onclick = async () => {
       if (this.isLocked) return
 
@@ -178,7 +181,7 @@ export default class Chats implements PrimaryClass {
     const oldFindmore: HTMLDivElement | null = this.el.querySelector(".btn-findmore")
     if (this.list.entries.length < 1) {
       if (!oldFindmore) {
-        const findmore = kel("p", "btn btn-findmore", { e: `<i class="fa-solid fa-magnifying-glass"></i> <span>${lang.FIND_SEARCH}</span>` })
+        const findmore = kel("p", "btn btn-findmore", { e: `<span class="quick-icon"><i class="fa-solid fa-magnifying-glass"></i></span><span class="quick-text"><b>${lang.FIND_SEARCH}</b><small>Cari teman dan pengguna lain</small></span><i class="fa-solid fa-chevron-right quick-arrow"></i>` })
         findmore.onclick = () => {
           if (this.isLocked) return
           const navFind = qutor(".nav-find")
@@ -209,7 +212,7 @@ export default class Chats implements PrimaryClass {
       if (matchesType && matchesSearch) chat.show()
       else chat.hide()
     })
-    this.card_list.querySelectorAll(":scope > .btn-global, :scope > .btn-genai, :scope > .btn-anon").forEach((card) => {
+    this.card_list.querySelectorAll(".btn-global, .btn-genai, .btn-anon").forEach((card) => {
       const el = card as HTMLElement
       el.style.display = !this.searchQuery || (el.textContent || "").toLowerCase().includes(this.searchQuery) ? "" : "none"
     })

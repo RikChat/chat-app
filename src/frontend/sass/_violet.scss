@@ -2921,3 +2921,16 @@ img { content-visibility:auto; }
 .anon-composer { display:flex; align-items:flex-end; gap:8px; padding:10px 12px calc(12px + env(safe-area-inset-bottom)); background:var(--glass-bg-strong,rgba(255,255,255,.92)); }
 .anon-composer textarea { flex:1; min-width:0; max-height:110px; border:0; outline:0; resize:none; border-radius:22px; padding:12px 15px; background:var(--ios-fill,rgba(0,0,0,.06)); color:inherit; font:inherit; }
 .anon-send { width:46px; height:46px; border:0; border-radius:50%; background:var(--violet,#7c3aed); color:#fff; cursor:pointer; }
+
+// Menu cepat halaman Pesan: satu kartu rapi, tiga baris sejajar.
+.Chats .card-list .quick-menu { width:min(92%,440px); margin:14px auto 8px; padding:8px; display:flex; flex-direction:column; gap:6px; border-radius:26px; background:var(--glass-bg-strong,rgba(255,255,255,.92)); box-shadow:0 12px 32px rgba(43,22,110,.10); box-sizing:border-box; }
+.Chats .card-list .quick-menu > .btn { width:100%; min-height:64px; margin:0; padding:10px 14px; display:flex; align-items:center; gap:13px; border-radius:19px; box-sizing:border-box; cursor:pointer; text-align:left; }
+.Chats .card-list .quick-menu > .btn-findmore { background:var(--ios-fill,rgba(124,58,237,.08)); color:var(--ios-text,#171321); }
+.Chats .card-list .quick-menu > .btn-anon { background:#24123f; color:#fff; box-shadow:none; }
+.Chats .card-list .quick-menu > .btn-global,.Chats .card-list .quick-menu > .btn-genai { background:var(--violet,#7c3aed); color:#fff; }
+.Chats .quick-icon { flex:0 0 42px; width:42px; height:42px; display:grid; place-items:center; border-radius:50%; background:rgba(255,255,255,.18); font-size:18px; }
+.Chats .btn-findmore .quick-icon { background:var(--violet,#7c3aed); color:#fff; }
+.Chats .quick-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.Chats .quick-text b { font-size:16px; line-height:1.15; }
+.Chats .quick-text small { font-size:12px; line-height:1.25; opacity:.78; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.Chats .quick-arrow { font-size:13px; opacity:.65; }
