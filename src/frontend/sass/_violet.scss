@@ -2959,3 +2959,7 @@ img { content-visibility:auto; }
 .wallpaper-option small { display:block; margin-top:7px; font-size:12px; font-weight:700; }
 .wallpaper-upload { display:flex; align-items:center; justify-content:center; gap:9px; padding:15px; border-radius:999px; background:var(--violet,#7c3aed); color:#fff; font-weight:850; cursor:pointer; }
 .wallpaper-reset { width:100%; margin-top:8px; padding:13px; border:0; border-radius:999px; background:transparent; color:var(--ios-secondary); font:inherit; font-weight:750; cursor:pointer; }
+
+// Jarak aman pesan terakhir dari kolom tulis.
+.Room .mid .chatlist { padding-bottom:30px !important; box-sizing:border-box; }
+.Room .mid .chatlist .card:last-child { margin-bottom:10px; }

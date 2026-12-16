@@ -142,7 +142,9 @@ export default class Room implements PrimaryClass {
     const safeArea = Number.parseFloat(getComputedStyle(this.bottom).paddingBottom) || 0
     const totalHeight = Math.max(formHeight, 58) + safeArea
     this.bottom.style.height = `${totalHeight}px`
-    this.middle.style.height = `calc(100% - (60px + ${totalHeight}px))`
+    const topStyle = getComputedStyle(this.top)
+    const topHeight = this.top.offsetHeight + (Number.parseFloat(topStyle.marginTop) || 0) + (Number.parseFloat(topStyle.marginBottom) || 0)
+    this.middle.style.height = `calc(100% - (${topHeight}px + ${totalHeight}px))`
   }
   async sendMessage(s: IWritterF): Promise<IRepB> {
     return await xhr.post(`/x/room/sendMessage/${this.data.type}/${this.data.id}`, s)
