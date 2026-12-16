@@ -254,6 +254,7 @@ export default class Chats implements PrimaryClass {
     overlay.querySelectorAll<HTMLButtonElement>(".chat-action-btn").forEach((button) => {
       button.onclick = async () => {
         const action = button.dataset.action as ChatPrefAction
+        overlay.remove()
         if (action === "delete") {
           const yes = await modal.confirm({
             ic: "trash",
@@ -273,7 +274,6 @@ export default class Chats implements PrimaryClass {
         this.sortCards()
         this.applyChatFilter()
         this.folders.entries.forEach((folder) => folder.updateUnread())
-        overlay.remove()
         const labels: { [key in ChatPrefAction]: string } = {
           pin: "Chat disematkan",
           unpin: "Sematan dilepas",
