@@ -3110,3 +3110,6 @@ img { content-visibility:auto; }
 
 /* Tombol tutup panggilan pada bar diminimalkan wajib tampil. */
 .call.minimized .bottom .act-list .call-act .btn.btn-hangup { display:grid !important; width:42px; height:42px; place-items:center; padding:0; border-radius:50%; background:#ff3b30 !important; color:#fff !important; font-size:17px; opacity:1 !important; pointer-events:auto !important; box-shadow:0 8px 20px rgba(255,59,48,.38); }
+
+/* Konfirmasi selalu di atas menu aksi chat. */
+.modal { z-index:2200 !important; }

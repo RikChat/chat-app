@@ -239,6 +239,7 @@ export default class Chats implements PrimaryClass {
       .forEach((card) => this.card_list.append(card.html))
   }
   openChatActions(card: ChatBuilder): void {
+    document.querySelectorAll(".chat-action-picker").forEach((el) => el.remove())
     const pref = chatPref(card.id)
     const overlay = kel("div", "chat-action-picker")
     overlay.innerHTML = `<div class="chat-action-sheet">
@@ -254,7 +255,7 @@ export default class Chats implements PrimaryClass {
     overlay.querySelectorAll<HTMLButtonElement>(".chat-action-btn").forEach((button) => {
       button.onclick = async () => {
         const action = button.dataset.action as ChatPrefAction
-        overlay.remove()
+        document.querySelectorAll(".chat-action-picker").forEach((el) => el.remove())
         if (action === "delete") {
           const yes = await modal.confirm({
             ic: "trash",
