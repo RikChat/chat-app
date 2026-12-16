@@ -2943,3 +2943,19 @@ img { content-visibility:auto; }
 .update-alert-card p { margin:0 0 22px; line-height:1.55; color:var(--ios-secondary,#6b6478); }
 .update-alert-primary { width:100%; border:0; border-radius:999px; padding:15px; background:var(--violet,#7c3aed); color:#fff; font:inherit; font-weight:850; cursor:pointer; }
 .update-alert-later { width:100%; border:0; border-radius:999px; padding:13px; margin-top:8px; background:transparent; color:var(--ios-secondary,#6b6478); font:inherit; font-weight:750; cursor:pointer; }
+
+// Wallpaper chat pilihan pengguna.
+.Room { background-image:var(--rik-wallpaper,none); background-size:cover; background-position:center; background-repeat:no-repeat; }
+.tone-pink { background:#db2777 !important; color:#fff !important; }
+.wallpaper-picker { position:fixed; inset:0; z-index:1900; display:flex; align-items:flex-end; justify-content:center; background:rgba(20,10,45,.48); backdrop-filter:blur(6px); }
+.wallpaper-sheet { width:min(520px,100%); max-height:88dvh; overflow:auto; padding:22px; border-radius:30px 30px 0 0; background:var(--ios-surface-solid,#fff); color:var(--ios-text,#171321); box-sizing:border-box; }
+.wallpaper-head { display:flex; align-items:center; justify-content:space-between; font-size:21px; }
+.wallpaper-close { width:38px; height:38px; border:0; border-radius:50%; background:var(--ios-fill); color:var(--ios-text); cursor:pointer; }
+.wallpaper-sheet p { color:var(--ios-secondary); line-height:1.5; }
+.wallpaper-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0; }
+.wallpaper-option { border:0; padding:0; background:transparent; color:var(--ios-text); font:inherit; cursor:pointer; }
+.wallpaper-preview { display:block; aspect-ratio:9/14; border-radius:18px; border:2px solid transparent; box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); }
+.wallpaper-option.selected .wallpaper-preview { border-color:var(--violet,#7c3aed); box-shadow:0 0 0 3px rgba(124,58,237,.22); }
+.wallpaper-option small { display:block; margin-top:7px; font-size:12px; font-weight:700; }
+.wallpaper-upload { display:flex; align-items:center; justify-content:center; gap:9px; padding:15px; border-radius:999px; background:var(--violet,#7c3aed); color:#fff; font-weight:850; cursor:pointer; }
+.wallpaper-reset { width:100%; margin-top:8px; padding:13px; border:0; border-radius:999px; background:transparent; color:var(--ios-secondary); font:inherit; font-weight:750; cursor:pointer; }

@@ -7,6 +7,7 @@ import { Languages } from "../../types/helper.types"
 import adap from "../../main/adaptiveState"
 import { disableNotifications, enableNotifications, nativeBridge, notificationStatus, NotificationStatus } from "../../manager/notifications"
 import notip from "../../helper/notip"
+import { WALLPAPER_PRESETS, currentWallpaper, setWallpaper, wallpaperFromFile } from "../../manager/wallpaper"
 
 function SelectLang() {
   return {
@@ -75,6 +76,12 @@ export default class Settings implements PrimaryClass {
           <span class="set-ic tone-violet"><i class="fa-solid fa-circle-half-stroke"></i></span>
           <span class="set-label">${lang.SET_COLOR}</span>
           <span class="set-value val-color">${themeLabel()}</span>
+          <i class="fa-solid fa-chevron-right set-chev"></i>
+        </button>
+        <button type="button" class="set-row btn-wallpaper">
+          <span class="set-ic tone-pink"><i class="fa-solid fa-image"></i></span>
+          <span class="set-label">Wallpaper Chat</span>
+          <span class="set-value val-wallpaper"></span>
           <i class="fa-solid fa-chevron-right set-chev"></i>
         </button>
       </div>
@@ -156,6 +163,42 @@ export default class Settings implements PrimaryClass {
         }
         this.isLocked = false
       }
+    const wallpaperValue = qutor(".val-wallpaper", this.el)
+    const paintWallpaper = () => {
+      const current = currentWallpaper()
+      if (wallpaperValue) wallpaperValue.textContent = WALLPAPER_PRESETS.find((item) => item.id === current)?.label || "Foto Sendiri"
+    }
+    paintWallpaper()
+    const btnWallpaper = qutor(".btn-wallpaper", this.el)
+    if (btnWallpaper) btnWallpaper.onclick = () => {
+      const overlay = kel("div", "wallpaper-picker")
+      overlay.innerHTML = `<div class="wallpaper-sheet"><div class="wallpaper-head"><b>Wallpaper Chat</b><button type="button" class="wallpaper-close"><i class="fa-solid fa-xmark"></i></button></div><p>Pilih warna, gradasi, atau foto dari galeri. Wallpaper berlaku untuk semua ruang chat di perangkat ini.</p><div class="wallpaper-grid"></div><label class="wallpaper-upload"><i class="fa-solid fa-image"></i> Pilih Foto dari Galeri<input type="file" accept="image/*" hidden></label><button type="button" class="wallpaper-reset">Kembalikan ke Bawaan</button></div>`
+      const grid = overlay.querySelector(".wallpaper-grid") as HTMLDivElement
+      WALLPAPER_PRESETS.forEach((preset) => {
+        const btn = kel("button", "wallpaper-option")
+        btn.type = "button"
+        btn.innerHTML = `<span class="wallpaper-preview"></span><small>${preset.label}</small>`
+        const preview = btn.querySelector(".wallpaper-preview") as HTMLSpanElement
+        preview.style.background = preset.value || "var(--ios-room-bg)"
+        if (currentWallpaper() === preset.id) btn.classList.add("selected")
+        btn.onclick = () => { setWallpaper(preset.id); paintWallpaper(); overlay.remove(); notip({ ic:"image", a:"Wallpaper diganti", b:preset.label, c:"4" }) }
+        grid.append(btn)
+      })
+      const input = overlay.querySelector("input") as HTMLInputElement
+      input.onchange = async () => {
+        const file = input.files?.[0]
+        if (!file) return
+        try {
+          const data = await wallpaperFromFile(file)
+          if (!setWallpaper(data)) throw new Error("storage")
+          paintWallpaper(); overlay.remove(); notip({ ic:"image", a:"Wallpaper diganti", b:"Foto dari galeri", c:"4" })
+        } catch { notip({ ic:"triangle-exclamation", a:"Wallpaper gagal", b:"Coba foto lain yang lebih kecil.", c:"4" }) }
+      }
+      ;(overlay.querySelector(".wallpaper-close") as HTMLButtonElement).onclick = () => overlay.remove()
+      ;(overlay.querySelector(".wallpaper-reset") as HTMLButtonElement).onclick = () => { setWallpaper("default"); paintWallpaper(); overlay.remove() }
+      overlay.onclick = (event) => { if (event.target === overlay) overlay.remove() }
+      document.body.append(overlay)
+    }
     const pushInput = this.el.querySelector("#push-notif") as HTMLInputElement | null
     const pushCaption = qutor(".push-caption", this.el)
     const paintPush = (status: NotificationStatus) => {
