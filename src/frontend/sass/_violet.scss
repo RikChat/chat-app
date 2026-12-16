@@ -3094,3 +3094,13 @@ img { content-visibility:auto; }
   .call.minimized { left:8px; right:8px; }
   .call.minimized .top .detail .caller .displayname { max-width:38vw; }
 }
+
+/* Ruang khusus bar panggilan agar tidak menimpa header dashboard. */
+.pm.oncall { height:calc(100% - 78px); }
+.call.minimized { top:-70px; }
+.call.minimized .top { display:flex; flex-direction:row; align-items:center; }
+.call.minimized .top .detail { display:flex; flex-direction:row; align-items:center; flex:1; min-width:0; }
+.call.minimized .act-info { flex:0 0 auto; }
+.call.minimized .bottom .act-list .call-act { display:none; }
+.call.minimized .bottom .act-list .call-act:has(.btn-hangup) { display:flex; opacity:1; pointer-events:auto; }
+.call.minimized::before { width:92px; height:92px; right:34px; top:-58px; opacity:.55; }
