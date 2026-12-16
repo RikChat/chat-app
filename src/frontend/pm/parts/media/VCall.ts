@@ -39,6 +39,7 @@ export default class VCall {
   private videoCall: boolean
   private connected: boolean
   private destroyed: boolean
+  private upgrading: boolean
   constructor(s: { user: IUserF; video?: boolean }) {
     this.user = s.user
     this.isLocked = false
@@ -52,6 +53,7 @@ export default class VCall {
     this.videoCall = s.video || false
     this.connected = false
     this.destroyed = false
+    this.upgrading = false
     this.run()
   }
   private createElement(): void {
@@ -97,10 +99,11 @@ export default class VCall {
     this.btnDeafen = kel("div", "btn btn-deafen", { e: '<i class="fa-solid fa-volume-high fa-fw"></i>', a: { role: "button", "aria-label": "Suara" } })
     this.btnMute = kel("div", "btn btn-mute", { e: '<i class="fa-solid fa-microphone fa-fw"></i>', a: { role: "button", "aria-label": "Mikrofon" } })
     this.leftAct.append(this.btnDeafen, this.btnMute)
-    if (this.videoCall) {
-      this.btnCam = kel("div", "btn btn-cam", { e: '<i class="fa-solid fa-video fa-fw"></i>', a: { role: "button", "aria-label": "Kamera" } })
-      this.leftAct.prepend(this.btnCam)
-    }
+    this.btnCam = kel("div", "btn btn-cam" + (this.videoCall ? "" : " active"), {
+      e: `<i class="fa-solid ${this.videoCall ? "fa-video" : "fa-video-slash"} fa-fw"></i>`,
+      a: { role: "button", "aria-label": this.videoCall ? "Kamera" : "Beralih ke video call", title: this.videoCall ? "Kamera" : "Beralih ke video call" }
+    })
+    this.leftAct.prepend(this.btnCam)
     this.btnHangUp = kel("div", "btn btn-hangup", { e: '<i class="fa-solid fa-phone-slash fa-fw"></i>', a: { role: "button", "aria-label": "Tutup panggilan" } })
     this.rightAct.append(this.btnHangUp)
   }
@@ -116,7 +119,7 @@ export default class VCall {
     }
   }
   private renderMeVideo(): void {
-    if (!this.videoCall || !this.videosRenderer || this.meMedia) return
+    if (!this.videosRenderer || this.meMedia || !this.mediaStream?.getVideoTracks().length) return
     const meParent = kel("div", "me")
     const video = document.createElement("video")
     video.muted = true
@@ -129,6 +132,79 @@ export default class VCall {
     this.videosRenderer.append(meParent)
     video.srcObject = this.mediaStream
     void video.play().catch(() => {})
+  }
+  private ensureVideoUI(remoteStream?: MediaStream): void {
+    this.videoCall = true
+    if (!this.videosRenderer) this.writeInitialVideos()
+    if (remoteStream && !(this.peerMedia instanceof HTMLVideoElement)) {
+      const oldMedia = this.peerMedia
+      const video = document.createElement("video")
+      video.autoplay = true
+      video.playsInline = true
+      video.setAttribute("playsinline", "")
+      video.volume = Number(this.speaker)
+      video.srcObject = remoteStream
+      this.peerMedia = video
+      oldMedia?.pause()
+      oldMedia?.remove()
+      void video.play().catch(() => {})
+    }
+    this.renderPeerVideo()
+    this.renderMeVideo()
+  }
+  private async acquireCamera(): Promise<boolean> {
+    if (!this.mediaStream) return false
+    if (this.mediaStream.getVideoTracks().length) return true
+    try {
+      const cameraStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }
+      })
+      cameraStream.getVideoTracks().forEach((track) => this.mediaStream?.addTrack(track))
+      return this.mediaStream.getVideoTracks().length > 0
+    } catch {
+      try {
+        const cameraStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true })
+        cameraStream.getVideoTracks().forEach((track) => this.mediaStream?.addTrack(track))
+        return this.mediaStream.getVideoTracks().length > 0
+      } catch {
+        return false
+      }
+    }
+  }
+  private updateCameraButton(): void {
+    if (!this.btnCam) return
+    const icon = qutor("i", this.btnCam)
+    this.btnCam.classList.toggle("active", !this.camera)
+    this.btnCam.setAttribute("aria-label", this.camera ? "Matikan kamera" : "Nyalakan kamera")
+    this.btnCam.title = this.camera ? "Matikan kamera" : "Nyalakan kamera"
+    icon?.classList.toggle("fa-video", this.camera)
+    icon?.classList.toggle("fa-video-slash", !this.camera)
+  }
+  async handleUpgrade(offer: RTCSessionDescriptionInit): Promise<void> {
+    if (!this.mediaStream || this.destroyed || this.upgrading) return
+    this.upgrading = true
+    try {
+      const wantsCamera = await modal.confirm({
+        ic: "video",
+        msg: `${this.user.displayname || this.user.username} ingin beralih ke video call. Nyalakan kamera kamu juga?`,
+        okx: "Nyalakan Kamera",
+        cancelx: "Tanpa Kamera"
+      })
+      if (wantsCamera) {
+        const ok = await this.acquireCamera()
+        this.camera = ok
+        if (!ok) await modal.alert("Kamera tidak dapat dinyalakan. Kamu tetap dapat melihat video lawan.")
+      } else {
+        this.camera = false
+      }
+      this.ensureVideoUI()
+      this.updateCameraButton()
+      await this.peer.answerUpgrade(this.mediaStream, offer)
+      this.peer.send("camera-" + (this.camera ? "on" : "off"))
+    } finally {
+      this.upgrading = false
+    }
   }
   private async setMediaStream(): Promise<void> {
     this.mediaStream = await getPeerStream(this.videoCall)
@@ -198,21 +274,30 @@ export default class VCall {
       if (target instanceof Node === false) return
 
       if (this.btnCam && this.btnCam.contains(target)) {
-        if (!this.mediaStream) return
+        if (!this.mediaStream || this.upgrading) return
+        if (!this.mediaStream.getVideoTracks().length) {
+          this.upgrading = true
+          try {
+            const ok = await this.acquireCamera()
+            if (!ok) {
+              await modal.alert(lang.CONTENT_NO_MEDIA_CAMERA || "Kamera tidak dapat dinyalakan.")
+              return
+            }
+            this.camera = true
+            this.ensureVideoUI()
+            this.updateCameraButton()
+            await this.peer.upgradeToVideo(this.mediaStream)
+            this.peer.send("camera-on")
+          } finally {
+            this.upgrading = false
+          }
+          return
+        }
         this.camera = !this.camera
         this.mediaStream.getVideoTracks().forEach((track) => {
           track.enabled = this.camera
         })
-        const icon = qutor("i", this.btnCam)
-        if (this.camera) {
-          this.btnCam.classList.remove("active")
-          icon?.classList.remove("fa-video-slash")
-          icon?.classList.add("fa-video")
-        } else {
-          this.btnCam.classList.add("active")
-          icon?.classList.remove("fa-video")
-          icon?.classList.add("fa-video-slash")
-        }
+        this.updateCameraButton()
         this.peer.send("camera-" + (this.camera ? "on" : "off"))
       } else if (this.btnMute.contains(target)) {
         if (!this.mediaStream) return
@@ -378,6 +463,7 @@ export default class VCall {
       },
       onStream: (stream) => {
         if (this.destroyed) return
+        if (stream.getVideoTracks().length) this.ensureVideoUI(stream)
         if (!this.peerMedia) {
           if (this.videoCall) {
             const video = document.createElement("video")
@@ -392,7 +478,7 @@ export default class VCall {
         }
         this.peerMedia.volume = Number(this.speaker)
         if (this.peerMedia.srcObject !== stream) this.peerMedia.srcObject = stream
-        if (this.videoCall) this.renderPeerVideo()
+        if (this.peerMedia instanceof HTMLVideoElement) this.renderPeerVideo()
         const playRemote = () => {
           this.enableActions()
           void this.peerMedia?.play().catch((err) => console.warn("Media lawan gagal diputar", err))

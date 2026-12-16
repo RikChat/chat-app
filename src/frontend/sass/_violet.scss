@@ -3044,3 +3044,13 @@ img { content-visibility:auto; }
 .Chats .chat-shortcuts .quick-text b { font-size:13px; font-weight:750; line-height:1; }
 .Chats .type-list { padding-left:16px; padding-right:16px; }
 .Chats .type-list .card.folder-chip { min-height:36px; padding:0 14px; }
+
+/* Filter chat muat satu baris; Arsip tidak terpotong. */
+.Chats .type-list { display:grid; grid-template-columns:1.02fr 1.12fr .72fr 1.42fr .82fr; gap:6px; padding:2px 16px 12px; overflow:visible; }
+.Chats .type-list .card.folder-chip { width:100%; min-width:0; min-height:36px; padding:0 5px; gap:4px; font-size:12.5px; }
+.Chats .type-list .card.folder-chip .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.Chats .type-list .card.folder-chip .num { min-width:17px; height:17px; padding:0 4px; font-size:10.5px; }
+@media (max-width:380px) {
+  .Chats .type-list { gap:4px; padding-left:12px; padding-right:12px; }
+  .Chats .type-list .card.folder-chip { font-size:11.5px; padding:0 3px; }
+}

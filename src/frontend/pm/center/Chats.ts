@@ -57,7 +57,7 @@ export default class Chats implements PrimaryClass {
     this.type_list = kel("div", "type-list")
     this.shortcut_list = kel("div", "chat-shortcuts")
     const search = kel("div", "chat-search")
-    search.innerHTML = `<div class="chat-search-pill"><i class="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="Search message..." autocomplete="off" /></div><div class="btn-compose" role="button" aria-label="Chat baru"><i class="fa-regular fa-pen-to-square"></i></div>`
+    search.innerHTML = `<div class="chat-search-pill"><i class="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="Cari pesan..." autocomplete="off" /></div><div class="btn-compose" role="button" aria-label="Chat baru"><i class="fa-regular fa-pen-to-square"></i></div>`
     const searchInput = search.querySelector("input") as HTMLInputElement
     searchInput.oninput = () => {
       this.searchQuery = searchInput.value.trim().toLowerCase()

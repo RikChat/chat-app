@@ -1,7 +1,7 @@
 import { IUserF } from "./db.types"
 
 export type SignalData = {
-  type: "offer" | "answer" | "candidate"
+  type: "offer" | "answer" | "candidate" | "upgrade" | "upgrade-answer"
   sdp?: RTCSessionDescription | null
   candidate?: RTCIceCandidateInit
   callKey?: string

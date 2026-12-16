@@ -110,9 +110,24 @@ export class PeerCallHandler {
     this.options.onSignal({ type: "answer", sdp: this.peerConnection.localDescription, callKey })
   }
 
+  async upgradeToVideo(stream: MediaStream): Promise<void> {
+    if (this.closed || this.peerConnection.signalingState !== "stable") return
+    this.addLocalTracks(stream)
+    const offer = await this.peerConnection.createOffer({
+      offerToReceiveAudio: true,
+      offerToReceiveVideo: true
+    })
+    await this.peerConnection.setLocalDescription(offer)
+    this.options.onSignal({ type: "upgrade", sdp: this.peerConnection.localDescription, video: true })
+  }
+
   async handleSignal(data: SignalData): Promise<void> {
     if (this.closed || this.peerConnection.signalingState === "closed") return
-    if (data.type === "answer") {
+    if (data.type === "upgrade-answer") {
+      if (!data.sdp || this.peerConnection.signalingState !== "have-local-offer") return
+      await this.peerConnection.setRemoteDescription(new RTCSessionDescription(data.sdp))
+      await this.flushPendingCandidates()
+    } else if (data.type === "answer") {
       if (!data.sdp || this.peerConnection.signalingState !== "have-local-offer") return
       await this.peerConnection.setRemoteDescription(new RTCSessionDescription(data.sdp))
       await this.flushPendingCandidates()
@@ -129,6 +144,16 @@ export class PeerCallHandler {
         console.warn("ICE candidate gagal ditambahkan", err)
       }
     }
+  }
+
+  async answerUpgrade(stream: MediaStream, offer: RTCSessionDescriptionInit): Promise<void> {
+    if (this.closed || this.peerConnection.signalingState !== "stable") return
+    this.addLocalTracks(stream)
+    await this.peerConnection.setRemoteDescription(new RTCSessionDescription(offer))
+    await this.flushPendingCandidates()
+    const answer = await this.peerConnection.createAnswer()
+    await this.peerConnection.setLocalDescription(answer)
+    this.options.onSignal({ type: "upgrade-answer", sdp: this.peerConnection.localDescription, video: true })
   }
 
   hangup(): void {
@@ -150,3 +175,4 @@ export class PeerCallHandler {
     }
   }
 }
+

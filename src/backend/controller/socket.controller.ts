@@ -57,6 +57,12 @@ const socketMessage: TSocketHandlerB = {
   candidate: (uid, from, data) => {
     socketMessage.calls(uid, from, data)
   },
+  upgrade: (uid, from, data) => {
+    socketMessage.calls(uid, from, data)
+  },
+  "upgrade-answer": (uid, from, data) => {
+    socketMessage.calls(uid, from, data)
+  },
   hangup: (uid, from, data) => {
     socketMessage.calls(uid, from, data)
     forceExitCall(uid)
