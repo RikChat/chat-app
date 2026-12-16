@@ -3122,3 +3122,7 @@ img { content-visibility:auto; }
 .Chats .card-list > .btn-findmore .quick-text b { font-size:17px; line-height:1.15; }
 .Chats .card-list > .btn-findmore .quick-text small { font-size:13px; line-height:1.3; color:var(--ios-secondary,#6b6478); white-space:normal; overflow:visible; }
 .Chats .card-list > .btn-findmore .quick-arrow { flex:0 0 auto; color:var(--ios-tertiary,#9a93a8); font-size:14px; }
+
+/* Panel Pengguna Sekitar selalu terlihat penuh di viewport. */
+.nearby-overlay { align-items:stretch !important; }
+.nearby-sheet { position:fixed !important; left:50% !important; bottom:0 !important; transform:translateX(-50%) !important; width:min(540px,100vw) !important; height:min(88dvh,760px) !important; max-height:calc(100dvh - 18px) !important; overflow-y:auto !important; overscroll-behavior:contain; padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important; z-index:1851; }
