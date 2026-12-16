@@ -57,6 +57,7 @@ export interface IUserB {
   admin?: boolean
   banned?: boolean
   imgData?: string
+  loc?: { lat: number; lng: number; ts: number; visible: boolean }
 }
 
 export interface IMessageB {

@@ -171,3 +171,50 @@ export async function setImg(uid: string, s: { img: string; name: string }): Pro
 
   return { code: 200, data: { text: imgName } }
 }
+
+
+function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  const rad = (value: number) => (value * Math.PI) / 180
+  const dLat = rad(bLat - aLat)
+  const dLng = rad(bLng - aLng)
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLng / 2) ** 2
+  return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x))
+}
+
+export function nearbyUsers(uid: string, s: { lat: number; lng: number; radiusKm?: number; visible?: boolean }): IRepTempB {
+  const lat = Number(s?.lat)
+  const lng = Number(s?.lng)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return { code: 400, msg: "LOCATION_INVALID" }
+  const radiusKm = Math.min(50, Math.max(1, Number(s.radiusKm) || 10))
+  const roundedLat = Math.round(lat * 1000) / 1000
+  const roundedLng = Math.round(lng * 1000) / 1000
+  db.ref.u[uid].loc = { lat: roundedLat, lng: roundedLng, ts: Date.now(), visible: s.visible !== false }
+  db.save("u")
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000
+  const users = Object.values(db.ref.u)
+    .filter((user) => user.id !== uid && !user.banned && user.loc?.visible && user.loc.ts >= cutoff)
+    .map((user) => {
+      const distance = distanceKm(roundedLat, roundedLng, user.loc!.lat, user.loc!.lng)
+      return {
+        id: user.id,
+        username: user.uname,
+        displayname: user.dname,
+        image: user.img,
+        bio: user.bio,
+        badges: user.b,
+        distanceKm: distance < 1 ? 0.5 : Math.round(distance)
+      }
+    })
+    .filter((user) => user.distanceKm <= radiusKm)
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, 100)
+  return { code: 200, data: { users, radiusKm } }
+}
+
+export function hideNearby(uid: string): IRepTempB {
+  if (db.ref.u[uid]?.loc) {
+    db.ref.u[uid].loc.visible = false
+    db.save("u")
+  }
+  return { code: 200, data: { ok: true } }
+}

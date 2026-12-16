@@ -12,6 +12,7 @@ import { TChatsTypeF } from "../../types/room.types"
 import FolderCard from "../parts/chats/FolderCard"
 import Stories from "../parts/chats/Stories"
 import AnonChat from "../parts/chats/AnonChat"
+import NearbyUsers from "../parts/chats/NearbyUsers"
 import FolderAPI from "../props/chats/FolderAPI"
 import noMessage from "../../helper/noMessage"
 import xhr from "../../helper/xhr"
@@ -92,6 +93,9 @@ export default class Chats implements PrimaryClass {
     const btnAnon = kel("div", "btn btn-anon")
     btnAnon.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-user-secret"></i></span><span class="quick-text"><b>Mode Anonim</b><small>Ngobrol acak, identitas rahasia</small></span><i class="fa-solid fa-chevron-right quick-arrow"></i>'
     btnAnon.onclick = () => new AnonChat().run()
+    const btnNearby = kel("div", "btn btn-nearby")
+    btnNearby.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-location-dot"></i></span><span class="quick-text"><b>Pengguna Sekitar</b><small>Temukan pengguna di dekatmu</small></span><i class="fa-solid fa-chevron-right quick-arrow"></i>'
+    btnNearby.onclick = () => new NearbyUsers().run()
     const btnGlobal = kel("div", "btn btn-global")
     btnGlobal.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-earth-asia"></i></span><span class="quick-text"><b>Global Chat</b><small>Ngobrol bareng semua pengguna</small></span><i class="fa-solid fa-chevron-right quick-arrow"></i>'
 
@@ -99,7 +103,7 @@ export default class Chats implements PrimaryClass {
     const findMore = this.card_list.querySelector(".btn-findmore")
     if (findMore) quickMenu.append(findMore)
     if (appConfig.GEN_AI_FEATURE) quickMenu.append(btnGenAI)
-    quickMenu.append(btnAnon, btnGlobal)
+    quickMenu.append(btnNearby, btnAnon, btnGlobal)
     this.card_list.append(quickMenu)
     btnGenAI.onclick = async () => {
       if (this.isLocked) return
@@ -212,7 +216,7 @@ export default class Chats implements PrimaryClass {
       if (matchesType && matchesSearch) chat.show()
       else chat.hide()
     })
-    this.card_list.querySelectorAll(".btn-global, .btn-genai, .btn-anon").forEach((card) => {
+    this.card_list.querySelectorAll(".btn-global, .btn-genai, .btn-anon, .btn-nearby").forEach((card) => {
       const el = card as HTMLElement
       el.style.display = !this.searchQuery || (el.textContent || "").toLowerCase().includes(this.searchQuery) ? "" : "none"
     })

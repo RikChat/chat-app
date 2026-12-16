@@ -2963,3 +2963,29 @@ img { content-visibility:auto; }
 // Jarak aman pesan terakhir dari kolom tulis.
 .Room .mid .chatlist { padding-bottom:30px !important; box-sizing:border-box; }
 .Room .mid .chatlist .card:last-child { margin-bottom:10px; }
+
+// Pengguna Sekitar.
+.Chats .card-list .quick-menu > .btn-nearby { background:linear-gradient(135deg,#ecfdf5,#d1fae5); color:#065f46; }
+.nearby-overlay { position:fixed; inset:0; z-index:1850; display:flex; align-items:flex-end; justify-content:center; background:rgba(20,10,45,.48); backdrop-filter:blur(6px); }
+.nearby-sheet { width:min(540px,100%); max-height:90dvh; overflow:auto; padding:22px; border-radius:30px 30px 0 0; background:var(--ios-surface-solid,#fff); color:var(--ios-text,#171321); box-sizing:border-box; }
+.nearby-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.nearby-head h2 { margin:0; font-size:24px; }
+.nearby-head p { margin:4px 0 0; color:var(--ios-secondary); }
+.nearby-close { flex:0 0 38px; width:38px; height:38px; border:0; border-radius:50%; background:var(--ios-fill); color:var(--ios-text); cursor:pointer; }
+.nearby-content { margin-top:18px; }
+.nearby-hero { width:76px; height:76px; margin:4px auto 16px; display:grid; place-items:center; border-radius:50%; background:linear-gradient(145deg,#34d399,#059669); color:#fff; font-size:34px; box-shadow:0 16px 34px rgba(5,150,105,.28); }
+.nearby-note,.nearby-summary,.nearby-message { color:var(--ios-secondary); line-height:1.55; text-align:center; }
+.nearby-message { color:#b45309; font-weight:700; }
+.nearby-label { margin:20px 0 10px; font-weight:850; }
+.nearby-radii { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+.nearby-radii button { padding:11px 4px; border:0; border-radius:999px; background:var(--ios-fill); color:var(--ios-text); font:inherit; font-weight:800; cursor:pointer; }
+.nearby-radii button.selected { background:#059669; color:#fff; }
+.nearby-primary { width:100%; margin-top:20px; padding:16px; border:0; border-radius:999px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; font:inherit; font-weight:900; cursor:pointer; }
+.nearby-off { width:100%; margin-top:6px; padding:13px; border:0; background:transparent; color:var(--ios-secondary); font:inherit; font-weight:800; cursor:pointer; }
+.nearby-loading { padding:54px 10px; text-align:center; color:var(--ios-secondary); }
+.nearby-loading i { display:block; margin-bottom:16px; color:#059669; font-size:44px; }
+.nearby-user { width:100%; display:flex; align-items:center; gap:13px; margin-top:10px; padding:12px; border:0; border-radius:22px; background:var(--ios-fill); color:var(--ios-text); font:inherit; text-align:left; cursor:pointer; box-sizing:border-box; }
+.nearby-user img { width:54px; height:54px; border-radius:50%; object-fit:cover; }
+.nearby-user-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.nearby-user-text b,.nearby-user-text small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nearby-user-text small { color:var(--ios-secondary); }
