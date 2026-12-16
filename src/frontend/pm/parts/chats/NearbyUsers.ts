@@ -73,6 +73,7 @@ export default class NearbyUsers {
       this.renderIntro("Lokasimu sudah disembunyikan dari Pengguna Sekitar.")
     }
     this.body.append(this.header(), content)
+    this.body.scrollTop = 0
   }
   private search(): void {
     if (!navigator.geolocation) {
@@ -83,6 +84,7 @@ export default class NearbyUsers {
     const loading = kel("div", "nearby-loading")
     loading.innerHTML = `<i class="fa-solid fa-location-dot"></i><b>Mencari pengguna sekitar…</b><p>Izinkan akses lokasi saat diminta.</p>`
     this.body.append(this.header(), loading)
+    this.body.scrollTop = 0
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const result = await xhr.post("/x/account/nearby", {
@@ -139,5 +141,6 @@ export default class NearbyUsers {
     again.onclick = () => this.renderIntro()
     content.append(again)
     this.body.append(this.header(), content)
+    this.body.scrollTop = 0
   }
 }

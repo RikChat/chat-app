@@ -3126,3 +3126,4 @@ img { content-visibility:auto; }
 /* Panel Pengguna Sekitar selalu terlihat penuh di viewport. */
 .nearby-overlay { align-items:stretch !important; }
 .nearby-sheet { position:fixed !important; left:50% !important; bottom:0 !important; transform:translateX(-50%) !important; width:min(540px,100vw) !important; height:min(88dvh,760px) !important; max-height:calc(100dvh - 18px) !important; overflow-y:auto !important; overscroll-behavior:contain; padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important; z-index:1851; }
+.nearby-sheet { height:auto !important; min-height:min(520px,72dvh); }
