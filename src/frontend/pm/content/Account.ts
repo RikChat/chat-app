@@ -268,6 +268,16 @@ export default class Account implements PrimaryClass {
             await load()
           }
           actions.append(banBtn)
+          const deleteBtn = kel("button", "admin-action danger", { e: `<i class="fa-solid fa-trash"></i>` }) as HTMLButtonElement
+          deleteBtn.title = "Hapus akun permanen"
+          deleteBtn.onclick = async () => {
+            const yes = await modal.confirm(`Hapus akun @${user.username} permanen? Akun ini tidak bisa dikembalikan.`)
+            if (!yes) return
+            const result = await modal.loading(xhr.post("/x/admin/delete-user", { uid: user.id }))
+            if (!result?.ok) return modal.alert("Gagal menghapus akun")
+            await load()
+          }
+          actions.append(deleteBtn)
         }
         row.append(img, info, actions)
         usersBox.append(row)

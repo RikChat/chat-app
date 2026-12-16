@@ -1,4 +1,4 @@
-import { kvGet, kvSet, storageEnabled } from "./storage"
+import { kvDel, kvGet, kvSet, storageEnabled } from "./storage"
 
 // Foto profil disimpan sebagai file kecil per pengguna di Blob privat dan
 // upload-nya ditunggu sampai selesai sebelum server menjawab sukses.
@@ -38,4 +38,9 @@ export async function loadProfilePhoto(uid: string): Promise<StoredProfile | nul
   } catch {
     return hit?.value || null
   }
+}
+
+export async function deleteProfilePhoto(uid: string): Promise<void> {
+  cache.delete(uid)
+  if (storageEnabled() && /^\d+$/.test(uid)) await kvDel(blobPath(uid))
 }

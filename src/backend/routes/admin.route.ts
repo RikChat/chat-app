@@ -1,5 +1,5 @@
 import express, { NextFunction, Request, Response, Router } from "express"
-import { adminBroadcast, adminDeleteMessage, adminOverview, adminSetBadge, adminSetBan, isAdmin } from "../controller/admin.controller"
+import { adminBroadcast, adminDeleteMessage, adminDeleteUser, adminOverview, adminSetBadge, adminSetBan, isAdmin } from "../controller/admin.controller"
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 
@@ -29,6 +29,11 @@ router.post("/badge", express.json({ limit: "10KB" }), (req: Request, res: Respo
 
 router.post("/broadcast", express.json({ limit: "20KB" }), async (req: Request, res: Response) => {
   const result = rep(await adminBroadcast(<string>req.user?.id, req.body?.title, req.body?.body))
+  res.status(result.code).json(result)
+})
+
+router.post("/delete-user", express.json({ limit: "10KB" }), async (req: Request, res: Response) => {
+  const result = rep(await adminDeleteUser(<string>req.user?.id, String(req.body?.uid || "")))
   res.status(result.code).json(result)
 })
 

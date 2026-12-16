@@ -1,6 +1,7 @@
 import db from "../main/db"
 import { notifyUser } from "../main/notifications"
 import { presenceOf } from "../main/presenceStore"
+import { deleteProfilePhoto } from "../main/profileStore"
 import zender, { zenderGlobal } from "../main/zender"
 import { IMessageKeyB } from "../types/db.types"
 import { IRepTempB } from "../types/validate.types"
@@ -102,4 +103,30 @@ export function adminDeleteMessage(chatkey: string, messageid: string): IRepTemp
   room[messageid] = { ...room[messageid], d: true, txt: undefined, ty: undefined, i: undefined }
   db.fileSet(chatkey, "room", room)
   return { code: 200, data: { chatkey, messageid } }
+}
+
+export async function adminDeleteUser(adminId: string, uid: string): Promise<IRepTempB> {
+  const user = db.ref.u[uid]
+  if (!user) return { code: 404, msg: "FIND_NOTFOUND" }
+  if (uid === adminId || user.admin) return { code: 403, msg: "ADMIN_PROTECTED" }
+  const deleted = { id: uid, username: user.uname, displayname: user.dname }
+  delete db.ref.u[uid]
+  for (const other of Object.values(db.ref.u)) {
+    if (other.req) other.req = other.req.filter((id) => id !== uid)
+  }
+  for (const chat of Object.values(db.ref.c || {})) chat.u = (chat.u || []).filter((id) => id !== uid)
+  for (const [postid, post] of Object.entries(db.ref.p || {})) {
+    if (post.u === uid) { delete db.ref.p[postid]; continue }
+    if (post.l) post.l = post.l.filter((id) => id !== uid)
+    if (post.c) for (const [commentid, comment] of Object.entries(post.c)) if (comment.u === uid) delete post.c[commentid]
+  }
+  for (const [storyid, story] of Object.entries(db.ref.s || {})) {
+    if (story.u === uid) { delete db.ref.s[storyid]; continue }
+    if (story.v) story.v = story.v.filter((id) => id !== uid)
+  }
+  if (db.ref.n) delete db.ref.n[uid]
+  for (const call of Object.values(db.ref.v || {})) call.u = (call.u || []).filter((participant) => participant.id !== uid)
+  db.save("u", "c", "p", "s", "n")
+  await deleteProfilePhoto(uid).catch(() => undefined)
+  return { code: 200, data: { user: deleted } }
 }
