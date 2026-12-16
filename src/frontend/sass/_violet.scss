@@ -2934,3 +2934,12 @@ img { content-visibility:auto; }
 .Chats .quick-text b { font-size:16px; line-height:1.15; }
 .Chats .quick-text small { font-size:12px; line-height:1.25; opacity:.78; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .Chats .quick-arrow { font-size:13px; opacity:.65; }
+
+// Alert update terbaru + tombol relog.
+.update-alert { position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(20,10,45,.52); backdrop-filter:blur(6px); box-sizing:border-box; }
+.update-alert-card { width:min(420px,100%); padding:28px 24px 22px; border-radius:30px; background:var(--ios-surface-solid,#fff); color:var(--ios-text,#171321); text-align:center; box-shadow:0 24px 60px rgba(36,18,63,.35); }
+.update-alert-icon { width:72px; height:72px; margin:0 auto 16px; display:grid; place-items:center; border-radius:24px; background:linear-gradient(145deg,#8b5cf6,#5b21b6); color:#fff; font-size:32px; box-shadow:0 14px 30px rgba(124,58,237,.35); }
+.update-alert-card h2 { margin:0 0 10px; font-size:23px; }
+.update-alert-card p { margin:0 0 22px; line-height:1.55; color:var(--ios-secondary,#6b6478); }
+.update-alert-primary { width:100%; border:0; border-radius:999px; padding:15px; background:var(--violet,#7c3aed); color:#fff; font:inherit; font-weight:850; cursor:pointer; }
+.update-alert-later { width:100%; border:0; border-radius:999px; padding:13px; margin-top:8px; background:transparent; color:var(--ios-secondary,#6b6478); font:inherit; font-weight:750; cursor:pointer; }

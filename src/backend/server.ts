@@ -125,6 +125,18 @@ app.use("/x/anon", anonRouter)
 app.use("/file", fileRouter)
 app.use("/invite", inviteRouter)
 
+app.get("/x/version", (_req: Request, res: Response) => {
+  let version = ""
+  try {
+    const html = fs.readFileSync(path.join(projectRoot, "views", "app.ejs"), "utf-8")
+    version = html.match(/app-[a-f0-9]+\.js/)?.[0] || ""
+  } catch {
+    version = ""
+  }
+  res.setHeader("Cache-Control", "no-store")
+  res.json({ ok: true, version })
+})
+
 app.get("/app", (req: Request, res: Response) => {
   res.render("app")
   return
