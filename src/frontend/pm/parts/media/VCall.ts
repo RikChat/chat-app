@@ -83,13 +83,20 @@ export default class VCall {
     this.btnMinimize.innerHTML = '<i class="fa-solid fa-chevron-down fa-fw"></i>'
     this.btnMinimize.title = "Kembali ke dashboard"
     this.btnMinimize.setAttribute("aria-label", "Kembali ke dashboard")
+    const avatar = kel("img", "call-avatar", {
+      a: {
+        src: this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg?v=2",
+        alt: this.user.displayname || this.user.username
+      }
+    }) as HTMLImageElement
+    avatar.onerror = () => (avatar.src = "/assets/user.jpg?v=2")
     const caller = kel("div", "caller")
     const displayName = kel("div", "displayname")
     displayName.innerText = this.user.displayname
     if (this.user.badges) setbadge(displayName, this.user.badges)
     this.timestamp = kel("div", "ts", { e: lang.CALL_PREPARING })
     caller.append(displayName, this.timestamp)
-    detail.append(this.btnMinimize, caller)
+    detail.append(this.btnMinimize, avatar, caller)
   }
   writeActions(): void {
     const bottom = kel("div", "bottom")
