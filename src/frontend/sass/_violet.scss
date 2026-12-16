@@ -3104,3 +3104,6 @@ img { content-visibility:auto; }
 .call.minimized .bottom .act-list .call-act { display:none; }
 .call.minimized .bottom .act-list .call-act:has(.btn-hangup) { display:flex; opacity:1; pointer-events:auto; }
 .call.minimized::before { width:92px; height:92px; right:34px; top:-58px; opacity:.55; }
+
+/* Bar panggilan dikunci ke viewport agar tidak hilang oleh layout dashboard. */
+.call.minimized { position:fixed; top:calc(env(safe-area-inset-top) + 8px); left:12px; right:12px; z-index:999; }
