@@ -190,9 +190,8 @@ export function nearbyUsers(uid: string, s: { lat: number; lng: number; radiusKm
   const roundedLng = Math.round(lng * 1000) / 1000
   db.ref.u[uid].loc = { lat: roundedLat, lng: roundedLng, ts: Date.now(), visible: s.visible !== false }
   db.save("u")
-  const cutoff = Date.now() - 24 * 60 * 60 * 1000
   const users = Object.values(db.ref.u)
-    .filter((user) => user.id !== uid && !user.banned && user.loc?.visible && user.loc.ts >= cutoff)
+    .filter((user) => user.id !== uid && !user.banned && user.loc?.visible)
     .map((user) => {
       const distance = distanceKm(roundedLat, roundedLng, user.loc!.lat, user.loc!.lng)
       return {
@@ -202,7 +201,8 @@ export function nearbyUsers(uid: string, s: { lat: number; lng: number; radiusKm
         image: user.img,
         bio: user.bio,
         badges: user.b,
-        distanceKm: distance < 1 ? 0.5 : Math.round(distance)
+        distanceKm: distance < 1 ? 0.5 : Math.round(distance),
+        updatedAt: user.loc!.ts
       }
     })
     .filter((user) => user.distanceKm <= radiusKm)

@@ -13,6 +13,7 @@ import FolderCard from "../parts/chats/FolderCard"
 import Stories from "../parts/chats/Stories"
 import AnonChat from "../parts/chats/AnonChat"
 import NearbyUsers from "../parts/chats/NearbyUsers"
+import { refreshNearbyIfEnabled } from "../../manager/nearby"
 import FolderAPI from "../props/chats/FolderAPI"
 import noMessage from "../../helper/noMessage"
 import xhr from "../../helper/xhr"
@@ -277,6 +278,7 @@ export default class Chats implements PrimaryClass {
     epm().append(this.el)
     this.writeTypeList()
     this.writeChatList()
+    refreshNearbyIfEnabled()
     this.stories.start()
     this.setTypeList(this.folders.enabled)
   }
