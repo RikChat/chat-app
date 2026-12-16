@@ -372,23 +372,49 @@ export default class Account implements PrimaryClass {
             this.isLocked = false
             return
           }
-          const imgbuffer: string | undefined = await new Promise((resolve) => {
-            const reader = new FileReader()
-            reader.onload = () => {
-              return resolve(reader.result?.toString())
+          // Foto kamera HP sering 3-10 MB. Kecilkan dulu sebelum upload:
+          // sisi terpanjang maks 800px dan JPEG diturunkan kualitasnya
+          // sampai aman, supaya server/storage tidak menolak atau timeout
+          // lalu hanya menampilkan alert "Terjadi kesalahan".
+          let imgsrc = ""
+          let uploadName = file.name
+          try {
+            const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions).catch(() => createImageBitmap(file))
+            const maxSide = 800
+            const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+            const width = Math.max(1, Math.round(bitmap.width * scale))
+            const height = Math.max(1, Math.round(bitmap.height * scale))
+            const canvas = document.createElement("canvas")
+            canvas.width = width
+            canvas.height = height
+            const ctx = canvas.getContext("2d")
+            if (!ctx) throw new Error("canvas")
+            ctx.fillStyle = "#ffffff"
+            ctx.fillRect(0, 0, width, height)
+            ctx.drawImage(bitmap, 0, 0, width, height)
+            bitmap.close()
+            imgsrc = canvas.toDataURL("image/jpeg", 0.85)
+            for (const quality of [0.75, 0.65, 0.55, 0.45]) {
+              if (imgsrc.length < 900000) break
+              imgsrc = canvas.toDataURL("image/jpeg", quality)
             }
-            reader.readAsDataURL(file)
-          })
+            uploadName = `${file.name.replace(/\.[a-zA-Z0-9]+$/, "") || "profil"}.jpg`
+          } catch {
+            imgsrc = await new Promise<string>((resolve) => {
+              const reader = new FileReader()
+              reader.onload = () => resolve(reader.result?.toString() || "")
+              reader.onerror = () => resolve("")
+              reader.readAsDataURL(file)
+            })
+          }
 
-          if (!imgbuffer) {
+          if (!imgsrc) {
             await modal.alert({ ic: "image-slash", msg: lang.IMG_ERR })
             this.isLocked = false
             return
           }
 
-          const imgsrc = imgbuffer
-
-          const setImg = await modal.loading(xhr.upload("/x/account/set-img", { img: imgsrc, name: file.name }, true), lang.UPLOADING)
+          const setImg = await modal.loading(xhr.upload("/x/account/set-img", { img: imgsrc, name: uploadName }, true), lang.UPLOADING)
           if (setImg?.code === 413) {
             await modal.alert(lang.ACC_FILE_LIMIT.replace(/{SIZE}/g, "2.5MB"))
             this.isLocked = false

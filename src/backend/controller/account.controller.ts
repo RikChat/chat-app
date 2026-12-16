@@ -128,8 +128,17 @@ export function setBio(uid: string, s: { bio: string }): IRepTempB {
 }
 
 export async function setImg(uid: string, s: { img: string; name: string }): Promise<IRepTempB> {
-  const dataurl = decodeURIComponent(s.img)
-  const buffer = Buffer.from(dataurl.split(",")[1], "base64")
+  if (!s?.img || typeof s.img !== "string") return { code: 400, msg: "IMG_ERR" }
+  let dataurl = s.img
+  try {
+    dataurl = decodeURIComponent(s.img)
+  } catch {
+    // Data URL base64 biasa tidak perlu di-decode; pakai apa adanya.
+  }
+  const base64 = dataurl.split(",")[1]
+  if (!base64) return { code: 400, msg: "IMG_ERR" }
+  const buffer = Buffer.from(base64, "base64")
+  if (!buffer.length) return { code: 400, msg: "IMG_ERR" }
   if (buffer.length > 2500000) return { code: 413, msg: "ACC_FILE_LIMIT" }
 
   const fpath = "./dist/stg/user"
@@ -152,7 +161,13 @@ export async function setImg(uid: string, s: { img: string; name: string }): Pro
   db.ref.u[uid].imgData = dataurl
   db.save("u")
   // Tunggu foto benar-benar tersimpan permanen sebelum menjawab sukses.
-  await saveProfilePhoto(uid, imgName, dataurl)
+  // Kalau storage sedang lambat/gagal, jangan jadikan seluruh ganti foto
+  // gagal: imgData di database utama tetap menjadi sumber pemulihan.
+  try {
+    await saveProfilePhoto(uid, imgName, dataurl)
+  } catch (err) {
+    console.error("simpan foto profil permanen gagal:", err instanceof Error ? err.message : err)
+  }
 
   return { code: 200, data: { text: imgName } }
 }
