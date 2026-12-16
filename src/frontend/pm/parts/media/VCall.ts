@@ -40,6 +40,7 @@ export default class VCall {
   private connected: boolean
   private destroyed: boolean
   private upgrading: boolean
+  private upgradeWaitTimer: ReturnType<typeof setTimeout> | null
   constructor(s: { user: IUserF; video?: boolean }) {
     this.user = s.user
     this.isLocked = false
@@ -54,6 +55,7 @@ export default class VCall {
     this.connected = false
     this.destroyed = false
     this.upgrading = false
+    this.upgradeWaitTimer = null
     this.run()
   }
   private createElement(): void {
@@ -79,6 +81,8 @@ export default class VCall {
 
     this.btnMinimize = kel("div", "btn btn-minimize")
     this.btnMinimize.innerHTML = '<i class="fa-solid fa-chevron-down fa-fw"></i>'
+    this.btnMinimize.title = "Kembali ke dashboard"
+    this.btnMinimize.setAttribute("aria-label", "Kembali ke dashboard")
     const caller = kel("div", "caller")
     const displayName = kel("div", "displayname")
     displayName.innerText = this.user.displayname
@@ -109,7 +113,32 @@ export default class VCall {
   }
   private writeInitialVideos(): void {
     this.videosRenderer = kel("div", "videos")
-    this.el.append(this.videosRenderer)
+    const top = qutor(".top", this.el)
+    if (top) this.el.insertBefore(this.videosRenderer, top)
+    else this.el.append(this.videosRenderer)
+  }
+  private setUpgradeWaiting(waiting: boolean): void {
+    let card = qutor(".upgrade-waiting", this.actInfo)
+    if (this.upgradeWaitTimer) {
+      clearTimeout(this.upgradeWaitTimer)
+      this.upgradeWaitTimer = null
+    }
+    if (!waiting) {
+      card?.remove()
+      return
+    }
+    if (!card) {
+      card = kel("div", "card upgrade-waiting")
+      this.actInfo.append(card)
+    }
+    card.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Menunggu lawan menerima video...</span>'
+    this.upgradeWaitTimer = setTimeout(() => {
+      const current = qutor(".upgrade-waiting span", this.actInfo)
+      if (current) current.textContent = "Lawan belum menerima video. Kamu tetap bisa kembali atau membatalkan panggilan."
+    }, 20000)
+  }
+  clearUpgradeWaiting(): void {
+    this.setUpgradeWaiting(false)
   }
   private renderPeerVideo(): void {
     const peerParent = this.videosRenderer ? qutor(".user", this.videosRenderer) || kel("div", "user") : kel("div", "user")
@@ -201,9 +230,11 @@ export default class VCall {
       this.ensureVideoUI()
       this.updateCameraButton()
       await this.peer.answerUpgrade(this.mediaStream, offer)
+      this.peer.send("video-accepted")
       this.peer.send("camera-" + (this.camera ? "on" : "off"))
     } finally {
       this.upgrading = false
+    this.upgradeWaitTimer = null
     }
   }
   private async setMediaStream(): Promise<void> {
@@ -286,10 +317,12 @@ export default class VCall {
             this.camera = true
             this.ensureVideoUI()
             this.updateCameraButton()
+            this.setUpgradeWaiting(true)
             await this.peer.upgradeToVideo(this.mediaStream)
             this.peer.send("camera-on")
           } finally {
             this.upgrading = false
+    this.upgradeWaitTimer = null
           }
           return
         }
@@ -417,6 +450,10 @@ export default class VCall {
       clearTimeout(this.calltimeout)
       this.calltimeout = null
     }
+    if (this.upgradeWaitTimer) {
+      clearTimeout(this.upgradeWaitTimer)
+      this.upgradeWaitTimer = null
+    }
     if (this.callinterval) {
       clearInterval(this.callinterval)
       this.callinterval = null
@@ -463,7 +500,10 @@ export default class VCall {
       },
       onStream: (stream) => {
         if (this.destroyed) return
-        if (stream.getVideoTracks().length) this.ensureVideoUI(stream)
+        if (stream.getVideoTracks().length) {
+          this.clearUpgradeWaiting()
+          this.ensureVideoUI(stream)
+        }
         if (!this.peerMedia) {
           if (this.videoCall) {
             const video = document.createElement("video")
@@ -491,6 +531,9 @@ export default class VCall {
       },
       onMessage: (message) => {
         switch (message) {
+          case "video-accepted":
+            this.clearUpgradeWaiting()
+            break
           case "camera-on":
             this.infoCam(false)
             break

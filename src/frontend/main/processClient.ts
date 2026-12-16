@@ -471,7 +471,10 @@ class ProcessClient {
   }
   private "upgrade-answer"(s: ICallUpdateF): void {
     const vcall = userState.media as VCall | null
-    if (vcall && s.user.id === vcall.user.id) void vcall.peer.handleSignal(s)
+    if (vcall && s.user.id === vcall.user.id) {
+      vcall.clearUpgradeWaiting()
+      void vcall.peer.handleSignal(s)
+    }
   }
   private hangup(s: ICallUpdateF): void {
     const vcall = userState.media as VCall | null

@@ -3054,3 +3054,10 @@ img { content-visibility:auto; }
   .Chats .type-list { gap:4px; padding-left:12px; padding-right:12px; }
   .Chats .type-list .card.folder-chip { font-size:11.5px; padding:0 3px; }
 }
+
+/* Kontrol panggilan selalu di atas video, termasuk setelah beralih dari suara. */
+.call .background { z-index:0; }
+.call .videos { z-index:1; pointer-events:none; }
+.call .top,.call .bottom { z-index:5; }
+.call .top .btn,.call .bottom .btn { pointer-events:auto; }
+.call .act-info .card.upgrade-waiting { max-width:min(320px,calc(100vw - 32px)); line-height:1.35; }
