@@ -38,6 +38,7 @@ export default class RoomForm {
     this.textarea.id = "content-input" + this.room.data.id + Date.now().toString(36)
     this.textarea.maxLength = 500
     this.textarea.placeholder = lang.TYPE_HERE
+    this.textarea.rows = 1
     const etextbox = kel("div", "textbox", { e: this.textarea })
     this.btnAttach = kel("div", "btn btn-attach", { e: `<i class="fa-solid fa-paperclip"></i>` })
     this.btnImage = kel("div", "btn btn-image", { e: `<i class="fa-solid fa-camera-retro"></i>` })
@@ -190,10 +191,15 @@ export default class RoomForm {
     const editHeight: number = this.edit?.html.clientHeight || 0
     const mediaHeight: number = attachHeight + replyHeight + editHeight
 
-    this.textarea.style.height = "24px"
-    const textareaHeight = this.textarea.scrollHeight > 80 ? 80 : this.textarea.scrollHeight
+    // Kotak teks mengikuti panjang isi sampai 6 baris. Lewat dari itu
+    // teks bisa digulir di dalam kotak, bukan keluar/terpotong bubble.
+    this.textarea.style.height = "auto"
+    const maxTextareaHeight = 132
+    const textareaHeight = Math.min(Math.max(this.textarea.scrollHeight, 24), maxTextareaHeight)
     this.textarea.style.height = `${textareaHeight}px`
-    const currHeight: number = textareaHeight < 30 ? textareaHeight + mediaHeight + 31 : textareaHeight + mediaHeight + 24
+    this.textarea.style.overflowY = this.textarea.scrollHeight > maxTextareaHeight ? "auto" : "hidden"
+    this.el.querySelector(".input")?.classList.toggle("multiline", textareaHeight > 34)
+    const currHeight: number = textareaHeight + mediaHeight + 22
     this.room.resizeMiddle(currHeight)
   }
   private autofocus(): void {
@@ -220,6 +226,7 @@ export default class RoomForm {
     this.createElement()
     this.bottom.append(this.el)
     this.btnListener()
+    this.growArea()
     this.firstFocus()
   }
 }
