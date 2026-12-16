@@ -1,5 +1,5 @@
 function currentVersion(): string {
-  const script = document.querySelector('script[src*="/assets/app-"]') as HTMLScriptElement | null
+  const script = document.querySelector('script[src*="/bundle/app-"]') as HTMLScriptElement | null
   const match = script?.src.match(/app-[a-f0-9]+\.js/)
   return match?.[0] || ""
 }
