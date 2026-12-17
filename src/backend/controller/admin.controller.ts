@@ -59,6 +59,7 @@ export function adminOverview(): IRepTempB {
         verified: users.filter((user) => user.badges.includes(6)).length,
         posts: Object.keys(db.ref.p || {}).length,
         stories: Object.keys(db.ref.s || {}).length,
+        channels: Object.keys(db.ref.h || {}).length,
         chats: Object.keys(db.ref.c || {}).length
       },
       users,
@@ -129,9 +130,21 @@ export async function adminDeleteUser(adminId: string, uid: string): Promise<IRe
     if (story.u === uid) { delete db.ref.s[storyid]; continue }
     if (story.v) story.v = story.v.filter((id) => id !== uid)
   }
+  for (const [channelid, channel] of Object.entries(db.ref.h || {})) {
+    if (channel.owner === uid && !channel.official) { delete db.ref.h[channelid]; continue }
+    channel.followers = (channel.followers || []).filter((id) => id !== uid)
+    if (channel.admins) channel.admins = channel.admins.filter((id) => id !== uid)
+    if (channel.reports) channel.reports = channel.reports.filter((id) => id !== uid)
+    for (const [postid, post] of Object.entries(channel.posts || {})) {
+      if (post.u === uid) { delete channel.posts[postid]; continue }
+      if (post.l) post.l = post.l.filter((id) => id !== uid)
+      if (post.reports) post.reports = post.reports.filter((id) => id !== uid)
+      if (post.c) for (const [commentid, comment] of Object.entries(post.c)) if (comment.u === uid) delete post.c[commentid]
+    }
+  }
   if (db.ref.n) delete db.ref.n[uid]
   for (const call of Object.values(db.ref.v || {})) call.u = (call.u || []).filter((participant) => participant.id !== uid)
-  db.save("u", "c", "p", "s", "n")
+  db.save("u", "c", "p", "s", "n", "h")
   await deleteProfilePhoto(uid).catch(() => undefined)
   return { code: 200, data: { user: deleted } }
 }

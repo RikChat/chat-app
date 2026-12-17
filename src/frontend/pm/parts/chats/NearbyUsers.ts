@@ -10,6 +10,7 @@ type NearbyUser = {
   displayname: string
   image?: string
   bio?: string
+  mood?: string
   badges?: number[]
   distanceKm: number
   updatedAt?: number
@@ -128,7 +129,7 @@ export default class NearbyUsers {
       const detail = kel("small")
       const age = user.updatedAt ? Date.now() - user.updatedAt : 0
       const ageText = age < 60 * 60 * 1000 ? "baru saja" : age < 24 * 60 * 60 * 1000 ? `${Math.floor(age / (60 * 60 * 1000))} jam lalu` : `${Math.floor(age / (24 * 60 * 60 * 1000))} hari lalu`
-      detail.textContent = `@${user.username} · sekitar ${user.distanceKm < 1 ? "kurang dari 1" : user.distanceKm} km · lokasi ${ageText}`
+      detail.textContent = `${user.mood ? `${user.mood} · ` : ""}@${user.username} · sekitar ${user.distanceKm < 1 ? "kurang dari 1" : user.distanceKm} km · lokasi ${ageText}`
       text.append(name, detail)
       const arrow = kel("i", "fa-solid fa-chevron-right")
       row.append(img, text, arrow)

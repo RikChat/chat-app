@@ -1,6 +1,7 @@
 import express, { Request, Response, Router } from "express"
 import { groupFile, langFile, postFile, roomFile, userFile, userImageData } from "../controller/file.controller"
 import { storyFile, storyFileData } from "../controller/stories.controller"
+import { channelFile, channelFileData } from "../controller/channels.controller"
 import { isUser } from "../main/middlewares"
 import { loadProfilePhoto } from "../main/profileStore"
 
@@ -137,5 +138,22 @@ router.get("/story/:storyid/:filename", async (req: Request, res: Response) => {
     return
   }
   res.setHeader("Content-Length", String(data.buffer.length))
+  res.send(data.buffer)
+})
+
+router.get("/channel/:channelid/:postid/:filename", async (req: Request, res: Response) => {
+  const { channelid, postid, filename } = req.params as { [key: string]: string }
+  const file = channelFile(channelid, postid, filename)
+  if (file) {
+    res.sendFile(file, { root: "./", headers: { "Cache-Control": "private, max-age=86400" } })
+    return
+  }
+  const data = await channelFileData(channelid, postid, filename)
+  if (!data) {
+    res.sendStatus(404)
+    return
+  }
+  res.setHeader("Content-Type", data.type)
+  res.setHeader("Cache-Control", "private, max-age=86400")
   res.send(data.buffer)
 })

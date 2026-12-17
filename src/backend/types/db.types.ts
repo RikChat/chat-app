@@ -44,6 +44,8 @@ export interface IUserB {
   uname: string
   dname: string
   bio?: string
+  mood?: string
+  moodTs?: number
   b?: number[]
   data: IUserTempB[]
   socket?: string
@@ -137,6 +139,35 @@ export interface Call {
   u: Array<{ id: string; j: boolean }>
 }
 
+export interface ChannelComment {
+  u: string
+  txt: string
+  ts: number
+}
+
+export interface ChannelPost {
+  u: string
+  ts: number
+  txt?: string
+  img?: string
+  l?: string[]
+  c?: { [key: string]: ChannelComment }
+  reports?: string[]
+}
+
+export interface PublicChannel {
+  owner: string
+  name: string
+  desc?: string
+  icon?: string
+  official?: boolean
+  followers: string[]
+  admins?: string[]
+  posts: { [key: string]: ChannelPost }
+  reports?: string[]
+  ts: number
+}
+
 export type Databases = {
   u: { [key: string]: IUserB }
   t: { [key: string]: TemporaryAuth }
@@ -146,6 +177,7 @@ export type Databases = {
   v: { [key: string]: Call }
   n: { [key: string]: NotificationEventB[] }
   k: { v?: number; g?: number; broadcasts?: Array<{ id: string; title: string; body: string; ts: number }> }
+  h: { [key: string]: PublicChannel }
 }
 
 export type AIChat = {

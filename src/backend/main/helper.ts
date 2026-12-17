@@ -135,7 +135,8 @@ export function convertUser(user_id: string): IRoomDataF {
     badges: user.b,
     type: "user",
     online: presence.online,
-    lastSeen: presence.lastSeen
+    lastSeen: presence.lastSeen,
+    mood: user.mood
   }
 }
 export function convertGroup(group_id: string): IRoomDataF {

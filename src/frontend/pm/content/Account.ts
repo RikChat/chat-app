@@ -8,6 +8,7 @@ import adap from "../../main/adaptiveState"
 import userState from "../../main/userState"
 import db from "../../manager/db"
 import { PrimaryClass } from "../../types/userState.types"
+import { MOOD_PRESETS, moodIcon } from "../../helper/mood"
 
 export default class Account implements PrimaryClass {
   readonly role: string
@@ -43,6 +44,7 @@ export default class Account implements PrimaryClass {
     this.renUname()
     this.renDname()
     this.renBio()
+    this.renMood()
     this.renEmails()
     if (db.me.admin || db.me.username === "admin") this.renAdmin()
     this.renDeveloper()
@@ -198,6 +200,58 @@ export default class Account implements PrimaryClass {
       })
       outer.append(this.btnBio)
     }
+  }
+  private renMood(): void {
+    let chp = qutor(".chp.usermood", this.wall)
+    if (!chp) {
+      chp = kel("div", "chp usermood")
+      this.wall.append(chp)
+    }
+    chp.innerHTML = ""
+    const outer = kel("div", "outer")
+    const title = kel("div", "chp-t", { e: "Mood & Activity" })
+    const note = kel("div", "mood-note", { e: "Pasang aktivitasmu supaya teman tahu kamu sedang apa. Tampil di profil dan header chat." })
+    const chips = kel("div", "mood-chips")
+    const save = async (mood: string) => {
+      if (this.isLocked) return
+      this.isLocked = true
+      const result = await xhr.post("/x/account/set-mood", { mood })
+      this.isLocked = false
+      if (!result?.ok) return modal.alert("Gagal menyimpan mood. Coba lagi ya.")
+      db.me.mood = result.data?.mood || undefined
+      this.renMood()
+    }
+    MOOD_PRESETS.forEach((preset) => {
+      const chip = kel("button", db.me.mood === preset.label ? "mood-chip on" : "mood-chip", {
+        e: `<i class="fa-solid ${preset.icon}"></i><span></span>`
+      }) as HTMLButtonElement
+      chip.type = "button"
+      ;(chip.querySelector("span") as HTMLSpanElement).textContent = preset.label
+      chip.onclick = () => save(db.me.mood === preset.label ? "" : preset.label)
+      chips.append(chip)
+    })
+    const customRow = kel("div", "mood-custom")
+    const customInput = kel("input", "mood-input", {
+      a: { type: "text", maxlength: "60", placeholder: "Atau tulis sendiri, mis. Lagi di konter" }
+    }) as HTMLInputElement
+    if (db.me.mood && !MOOD_PRESETS.some((preset) => preset.label === db.me.mood)) customInput.value = db.me.mood
+    const customBtn = kel("button", "mood-save", { e: "Simpan" }) as HTMLButtonElement
+    customBtn.type = "button"
+    customBtn.onclick = () => save(customInput.value.trim())
+    customRow.append(customInput, customBtn)
+    const current = kel("div", "mood-current")
+    if (db.me.mood) {
+      current.innerHTML = `<i class="fa-solid ${moodIcon(db.me.mood)}"></i><span></span>`
+      ;(current.querySelector("span") as HTMLSpanElement).textContent = `Sekarang: ${db.me.mood}`
+      const clear = kel("button", "mood-clear", { e: "Hapus" }) as HTMLButtonElement
+      clear.type = "button"
+      clear.onclick = () => save("")
+      current.append(clear)
+    } else {
+      current.textContent = "Belum memasang mood."
+    }
+    outer.append(title, note, chips, customRow, current)
+    chp.append(outer)
   }
   private renEmails(): void {
     const chpTitle = kel("div", "chp-t", { e: "Email" })

@@ -21,6 +21,7 @@ import noMessage from "../../helper/noMessage"
 import xhr from "../../helper/xhr"
 import adap from "../../main/adaptiveState"
 import Room from "../content/Room"
+import Channels from "../content/Channels"
 import { RikAIRoom } from "../../helper/AccountRikAI"
 
 const typeOrder: { [key: string]: number } = {
@@ -111,12 +112,15 @@ export default class Chats implements PrimaryClass {
     const btnNearby = kel("div", "btn btn-nearby")
     btnNearby.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-location-dot"></i></span><span class="quick-text"><b>Sekitar</b></span>'
     btnNearby.onclick = () => new NearbyUsers().run()
+    const btnChannel = kel("div", "btn btn-channel")
+    btnChannel.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-tower-broadcast"></i></span><span class="quick-text"><b>Channel</b></span>'
+    btnChannel.onclick = () => adap.swipe(new Channels({ classBefore: this }))
     const btnGlobal = kel("div", "btn btn-global")
     btnGlobal.innerHTML = '<span class="quick-icon"><i class="fa-solid fa-earth-asia"></i></span><span class="quick-text"><b>Global</b></span>'
 
     const quickMenu = kel("div", "quick-menu")
     if (appConfig.GEN_AI_FEATURE) quickMenu.append(btnGenAI)
-    quickMenu.append(btnNearby, btnAnon, btnGlobal)
+    quickMenu.append(btnNearby, btnAnon, btnChannel, btnGlobal)
     this.shortcut_list.replaceChildren(quickMenu)
     btnGenAI.onclick = async () => {
       if (this.isLocked) return

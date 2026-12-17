@@ -113,7 +113,10 @@ export default class RoomTab {
       if (typeof this.data.online === "boolean") applyPresence(this.data.id, this.data.online, this.data.lastSeen)
       const info = knownPresence(this.data.id)
       this.displayName.dataset.presenceText = this.data.id
-      this.displayName.innerText = presenceText(info)
+      const mood = this.data.mood || this.users.find((usr) => usr.id === this.data.id)?.mood
+      if (mood) this.displayName.dataset.mood = mood
+      else delete this.displayName.dataset.mood
+      this.displayName.innerText = mood ? `${presenceText(info)} · ${mood}` : presenceText(info)
       this.displayName.classList.toggle("is-online", info.online)
       this.displayName.classList.toggle("is-offline", !info.online)
       this.displayName.title = `@${this.data.short}`

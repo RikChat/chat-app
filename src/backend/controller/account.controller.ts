@@ -35,6 +35,7 @@ export async function getMe(uid: string): Promise<IRepTempB> {
     displayname: udb.dname as string,
     image: udb.img,
     bio: udb.bio,
+    mood: udb.mood,
     badges: udb.b,
     admin: Boolean(udb.admin),
     chatPrefs: udb.chatPrefs || {}
@@ -201,6 +202,7 @@ export function nearbyUsers(uid: string, s: { lat: number; lng: number; radiusKm
         displayname: user.dname,
         image: user.img,
         bio: user.bio,
+        mood: user.mood,
         badges: user.b,
         distanceKm: distance < 1 ? 0.5 : Math.round(distance),
         updatedAt: user.loc!.ts
@@ -245,4 +247,22 @@ export function setChatPref(uid: string, s: { roomId?: string; action?: string }
   else delete user.chatPrefs[roomId]
   db.save("u")
   return { code: 200, data: { roomId, pref: user.chatPrefs[roomId] || null } }
+}
+
+export const MOOD_PRESETS = ["Sedang santai", "Ingin ngobrol", "Sedang sibuk", "Open to chat"]
+
+export function setMood(uid: string, s: { mood?: unknown }): IRepTempB {
+  const user = db.ref.u[uid]
+  if (!user) return { code: 400 }
+  const raw = typeof s?.mood === "string" ? s.mood.replace(/\s+/g, " ").trim() : ""
+  if (raw.length > 60) return { code: 400, msg: "MOOD_LENGTH" }
+  if (!raw) {
+    delete user.mood
+    delete user.moodTs
+  } else {
+    user.mood = raw
+    user.moodTs = Date.now()
+  }
+  db.save("u")
+  return { code: 200, data: { mood: user.mood || "" } }
 }

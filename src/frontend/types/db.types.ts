@@ -22,6 +22,7 @@ export interface MeDB {
   email?: EmailProvider[]
   badges?: number[]
   bio?: string
+  mood?: string
   image?: string
   admin?: boolean
   req?: IUserF[]
@@ -34,6 +35,7 @@ export interface IUserF {
   displayname: string
   badges?: number[]
   bio?: string
+  mood?: string
   image?: string
   isFriend?: number
   online?: boolean
@@ -74,6 +76,7 @@ export interface IRoomDataF {
   link?: string
   online?: boolean
   lastSeen?: number
+  mood?: string
 }
 export interface IChatsF {
   r: IRoomDataF

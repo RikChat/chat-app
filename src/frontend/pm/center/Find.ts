@@ -8,6 +8,8 @@ import FindAPI from "../props/find/FindAPI"
 import FriendBuilder from "../props/friends/FriendBuilder"
 import { IUserF } from "../../types/db.types"
 import { PrimaryClass } from "../../types/userState.types"
+import adap from "../../main/adaptiveState"
+import Channels from "../content/Channels"
 
 export default class Find implements PrimaryClass {
   readonly role: string
@@ -34,8 +36,14 @@ export default class Find implements PrimaryClass {
       e: `<p><label for="search_id">${lang.FIND_ID}</label></p><input type="text" name="search_id" id="search_id" placeholder="${lang.TYPE_HERE}" maxLength="30" autocomplete="off"/><button class="btn"><i class="fa-solid fa-magnifying-glass"></i> ${lang.FIND_SEARCH}</button>`
     })
     searchBar2.append(form)
+    const channelBar = kel("div", "search find-channel")
+    const channelText = kel("p", null, { e: "Channel Publik" })
+    const channelNote = kel("small", "find-channel-note", { e: "Ikuti pengumuman dan komunitas pengguna Rik Free Chat." })
+    const btnChannel = kel("div", "btn btn-channel", { e: '<i class="fa-solid fa-tower-broadcast"></i> Buka Channel' })
+    btnChannel.onclick = () => adap.swipe(new Channels({ classBefore: this }))
+    channelBar.append(channelText, channelNote, btnChannel)
     const cardlist = kel("div", "card-list")
-    this.el.append(searchBar1, searchBar2, cardlist)
+    this.el.append(channelBar, searchBar1, searchBar2, cardlist)
     this.formListener(btnRandom, form, cardlist)
     const inp = form.querySelector("input")
     if (inp) this.focus(inp)

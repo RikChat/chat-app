@@ -55,7 +55,7 @@ export default class FriendBuilder {
     }
 
     this.displayName = kel("div", "last")
-    this.displayName.innerText = `@${this.user.username}`
+    this.displayName.innerText = this.user.mood ? `@${this.user.username} · ${this.user.mood}` : `@${this.user.username}`
 
     const edetail = kel("div", "detail")
     edetail.append(this.userName, this.displayName)

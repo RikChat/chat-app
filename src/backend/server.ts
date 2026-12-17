@@ -18,6 +18,7 @@ import storiesRouter from "./routes/stories.route"
 import notificationsRouter from "./routes/notifications.route"
 import adminRouter from "./routes/admin.route"
 import anonRouter from "./routes/anon.route"
+import channelsRouter from "./routes/channels.route"
 import cfg from "./main/cfg"
 import db from "./main/db"
 import { sessionUserBinder } from "./main/binder"
@@ -73,6 +74,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
         (req.path === "/x/auth/isUser" ||
           req.path === "/x/room/get-global" ||
           req.path === "/x/stories" ||
+          req.path.startsWith("/x/channels") ||
           req.path === "/x/notifications/events" ||
           req.path.startsWith("/file/story/"))) ||
       req.path.startsWith("/x/room/sendMessage/") ||
@@ -134,6 +136,7 @@ app.use("/x/stories", storiesRouter)
 app.use("/x/notifications", notificationsRouter)
 app.use("/x/admin", adminRouter)
 app.use("/x/anon", anonRouter)
+app.use("/x/channels", channelsRouter)
 app.use("/file", fileRouter)
 app.use("/invite", inviteRouter)
 

@@ -3279,3 +3279,89 @@ img { content-visibility:auto; }
     background: #fbbf24;
   }
 }
+
+/* Mood & Activity + Public Channels */
+.mood-pill { display:inline-flex; align-items:center; gap:7px; margin:8px auto 2px; padding:7px 13px; border-radius:999px; background:#ede9fe; color:#5b21b6; font-size:13px; font-weight:750; }
+.mood-pill i { color:#7c3aed; }
+.Account .usermood .mood-note { margin:4px 0 12px; color:var(--ios-secondary); font-size:13px; line-height:1.45; }
+.Account .mood-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.Account .mood-chip { display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border:1px solid var(--ios-separator,rgba(0,0,0,.08)); border-radius:999px; background:var(--ios-fill,rgba(124,58,237,.06)); color:var(--ios-text,#171321); font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+.Account .mood-chip i { color:#7c3aed; }
+.Account .mood-chip.on { border-color:transparent; background:linear-gradient(135deg,#7c3aed,#5b21b6); color:#fff; box-shadow:0 8px 20px rgba(124,58,237,.28); }
+.Account .mood-chip.on i { color:#fff; }
+.Account .mood-custom { display:flex; gap:8px; margin-top:12px; }
+.Account .mood-input { flex:1; min-width:0; padding:12px 14px; border:1px solid var(--ios-separator,rgba(0,0,0,.08)); border-radius:14px; background:var(--ios-surface-solid,#fff); color:var(--ios-text,#171321); font:inherit; font-size:14px; box-sizing:border-box; }
+.Account .mood-save { padding:0 18px; border:0; border-radius:14px; background:#7c3aed; color:#fff; font:inherit; font-weight:800; cursor:pointer; }
+.Account .mood-current { display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--ios-secondary); font-size:13px; }
+.Account .mood-current i { color:#7c3aed; }
+.Account .mood-clear { margin-left:auto; border:0; background:transparent; color:#dc2626; font:inherit; font-weight:750; cursor:pointer; }
+
+.Chats .chat-shortcuts .quick-menu { grid-template-columns:repeat(4,1fr); }
+.Chats .chat-shortcuts .btn-channel .quick-icon { background:#ede9fe !important; color:#6d28d9 !important; }
+.find-channel-note { display:block; margin:2px 0 10px; color:var(--ios-secondary); line-height:1.4; }
+
+.Channels .channel-wall { padding:14px 14px 96px; box-sizing:border-box; overflow-y:auto; }
+.Channels .hidden { display:none !important; }
+.Channels .channel-loading,.Channels .channel-empty { padding:28px 16px; text-align:center; color:var(--ios-secondary); }
+.Channels .channel-hero { display:flex; align-items:center; gap:14px; padding:18px; border-radius:24px; background:linear-gradient(135deg,#7c3aed,#4c1d95); color:#fff; box-shadow:0 14px 34px rgba(76,29,149,.28); }
+.Channels .channel-hero-icon { flex:0 0 54px; width:54px; height:54px; display:grid; place-items:center; border-radius:18px; background:rgba(255,255,255,.18); font-size:24px; }
+.Channels .channel-hero b { display:block; font-size:19px; line-height:1.2; }
+.Channels .channel-hero small { display:block; margin-top:4px; color:rgba(255,255,255,.82); line-height:1.4; }
+.Channels .channel-search { display:flex; align-items:center; gap:9px; margin-top:14px; padding:0 15px; border-radius:999px; background:var(--ios-fill,rgba(124,58,237,.07)); color:var(--ios-secondary); }
+.Channels .channel-search input { flex:1; min-width:0; height:46px; border:0; outline:0; background:transparent; color:var(--ios-text,#171321); font:inherit; }
+.Channels .channel-create-btn { width:100%; margin-top:12px; padding:14px; border:0; border-radius:16px; background:#ede9fe; color:#5b21b6; font:inherit; font-weight:850; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:9px; }
+.Channels .channel-create { margin-top:10px; padding:14px; border-radius:20px; background:var(--ios-surface-solid,#fff); box-shadow:0 8px 24px rgba(43,22,110,.08); display:grid; gap:10px; }
+.Channels .channel-input,.Channels .channel-textarea { width:100%; padding:12px 14px; border:1px solid var(--ios-separator,rgba(0,0,0,.08)); border-radius:14px; background:var(--ios-surface-solid,#fff); color:var(--ios-text,#171321); font:inherit; box-sizing:border-box; resize:vertical; }
+.Channels .channel-primary { padding:12px 18px; border:0; border-radius:14px; background:linear-gradient(135deg,#7c3aed,#5b21b6); color:#fff; font:inherit; font-weight:850; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.Channels .channel-list { margin-top:14px; display:grid; gap:10px; }
+.Channels .channel-card { display:flex; align-items:center; gap:10px; padding:12px; border-radius:22px; background:var(--ios-surface-solid,#fff); box-shadow:0 8px 24px rgba(43,22,110,.07); }
+.Channels .channel-card-main { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.Channels .channel-icon { flex:0 0 52px; width:52px; height:52px; display:grid; place-items:center; border-radius:18px; background:linear-gradient(145deg,#8b5cf6,#5b21b6); color:#fff; font-size:21px; }
+.Channels .channel-icon.large { flex-basis:68px; width:68px; height:68px; border-radius:22px; font-size:28px; }
+.Channels .channel-card-info { min-width:0; display:grid; gap:2px; }
+.Channels .channel-name { display:flex; align-items:center; gap:7px; font-size:16px; overflow-wrap:anywhere; }
+.Channels .channel-official { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; background:#ede9fe; color:#5b21b6; font-size:11px; font-weight:850; white-space:nowrap; }
+.Channels .channel-meta,.Channels .channel-desc,.Channels .channel-last { color:var(--ios-secondary); line-height:1.35; overflow-wrap:anywhere; }
+.Channels .channel-last { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.Channels .channel-follow { flex:none; padding:10px 15px; border:0; border-radius:999px; background:#7c3aed; color:#fff; font:inherit; font-size:13px; font-weight:850; cursor:pointer; }
+.Channels .channel-follow.on { background:var(--ios-fill,rgba(124,58,237,.09)); color:#5b21b6; }
+.Channels .channel-detail-head { display:flex; align-items:flex-start; gap:14px; padding:18px; border-radius:26px; background:var(--ios-surface-solid,#fff); box-shadow:0 10px 28px rgba(43,22,110,.09); }
+.Channels .channel-detail-info { flex:1; min-width:0; }
+.Channels .channel-detail-name { margin:0; display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:22px; line-height:1.2; overflow-wrap:anywhere; }
+.Channels .channel-detail-desc { margin:7px 0; color:var(--ios-secondary); line-height:1.5; overflow-wrap:anywhere; }
+.Channels .channel-detail-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.Channels .channel-icon-btn { width:40px; height:40px; border:0; border-radius:50%; background:var(--ios-fill,rgba(124,58,237,.08)); color:#5b21b6; cursor:pointer; }
+.Channels .channel-icon-btn.small { width:34px; height:34px; }
+.Channels .channel-icon-btn.danger { background:#fee2e2; color:#dc2626; }
+.Channels .channel-composer { margin-top:12px; padding:14px; border-radius:22px; background:var(--ios-surface-solid,#fff); box-shadow:0 8px 24px rgba(43,22,110,.08); display:grid; gap:10px; }
+.Channels .channel-composer-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.Channels .channel-photo-btn { padding:11px 15px; border:0; border-radius:999px; background:#ede9fe; color:#5b21b6; font:inherit; font-weight:800; cursor:pointer; display:inline-flex; gap:8px; align-items:center; }
+.Channels .channel-preview { position:relative; }
+.Channels .channel-preview img { width:100%; max-height:320px; object-fit:cover; border-radius:18px; display:block; }
+.Channels .channel-preview-remove { position:absolute; top:10px; right:10px; width:36px; height:36px; border:0; border-radius:50%; background:rgba(20,10,45,.72); color:#fff; cursor:pointer; }
+.Channels .channel-posts { margin-top:14px; display:grid; gap:12px; }
+.Channels .channel-post { padding:16px; border-radius:24px; background:var(--ios-surface-solid,#fff); box-shadow:0 8px 24px rgba(43,22,110,.08); }
+.Channels .channel-post-head { display:flex; align-items:center; gap:11px; }
+.Channels .channel-post-head > img { width:46px; height:46px; border-radius:50%; object-fit:cover; }
+.Channels .channel-post-who { flex:1; min-width:0; display:grid; gap:1px; }
+.Channels .channel-post-who small { color:var(--ios-secondary); }
+.Channels .channel-post-menu { display:flex; gap:6px; }
+.Channels .channel-post-text { margin:13px 0 0; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+.Channels .channel-post-image { width:100%; max-height:520px; margin-top:13px; border-radius:18px; object-fit:cover; display:block; }
+.Channels .channel-post-actions { display:flex; gap:8px; margin-top:13px; padding-top:11px; border-top:1px solid var(--ios-separator,rgba(0,0,0,.07)); }
+.Channels .channel-action { padding:9px 14px; border:0; border-radius:999px; background:var(--ios-fill,rgba(124,58,237,.07)); color:var(--ios-text,#171321); font:inherit; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+.Channels .channel-action.liked { background:#ffe4e6; color:#e11d48; }
+.Channels .channel-comments { margin-top:12px; display:grid; gap:11px; }
+.Channels .channel-comment { display:flex; align-items:flex-start; gap:9px; }
+.Channels .channel-comment > img { width:34px; height:34px; border-radius:50%; object-fit:cover; }
+.Channels .channel-comment-body { flex:1; min-width:0; padding:9px 12px; border-radius:16px; background:var(--ios-fill,rgba(124,58,237,.06)); }
+.Channels .channel-comment-body p { margin:2px 0; line-height:1.45; overflow-wrap:anywhere; }
+.Channels .channel-comment-body small { color:var(--ios-secondary); }
+.Channels .channel-comment-form { display:flex; gap:8px; }
+.Channels .channel-comment-form .channel-input { border-radius:999px; }
+.Channels .channel-comment-send { flex:0 0 46px; width:46px; border:0; border-radius:50%; background:#7c3aed; color:#fff; cursor:pointer; }
+@media (max-width:520px) {
+  .Channels .channel-detail-head { flex-wrap:wrap; }
+  .Channels .channel-detail-actions { width:100%; justify-content:flex-start; }
+  .Channels .channel-card { align-items:flex-start; }
+}

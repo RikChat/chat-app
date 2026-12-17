@@ -53,7 +53,7 @@ export function applyPresence(uid: string, online: boolean, lastSeen?: number): 
     dot.title = presenceText(info)
   })
   document.querySelectorAll<HTMLElement>(`[data-presence-text="${uid}"]`).forEach((el) => {
-    el.innerText = presenceText(info)
+    el.innerText = el.dataset.mood ? `${presenceText(info)} · ${el.dataset.mood}` : presenceText(info)
     el.classList.toggle("is-online", online)
     el.classList.toggle("is-offline", !online)
   })

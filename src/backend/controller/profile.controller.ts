@@ -29,6 +29,7 @@ export function getUser(uid: string, userid: string): IUserF {
   if (presence.lastSeen) data.lastSeen = presence.lastSeen
   if (udb.b) data.badges = udb.b
   if (udb.bio) data.bio = udb.bio
+  if (udb.mood) data.mood = udb.mood
   if (udb.img) data.image = udb.img
   return data
 }

@@ -16,6 +16,7 @@ import Tab from "../parts/header/Tab"
 import { openPhotoViewer } from "../../helper/photoViewer"
 import { RikAIRoom } from "../../helper/AccountRikAI"
 import { applyPresence, knownPresence, presenceDot, presenceText } from "../../manager/presence"
+import { moodPill } from "../../helper/mood"
 
 export default class Profile implements PrimaryClass {
   readonly role: string
@@ -61,6 +62,7 @@ export default class Profile implements PrimaryClass {
     this.renDname()
     this.renUname()
     this.renPresence()
+    this.renMood()
     this.renBio()
     this.el.append(this.wall)
   }
@@ -95,6 +97,11 @@ export default class Profile implements PrimaryClass {
     epresence.innerText = presenceText(info)
     epresence.classList.toggle("is-online", info.online)
     epresence.classList.toggle("is-offline", !info.online)
+  }
+  renMood(): void {
+    qutor(".mood-pill", this.cardEl)?.remove()
+    const pill = moodPill(this.user.mood)
+    if (pill) this.cardEl.append(pill)
   }
   renUname(): void {
     let euname = qutor(".username", this.cardEl)
@@ -133,7 +140,8 @@ export default class Profile implements PrimaryClass {
         badges: this.user.badges,
         image: this.user.image,
         online: this.user.online,
-        lastSeen: this.user.lastSeen
+        lastSeen: this.user.lastSeen,
+        mood: this.user.mood
       }
       const classBefore = this.classBefore?.role === "room" ? this.classBefore.classBefore : this
       adap.swipe(new Room({ data: roomDetail, users: [this.user], card: this.card, classBefore }))
