@@ -3209,3 +3209,34 @@ img { content-visibility:auto; }
     white-space: nowrap;
   }
 }
+
+.sticker-panel {
+  margin: 0 4px 8px;
+  padding: 10px;
+  border-radius: 22px;
+  background: var(--glass-bg-strong, #fff);
+  box-shadow: 0 10px 28px rgba(43, 22, 110, 0.14);
+  .sticker-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .sticker-tab {
+    flex: 1; height: 38px; border: 0; border-radius: 999px;
+    background: var(--ios-fill, #f2f2f7); color: var(--ios-text, #111);
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    &.on { background: var(--violet, #6c3bff); color: #fff; }
+  }
+  .sticker-grid {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px;
+    max-height: 220px; overflow-y: auto;
+  }
+  .sticker-item {
+    height: 52px; border: 0; border-radius: 14px; background: transparent;
+    font-size: 34px; cursor: pointer;
+    &:active { background: var(--ios-fill, #f2f2f7); transform: scale(1.15); }
+  }
+}
+.sticker-big { font-size: 84px !important; line-height: 1.1 !important; text-align: center; }
+.msg-sticker .field { background: transparent !important; box-shadow: none !important; }
+.sticker-anim { display: inline-block; animation: sticker-bounce 0.9s ease-in-out infinite alternate; }
+@keyframes sticker-bounce {
+  from { transform: translateY(0) rotate(-6deg) scale(1); }
+  to { transform: translateY(-10px) rotate(6deg) scale(1.12); }
+}

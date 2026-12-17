@@ -42,8 +42,10 @@ export default class RoomForm {
     this.textarea.rows = 1
     const etextbox = kel("div", "textbox", { e: this.textarea })
     this.btnAttach = kel("div", "btn btn-attach", { e: `<i class="fa-solid fa-paperclip"></i>` })
+    const btnSticker = kel("div", "btn btn-sticker", { e: `<i class="fa-regular fa-face-smile"></i>`, a: { role: "button", "aria-label": "Stiker" } })
+    btnSticker.onclick = () => this.toggleStickers()
     this.btnImage = kel("div", "btn btn-image", { e: `<i class="fa-solid fa-camera-retro"></i>` })
-    const eactions = kel("div", "actions", { e: [this.btnAttach, this.btnImage] })
+    const eactions = kel("div", "actions", { e: [btnSticker, this.btnAttach, this.btnImage] })
     const einput = kel("div", "input", { e: [/*eemoji,*/ etextbox] })
     if (this.room.data.id !== RikAIRoom.id) einput.append(eactions)
     this.btnVoice = kel("div", "btn btn-voice", { e: `<i class="fa-solid fa-${this.room.data.id === RikAIRoom.id ? "paper-plane-top" : "microphone"}"></i>` })
@@ -117,6 +119,45 @@ export default class RoomForm {
 
     this.room.sendWritter(writter.toJSON())
     this.clearForm()
+  }
+  private stickerPanel: HTMLDivElement | null = null
+  private toggleStickers(): void {
+    if (this.stickerPanel) {
+      this.stickerPanel.remove()
+      this.stickerPanel = null
+      return
+    }
+    const packs: { name: string; items: string[] }[] = [
+      { name: "Stiker", items: ["😂","🤣","😍","🥰","😘","😎","🤩","🥳","😭","🥺","😱","🤔","🙄","😴","🤤","😇","🤗","🫡","👍","👏","🙏","💪","🔥","❤️","💔","💯","🎉","🎂","🌹","🐱","🐶","🐼","🦁","🐸","🍔","🍕","☕","⚽","🎮","🚀"] },
+      { name: "GIF Bergerak", items: ["🎉","🔥","❤️","😂","👏","💃","🕺","🐱","🚀","⭐","🎈","🍿","⚡","🌈","🎵","💖"] }
+    ]
+    const panel = kel("div", "sticker-panel")
+    const tabs = kel("div", "sticker-tabs")
+    const grid = kel("div", "sticker-grid")
+    const renderGrid = (packIndex: number): void => {
+      grid.innerHTML = ""
+      packs[packIndex].items.forEach((emoji) => {
+        const btn = kel("button", "sticker-item" + (packIndex === 1 ? " sticker-anim" : ""), { e: emoji }) as HTMLButtonElement
+        btn.type = "button"
+        btn.onclick = () => {
+          const writter = new MessageWritter().setUserId(db.me.id).setText(`[stiker${packIndex === 1 ? "-gif" : ""}]${emoji}`).setTimeStamp()
+          this.room.sendWritter(writter.toJSON())
+          this.toggleStickers()
+        }
+        grid.append(btn)
+      })
+      tabs.querySelectorAll(".sticker-tab").forEach((tab, i) => tab.classList.toggle("on", i === packIndex))
+    }
+    packs.forEach((pack, i) => {
+      const tab = kel("button", "sticker-tab", { e: pack.name }) as HTMLButtonElement
+      tab.type = "button"
+      tab.onclick = () => renderGrid(i)
+      tabs.append(tab)
+    })
+    panel.append(tabs, grid)
+    this.bottom.prepend(panel)
+    this.stickerPanel = panel
+    renderGrid(0)
   }
   private clearForm() {
     this.closeAttachment()

@@ -264,6 +264,14 @@ export default class MessageBuilder {
       return
     }
     if (this.s.edited) this.textEdidted.innerHTML = `(${lang.CONTENT_EDITED})`
+    const stickerMatch = /^\[stiker(-gif)?\](.+)$/u.exec(this.s.text || "")
+    if (stickerMatch) {
+      this.el.classList.add("msg-sticker")
+      this.textMessage.classList.add("sticker-big")
+      if (stickerMatch[1]) this.textMessage.classList.add("sticker-anim")
+      this.textMessage.innerText = stickerMatch[2]
+      return
+    }
     if (this.s.text) {
       if (this.user.id === RikAIRoom.id) {
         this.textMessage.innerHTML = marked.use({ renderer, gfm: true, breaks: true }).parse(escapeHTML(this.s.text)).toString()
