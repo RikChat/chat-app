@@ -3505,3 +3505,64 @@ img { content-visibility:auto; }
 .shareloc-ic { flex:0 0 46px; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(145deg,#7c3aed,#4c1d95); color:#fff; font-size:19px; }
 .shareloc-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .shareloc-text small { color:var(--ios-secondary,#6b6478); }
+
+// Rapikan kartu lokasi berpeta: bubble dibatasi 82% lebar room dan
+// kartu peta mengisi penuh bubble, jadi tidak meluber/terpotong tepi
+// kanan. Padding ungu seragam 6px semua sisi, peta full-bleed di
+// dalam kartu, atribusi OSM utuh, tombol dan jam tidak mepet tepi.
+.Room .mid .chatlist .card.msg-location {
+  .field {
+    flex:0 1 auto;
+    width:min(300px,82%);
+    max-width:min(300px,82%);
+    min-width:0;
+    padding:6px;
+    box-sizing:border-box;
+    overflow:hidden;
+    border-radius:20px;
+    border-bottom-left-radius:8px;
+  }
+  &.me .field {
+    border-radius:20px;
+    border-bottom-right-radius:8px;
+  }
+  .sender, .embed, .text { margin-left:6px; margin-right:6px; }
+  .location-card {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    margin:0;
+    box-sizing:border-box;
+    border-radius:15px;
+    overflow:hidden;
+  }
+  .location-map {
+    width:100%;
+    height:150px;
+    box-sizing:border-box;
+    border-radius:15px 15px 0 0;
+  }
+  .location-map-attr {
+    right:8px;
+    bottom:7px;
+    max-width:calc(100% - 16px);
+    white-space:nowrap;
+    box-sizing:border-box;
+  }
+  .location-body { padding:11px 12px 12px; box-sizing:border-box; }
+  .location-actions { width:100%; box-sizing:border-box; }
+  .location-btn { min-width:0; box-sizing:border-box; white-space:nowrap; }
+  .location-btn.primary { flex:1 1 auto; }
+  .message-reactions { margin:5px 6px 0; }
+  .field .time {
+    margin:5px 6px 2px;
+    padding:0;
+    justify-content:flex-end;
+  }
+}
+@media (max-width:380px) {
+  .Room .mid .chatlist .card.msg-location {
+    .field { width:min(280px,82%); max-width:min(280px,82%); }
+    .location-map { height:140px; }
+  }
+}
