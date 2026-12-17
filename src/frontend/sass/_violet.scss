@@ -3400,3 +3400,72 @@ img { content-visibility:auto; }
   .Account .mood-custom { flex-wrap:wrap; }
   .Account .mood-save { padding:12px 18px; }
 }
+
+/* Akun/Profil rapi di HP sempit: header tidak menimpa isi, semua kartu
+   padding dan jarak konsisten, Mood & Activity tidak terpotong tepi. */
+.Account { background:var(--ios-bg); color:var(--ios-text,#171321); box-sizing:border-box; }
+.Account *, .Account *::before, .Account *::after { box-sizing:border-box; }
+.Account .top { position:absolute; top:calc(10px + env(safe-area-inset-top)); left:12px; right:12px; width:auto; height:58px; margin:0; padding:0 10px; display:flex; align-items:center; gap:6px; border-radius:24px; background:var(--glass-bg-strong,rgba(255,255,255,.92)); box-shadow:0 8px 24px rgba(43,22,110,.08); z-index:5; }
+.Account .top .btn-back { position:static; flex:0 0 42px; width:42px; height:42px; display:grid; place-items:center; border-radius:50%; color:var(--ios-text,#171321); font-size:18px; cursor:pointer; }
+.Account .top .btn-back:active { background:var(--ios-fill,rgba(124,58,237,.09)); }
+.Account .top .sect-title { flex:1; min-width:0; text-align:center; margin-right:42px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:19px; font-weight:800; letter-spacing:-.02em; color:var(--ios-text,#171321); }
+.Account .wall { position:absolute; top:calc(78px + env(safe-area-inset-top)); left:0; right:0; width:100%; height:calc(100% - 78px - env(safe-area-inset-top)); padding:14px 14px calc(110px + env(safe-area-inset-bottom)); overflow-y:auto; overflow-x:hidden; }
+.Account .wall .chp { width:100%; max-width:560px; margin:0 auto 14px; background:transparent; border-radius:0; box-shadow:none; }
+.Account .wall .chp:last-child { margin-bottom:0; }
+.Account .wall .chp .outer { width:100%; max-width:none; margin:0; overflow:hidden; border:0; border-radius:22px; background:var(--ios-surface-solid,#fff); box-shadow:0 5px 16px rgba(43,22,110,.05); }
+.Account .wall .chp .chp-t { padding:16px 18px 2px; text-align:center; font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--ios-tertiary,var(--ios-secondary)); background:transparent; }
+.Account .wall .chp .chp-f { padding:6px 18px 16px; text-align:center; }
+.Account .wall .chp .chp-f p { margin:0; line-height:1.5; overflow-wrap:anywhere; color:var(--ios-text,#171321); }
+.Account .wall .chp .chp-e { padding:13px 18px; text-align:center; font-size:14.5px; font-weight:750; color:var(--violet,#7c3aed); background:rgba(124,58,237,.07); cursor:pointer; }
+.Account .wall .chp .chp-e:active { background:rgba(124,58,237,.13); }
+.Account .wall .chp .chp-n { padding:0 18px 16px; margin:0; text-align:center; font-size:13px; font-style:italic; color:var(--ios-secondary); }
+.Account .wall .chp .chp-n p { margin:0; line-height:1.45; }
+.Account .wall .userphoto { padding:6px 0 2px; text-align:center; }
+.Account .wall .userphoto .outer-img { width:116px; height:116px; margin:0 auto; }
+.Account .wall .userphoto .outer-img img { width:116px; height:116px; display:block; }
+.Account .wall .userdisplayname .chp-f p { font-size:20px; font-weight:800; line-height:1.35; letter-spacing:-.01em; }
+.Account .wall .username .chp-f p { font-size:16px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap; }
+.Account .wall .userbio .outer .chp-f { width:auto; margin:0; }
+.Account .wall .userbio .chp-f p { text-align:left; text-align-last:left; font-size:15px; }
+.Account .wall .useremail .chp-f { padding-bottom:4px; }
+.Account .wall .useremail .chp-f p { font-size:14.5px; overflow-wrap:anywhere; }
+/* Mood & Activity: isi kartu diberi padding dalam penuh. */
+.Account .wall .usermood .outer { padding:0 18px 18px; }
+.Account .wall .usermood .chp-t { padding:16px 0 2px; }
+.Account .usermood .mood-note { margin:6px 0 14px; text-align:center; font-size:13.5px; line-height:1.5; color:var(--ios-secondary); }
+.Account .mood-chips { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.Account .mood-chip { width:100%; min-height:48px; justify-content:center; padding:11px 8px; font-size:13.5px; line-height:1.25; text-align:center; white-space:normal; }
+.Account .mood-chip span { overflow-wrap:anywhere; }
+.Account .mood-custom { display:flex; gap:9px; margin-top:12px; align-items:stretch; }
+.Account .mood-input { flex:1 1 auto; min-width:0; min-height:50px; }
+.Account .mood-save { flex:0 0 auto; min-height:50px; padding:0 20px; border-radius:14px; }
+.Account .mood-current { margin-top:14px; padding:11px 14px; border-radius:14px; background:var(--ios-fill,rgba(124,58,237,.06)); line-height:1.45; overflow-wrap:anywhere; }
+.Account .mood-current span { min-width:0; overflow-wrap:anywhere; }
+.Account .mood-clear { flex:none; padding:4px 2px 4px 10px; }
+/* Panel Admin + kartu lain mengikuti jarak yang sama. */
+.Account .wall .admin-panel { padding:18px; border-radius:22px; background:var(--ios-surface-solid,#fff); box-shadow:0 5px 16px rgba(43,22,110,.05); text-align:left; }
+.Account .wall .admin-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.Account .wall .admin-stat { min-width:0; padding:12px 4px; }
+.Account .wall .admin-stat span { display:block; overflow-wrap:anywhere; }
+.Account .wall .dev-about { padding:20px 18px; border-radius:22px; background:var(--ios-surface-solid,#fff); box-shadow:0 5px 16px rgba(43,22,110,.05); }
+.Account .wall .usersign { overflow:hidden; border-radius:22px; background:var(--ios-surface-solid,#fff); box-shadow:0 5px 16px rgba(43,22,110,.05); }
+@media (max-width:380px) {
+  .Account .wall { padding-left:12px; padding-right:12px; }
+  .Account .wall .chp .chp-t { padding-left:15px; padding-right:15px; }
+  .Account .wall .chp .chp-f, .Account .wall .chp .chp-n { padding-left:15px; padding-right:15px; }
+  .Account .wall .usermood .outer { padding-left:15px; padding-right:15px; padding-bottom:15px; }
+  .Account .mood-chip { font-size:13px; padding:10px 6px; }
+  .Account .mood-custom { flex-direction:column; }
+  .Account .mood-save { width:100%; padding:13px 18px; }
+  .Account .wall .admin-panel { padding:15px; }
+  .Account .wall .admin-stats { gap:7px; }
+}
+.Profile { box-sizing:border-box; }
+.Profile *, .Profile *::before, .Profile *::after { box-sizing:border-box; }
+.Profile .top { position:absolute; top:calc(10px + env(safe-area-inset-top)); left:12px; right:12px; width:auto; height:58px; margin:0; padding:0 10px; display:flex; align-items:center; gap:6px; border-radius:24px; background:var(--glass-bg-strong,rgba(255,255,255,.92)); box-shadow:0 8px 24px rgba(43,22,110,.08); z-index:5; }
+.Profile .top .btn-back { position:static; flex:0 0 42px; width:42px; height:42px; display:grid; place-items:center; border-radius:50%; color:var(--ios-text,#171321); font-size:18px; cursor:pointer; }
+.Profile .top .sect-title { flex:1; min-width:0; text-align:center; margin-right:42px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:19px; font-weight:800; color:var(--ios-text,#171321); }
+.Profile .wall { position:absolute; top:calc(78px + env(safe-area-inset-top)); left:0; right:0; width:100%; height:calc(100% - 78px - env(safe-area-inset-top)); padding:14px 14px calc(110px + env(safe-area-inset-bottom)); overflow-y:auto; overflow-x:hidden; }
+.Profile .wall .chp { width:100%; max-width:560px; margin:0 auto 14px; }
+.Profile .wall .profile-card { padding:24px 18px 20px; border-radius:22px; }
+.Profile .wall .displayname { line-height:1.35; overflow-wrap:anywhere; }
