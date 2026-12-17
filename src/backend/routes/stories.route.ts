@@ -1,11 +1,17 @@
 import express, { Request, Response, Router } from "express"
 import { createStory, deleteStory, getStories, viewStory } from "../controller/stories.controller"
 import { rep } from "../main/helper"
+import { latestBroadcast } from "../controller/admin.controller"
 import { cdUser, isUser } from "../main/middlewares"
 
 const router: Router = express.Router()
 
 router.use(isUser)
+
+router.get("/broadcast/latest", (_req: Request, res: Response) => {
+  const result = rep(latestBroadcast())
+  res.status(result.code).json(result)
+})
 
 router.get("/", (req: Request, res: Response) => {
   const result = rep(getStories(req.user?.id as string))

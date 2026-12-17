@@ -145,7 +145,7 @@ export type Databases = {
   s: { [key: string]: Story }
   v: { [key: string]: Call }
   n: { [key: string]: NotificationEventB[] }
-  k: { v?: number; g?: number }
+  k: { v?: number; g?: number; broadcasts?: Array<{ id: string; title: string; body: string; ts: number }> }
 }
 
 export type AIChat = {

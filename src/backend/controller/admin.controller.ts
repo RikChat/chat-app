@@ -91,6 +91,11 @@ export async function adminBroadcast(adminId: string, titleRaw: unknown, bodyRaw
   const body = typeof bodyRaw === "string" ? bodyRaw.trim().slice(0, 500) : ""
   if (!title || !body) return { code: 400, msg: "BROADCAST_EMPTY" }
   const recipients = Object.keys(db.ref.u).filter((uid) => uid !== adminId && !db.ref.u[uid].banned)
+  // Simpan permanen: broadcast lama hanya toast sesaat, pengguna yang
+  // offline / di instance lain tidak pernah melihatnya.
+  const item = { id: `bc${Date.now().toString(36)}`, title, body, ts: Date.now() }
+  db.ref.k.broadcasts = [...(db.ref.k.broadcasts || []), item].slice(-20)
+  db.save("k")
   zenderGlobal(adminId, "adminbroadcast", { title, body })
   await Promise.allSettled(recipients.map((uid) => notifyUser(uid, { title, body, url: "/app", tag: `broadcast-${Date.now()}`, kind: "post" }, true)))
   return { code: 200, data: { recipients: recipients.length } }
@@ -129,4 +134,9 @@ export async function adminDeleteUser(adminId: string, uid: string): Promise<IRe
   db.save("u", "c", "p", "s", "n")
   await deleteProfilePhoto(uid).catch(() => undefined)
   return { code: 200, data: { user: deleted } }
+}
+
+export function latestBroadcast(): IRepTempB {
+  const list = db.ref.k.broadcasts || []
+  return { code: 200, data: { broadcast: list[list.length - 1] || null } }
 }
