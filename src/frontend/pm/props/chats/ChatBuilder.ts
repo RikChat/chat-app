@@ -8,6 +8,7 @@ import Chats from "../../../pm/center/Chats"
 import Room from "../../../pm/content/Room"
 import { IMessageF, IRoomDataF, IUserF } from "../../../types/db.types"
 import { applyPresence, presenceDot } from "../../../manager/presence"
+import { openPhotoViewer } from "../../../helper/photoViewer"
 
 export default class ChatBuilder {
   private el: HTMLDivElement
@@ -50,6 +51,22 @@ export default class ChatBuilder {
       if (typeof this.data.online === "boolean") applyPresence(this.data.id, this.data.online, this.data.lastSeen)
       ecimg.append(presenceDot(this.data.id))
     }
+    // Seperti WhatsApp: ketuk foto di daftar chat langsung membuka foto besar,
+    // ketuk bagian lain kartu tetap membuka ruang chat. pointerdown dihentikan
+    // supaya tekan-lama pada foto tidak ikut membuka menu sematkan/arsip/hapus.
+    ecimg.style.cursor = "pointer"
+    ecimg.title = "Lihat foto profil"
+    ecimg.addEventListener("pointerdown", (event) => event.stopPropagation())
+    ecimg.addEventListener("contextmenu", (event) => event.stopPropagation())
+    ecimg.addEventListener(
+      "click",
+      (event) => {
+        event.stopPropagation()
+        event.preventDefault()
+        openPhotoViewer(this.img.src, this.data.long || this.data.short)
+      },
+      true
+    )
 
     this.username = kel("div", "name")
     this.username.innerText = this.data.long || this.data.short

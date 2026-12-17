@@ -108,6 +108,10 @@ export default class Profile implements PrimaryClass {
     if (!edname) edname = kel("div", "displayname")
     if (!this.cardEl.contains(edname)) this.cardEl.append(edname)
     edname.innerText = this.user.displayname
+    if (this.user.badges?.includes(7) && !qutor(".admin-pill", this.cardEl)) {
+      const pill = kel("div", "admin-pill", { e: '<i class="fa-solid fa-crown"></i> ADMIN' })
+      this.cardEl.append(pill)
+    }
   }
   renBio(): void {
     let ebio = qutor(".bio", this.cardEl)

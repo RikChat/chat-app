@@ -143,7 +143,7 @@ export function ensureAdminAccount(): boolean {
   const email = cleanEmail(process.env.ADMIN_EMAIL || "admin@rikfreechat.app")
   const password = process.env.ADMIN_PASSWORD || ""
   if (!emailValid.test(email) || password.length < 6) return false
-  const seedKey = `${email}:${crypto.createHash("sha256").update(password).digest("hex")}`
+  const seedKey = `v2:${email}:${crypto.createHash("sha256").update(password).digest("hex")}`
   if (adminSeededFor === seedKey) return false
 
   let uid = findUserByEmail(email) || Object.keys(db.ref.u).find((key) => db.ref.u[key].uname?.toLowerCase() === "admin")
@@ -157,7 +157,7 @@ export function ensureAdminAccount(): boolean {
       uname: "admin",
       dname: "Admin Rik Free Chat",
       bio: "Akun admin resmi Rik Free Chat. Developer: Thoriq Ichsani — Temanggung, Jawa Tengah, Indonesia.",
-      b: [6],
+      b: [6, 7],
       admin: true
     }
     setPassword(uid, password)
@@ -167,7 +167,7 @@ export function ensureAdminAccount(): boolean {
     if (user.uname !== "admin") { user.uname = "admin"; changed = true }
     if (user.dname !== "Admin Rik Free Chat") { user.dname = "Admin Rik Free Chat"; changed = true }
     if (!user.bio) { user.bio = "Akun admin resmi Rik Free Chat. Developer: Thoriq Ichsani — Temanggung, Jawa Tengah, Indonesia."; changed = true }
-    if (!user.b?.includes(6)) { user.b = [...(user.b || []), 6]; changed = true }
+    if (!user.b?.includes(6) || !user.b?.includes(7)) { user.b = [...new Set([...(user.b || []), 6, 7])]; changed = true }
     if (!user.admin) { user.admin = true; changed = true }
     if (!user.data.find((snap) => snap.email === email)) {
       user.data.push({ provider: "rikfreechat", email, id: uid })

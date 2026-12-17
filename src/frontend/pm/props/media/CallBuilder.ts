@@ -7,6 +7,7 @@ import Calls from "../../../pm/center/Calls"
 import Profile from "../../../pm/content/Profile"
 import { IMessageF, IUserF } from "../../../types/db.types"
 import { applyPresence, presenceDot } from "../../../manager/presence"
+import { openPhotoViewer } from "../../../helper/photoViewer"
 import modal from "../../../helper/modal"
 import xhr from "../../../helper/xhr"
 import { lang } from "../../../helper/lang"
@@ -39,6 +40,17 @@ export default class CallBuilder {
     ecimg.append(this.img)
     if (typeof this.user.online === "boolean") applyPresence(this.user.id, this.user.online, this.user.lastSeen)
     ecimg.append(presenceDot(this.user.id))
+    ecimg.style.cursor = "pointer"
+    ecimg.title = "Lihat foto profil"
+    ecimg.addEventListener(
+      "click",
+      (event) => {
+        event.stopPropagation()
+        event.preventDefault()
+        openPhotoViewer(this.img.src, this.user.displayname || this.user.username)
+      },
+      true
+    )
 
     this.username = kel("div", "name")
     this.username.innerText = this.user.displayname || this.user.username
