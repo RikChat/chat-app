@@ -37,8 +37,8 @@ export default class Tab implements PrimaryClass {
       this.list[btn.id] = elnav
       elnav.onclick = () => {
         if (this.isLocked) return
-        if (userState.center?.role === btn.id) return
-        if (userState.content?.role === btn.id) return
+        if (userState.center?.role === btn.id && elnav.classList.contains("selected")) return
+        if (userState.content?.role === btn.id && elnav.classList.contains("selected")) return
         if (userState.center?.isLocked) return
         if (userState.content?.isLocked) return
         btn.run()
