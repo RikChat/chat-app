@@ -3,7 +3,33 @@ self.addEventListener("install", (event) => {
 })
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim())
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== "rik-shell-v1").map((k) => caches.delete(k)))).then(() => self.clients.claim())
+  )
+})
+
+// Mode offline: simpan kulit aplikasi (halaman /app + bundle) supaya
+// aplikasi tetap terbuka tanpa internet dan pesan bisa masuk antrean.
+// Data/API (/x/, /file/) tidak pernah dicache.
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url)
+  if (event.request.method !== "GET" || url.origin !== self.location.origin) return
+  if (url.pathname.startsWith("/x/") || url.pathname.startsWith("/file/")) return
+  const isShell = event.request.mode === "navigate" || url.pathname.startsWith("/bundle/") || url.pathname.startsWith("/assets/") || url.pathname.startsWith("/locales/")
+  if (!isShell) return
+  event.respondWith(
+    caches.open("rik-shell-v1").then(async (cache) => {
+      try {
+        const fresh = await fetch(event.request)
+        if (fresh.ok) cache.put(event.request.mode === "navigate" ? "/app" : event.request, fresh.clone())
+        return fresh
+      } catch (e) {
+        const cached = await cache.match(event.request.mode === "navigate" ? "/app" : event.request)
+        if (cached) return cached
+        throw e
+      }
+    })
+  )
 })
 
 self.addEventListener("push", (event) => {
