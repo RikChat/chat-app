@@ -125,6 +125,7 @@ export default class RoomForm {
     if (this.stickerPanel) {
       this.stickerPanel.remove()
       this.stickerPanel = null
+      this.growArea()
       return
     }
     const packs: { name: string; items: string[] }[] = [
@@ -158,6 +159,7 @@ export default class RoomForm {
     this.bottom.prepend(panel)
     this.stickerPanel = panel
     renderGrid(0)
+    this.growArea()
   }
   private clearForm() {
     this.closeAttachment()
@@ -239,7 +241,7 @@ export default class RoomForm {
     const attachHeight: number = this.attachment?.html.clientHeight || 0
     const replyHeight: number = this.reply?.html.clientHeight || 0
     const editHeight: number = this.edit?.html.clientHeight || 0
-    const mediaHeight: number = attachHeight + replyHeight + editHeight
+    const mediaHeight: number = attachHeight + replyHeight + editHeight + (this.stickerPanel?.clientHeight || 0)
 
     // Kotak teks mengikuti panjang isi sampai 6 baris. Lewat dari itu
     // teks bisa digulir di dalam kotak, bukan keluar/terpotong bubble.
