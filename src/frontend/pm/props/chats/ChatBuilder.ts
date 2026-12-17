@@ -40,6 +40,8 @@ export default class ChatBuilder {
 
     const folder = this.data.type === "user" ? "user" : "group"
     this.img = new Image()
+    this.img.loading = "lazy"
+    this.img.decoding = "async"
     this.img.alt = this.data.long
     this.img.onerror = () => (this.img.src = `/assets/${folder}.jpg`)
     this.img.src = this.data.image ? `/file/${folder}/${this.data.image}` : `/assets/${folder}.jpg`

@@ -31,6 +31,8 @@ export default class CallBuilder {
     this.el = kel("div", "card", { id: `chatlist-${this.chat.id}` })
 
     this.img = new Image()
+    this.img.loading = "lazy"
+    this.img.decoding = "async"
     this.img.alt = this.user.username
     this.img.onerror = () => (this.img.src = `/assets/user.jpg?v=2`)
     this.img.src = this.user.image ? `/file/user/${this.user.image}` : `/assets/user.jpg?v=2`

@@ -115,6 +115,8 @@ export default class MessageBuilder {
     }
     if (this.avatar && this.isNewUser) {
       this.img = new Image()
+      this.img.loading = "lazy"
+      this.img.decoding = "async"
       this.img.onerror = () => (this.img.src = "/assets/user.jpg?v=2")
       this.img.alt = this.user.username
       this.img.src = this.user.image ? `/file/user/${this.user.image}` : `/assets/user.jpg?v=2`
@@ -141,6 +143,8 @@ export default class MessageBuilder {
   private attachImage(eattach: HTMLDivElement, url: string, isTemp: boolean): void {
     const parent = kel("div", "img")
     const img = new Image()
+    img.loading = "lazy"
+    img.decoding = "async"
     img.onerror = () => {
       img.remove()
       parent.remove()

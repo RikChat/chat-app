@@ -46,6 +46,8 @@ export default class Member {
     if (src) this.user.image = src
     if (!this.left.contains(this.img)) {
       this.img = new Image()
+      this.img.loading = "lazy"
+      this.img.decoding = "async"
       const wrap = kel("span", "imgwrap", { e: this.img })
       if (typeof this.user.online === "boolean") applyPresence(this.user.id, this.user.online, this.user.lastSeen)
       wrap.append(presenceDot(this.user.id))

@@ -157,13 +157,22 @@ export default class Stories {
     return this.el
   }
 
+  private lastSignature = ""
   async load(): Promise<void> {
+    if (document.hidden && this.groups.length) return
     const res = await xhr.get("/x/stories").catch(() => null)
     if (this.destroyed) return
     if (res?.ok && Array.isArray(res.data?.groups)) {
       this.groups = res.data.groups as IStoryGroupF[]
     }
+    // Render ulang hanya bila isi benar-benar berubah, supaya foto profil
+    // di bar Story tidak di-decode ulang tiap menit.
+    const signature = this.groups
+      .map((g) => `${g.user.id}:${g.stories.length}:${g.hasUnseen ? 1 : 0}:${g.stories[g.stories.length - 1]?.id || ""}`)
+      .join("|")
+    if (signature === this.lastSignature && this.el.childElementCount) return
     this.render()
+    this.lastSignature = signature
   }
 
   start(): void {
@@ -183,6 +192,7 @@ export default class Stories {
   }
 
   private render(): void {
+    this.lastSignature = ""
     this.el.innerHTML = ""
     const mine = this.myGroup()
     const myButton = kel("button", `story-item story-mine${mine?.stories.length ? " has-story" : ""}`, {
@@ -190,7 +200,7 @@ export default class Stories {
     })
     myButton.innerHTML = `
       <span class="story-ring ${mine?.stories.length ? "seen" : "empty"}">
-        <img src="${escapeHTML(this.myImageSrc || (db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg?v=2"))}" alt="" onerror="this.src='/assets/user.jpg?v=2'" />
+        <img loading="lazy" decoding="async" src="${escapeHTML(this.myImageSrc || (db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg?v=2"))}" alt="" onerror="this.src='/assets/user.jpg?v=2'" />
         <span class="story-add" role="button" aria-label="${escapeHTML(lang.STORY_ADD || "Tambah Story")}"><i class="fa-solid fa-plus"></i></span>
       </span>
       <span class="story-name">${escapeHTML(lang.STORY_MINE || "Story Saya")}</span>`
@@ -213,7 +223,7 @@ export default class Stories {
         })
         button.innerHTML = `
           <span class="story-ring ${group.hasUnseen ? "unseen" : "seen"}">
-            <img src="${escapeHTML(avatarUrl(group.user))}" alt="" onerror="this.src='/assets/user.jpg?v=2'" />
+            <img loading="lazy" decoding="async" src="${escapeHTML(avatarUrl(group.user))}" alt="" onerror="this.src='/assets/user.jpg?v=2'" />
           </span>
           <span class="story-name">${escapeHTML(group.user.displayname || group.user.username)}</span>`
         button.onclick = () => {
@@ -481,10 +491,10 @@ class StoryViewer {
     this.stopTimer()
     this.startedAt = Date.now()
     this.paused = false
+    const fill = this.el.querySelector<HTMLElement>(".story-progress .segment.current i")
     this.timer = window.setInterval(() => {
       if (this.paused || this.closed) return
       const elapsed = this.elapsedBeforePause + (Date.now() - this.startedAt)
-      const fill = this.el.querySelector<HTMLElement>(".story-progress .segment.current i")
       if (fill) fill.style.width = `${Math.min(100, (elapsed / this.durationMs) * 100)}%`
       if (elapsed >= this.durationMs) this.next()
     }, 50)
@@ -518,7 +528,7 @@ class StoryViewer {
     const viewerNames = (story.viewers || []).map((viewer) => viewer.displayname || viewer.username).join(", ")
     this.el.innerHTML = `
       <div class="story-stage ${story.type === "text" ? "is-text" : story.type === "video" ? "is-video" : "is-image"}" ${story.type === "text" ? `style="background:${escapeHTML(story.bg || STORY_COLORS[0])}"` : ""}>
-        ${story.type === "image" && story.image ? `<img class="story-media" src="${escapeHTML(story.image)}" alt="" />` : ""}
+        ${story.type === "image" && story.image ? `<img class="story-media" decoding="async" src="${escapeHTML(story.image)}" alt="" />` : ""}
         ${story.type === "video" && story.video ? `<video class="story-media story-video-media" src="${escapeHTML(story.video)}" autoplay playsinline preload="auto"></video>` : ""}
         ${story.type === "text" ? `<div class="story-text-content">${escapeHTML(story.text || "")}</div>` : ""}
         <div class="story-shade"></div>
@@ -531,7 +541,7 @@ class StoryViewer {
             .join("")}
         </div>
         <div class="story-viewer-head">
-          <img src="${escapeHTML(avatarUrl(group.user))}" alt="" onerror="this.src='/assets/user.jpg?v=2'" />
+          <img loading="lazy" decoding="async" src="${escapeHTML(avatarUrl(group.user))}" alt="" onerror="this.src='/assets/user.jpg?v=2'" />
           <div class="story-viewer-names">
             <strong>${escapeHTML(group.mine ? lang.STORY_MINE || "Story Saya" : group.user.displayname || group.user.username)}</strong>
             <span>${escapeHTML(relativeTime(story.ts))}</span>

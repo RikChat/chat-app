@@ -116,6 +116,8 @@ export default class NearbyUsers {
       const row = kel("button", "nearby-user") as HTMLButtonElement
       row.type = "button"
       const img = document.createElement("img")
+      img.loading = "lazy"
+      img.decoding = "async"
       img.src = user.image ? `/file/user/${user.image}` : "/assets/user.jpg?v=2"
       img.onerror = () => (img.src = "/assets/user.jpg?v=2")
       img.alt = user.username

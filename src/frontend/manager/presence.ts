@@ -5,7 +5,7 @@ import db from "./db"
 
 // Status online sungguhan di frontend:
 // - heartbeat ke server tiap 20 detik (tab terbuka = online),
-// - polling status teman tiap 15 detik,
+// - polling status teman tiap 15 detik, keduanya jeda saat tersembunyi,
 // - event WebSocket "presence" untuk update instan se-instance.
 // Titik hijau = online, abu-abu = offline.
 export interface PresenceInfo {
@@ -45,6 +45,9 @@ export function applyPresence(uid: string, online: boolean, lastSeen?: number): 
   const prev = state.get(uid)
   const info: PresenceInfo = { online, lastSeen: lastSeen || prev?.lastSeen }
   state.set(uid, info)
+  // Polling status sering mengembalikan nilai yang sama; lewati sentuhan
+  // DOM dan loop daftar chat bila tidak ada perubahan berarti.
+  if (prev && prev.online === online && Math.abs((info.lastSeen || 0) - (prev.lastSeen || 0)) < 30000) return
   document.querySelectorAll<HTMLElement>(`[data-presence-uid="${uid}"]`).forEach((dot) => {
     dot.classList.toggle("online", online)
     dot.title = presenceText(info)
@@ -102,6 +105,7 @@ async function heartbeat(): Promise<void> {
 }
 
 async function poll(): Promise<void> {
+  if (document.visibilityState === "hidden") return
   const ids = collectIds()
   if (!ids.length) return
   const res = await xhr.get(`/x/account/presence?ids=${encodeURIComponent(ids.join(","))}`).catch(() => null)
@@ -138,8 +142,10 @@ export function startPresence(): void {
   started = true
   void heartbeat()
   void poll()
-  heartbeatTimer = window.setInterval(() => void heartbeat(), 10000)
-  pollTimer = window.setInterval(() => void poll(), 5000)
+  // Jendela online server 50 dtk: heartbeat 20 dtk aman, status 15 dtk
+  // cukup (event WebSocket memberi update instan se-instance).
+  heartbeatTimer = window.setInterval(() => void heartbeat(), 20000)
+  pollTimer = window.setInterval(() => void poll(), 15000)
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       void heartbeat()

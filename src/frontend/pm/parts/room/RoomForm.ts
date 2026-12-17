@@ -229,7 +229,18 @@ export default class RoomForm {
     this.textarea.value = msg
     this.textarea.select()
   }
+  private growQueued = false
   growArea(): void {
+    // Ketikan cepat: gabung pengukuran layout ke satu frame animasi,
+    // bukan membaca clientHeight/scrollHeight pada tiap ketukan.
+    if (this.growQueued) return
+    this.growQueued = true
+    requestAnimationFrame(() => {
+      this.growQueued = false
+      this.growAreaNow()
+    })
+  }
+  private growAreaNow(): void {
     if (!this.canSend && (this.textarea.value.trim().length > 0 || this.attachment?.src)) {
       this.canSend = true
       this.btnVoice.innerHTML = `<i class="fa-solid fa-paper-plane-top"></i>`
@@ -247,9 +258,10 @@ export default class RoomForm {
     // teks bisa digulir di dalam kotak, bukan keluar/terpotong bubble.
     this.textarea.style.height = "auto"
     const maxTextareaHeight = 132
-    const textareaHeight = Math.min(Math.max(this.textarea.scrollHeight, 24), maxTextareaHeight)
+    const scrollHeight = this.textarea.scrollHeight
+    const textareaHeight = Math.min(Math.max(scrollHeight, 24), maxTextareaHeight)
     this.textarea.style.height = `${textareaHeight}px`
-    this.textarea.style.overflowY = this.textarea.scrollHeight > maxTextareaHeight ? "auto" : "hidden"
+    this.textarea.style.overflowY = scrollHeight > maxTextareaHeight ? "auto" : "hidden"
     this.el.querySelector(".input")?.classList.toggle("multiline", textareaHeight > 34)
     const currHeight: number = textareaHeight + mediaHeight + 22
     this.room.resizeMiddle(currHeight)

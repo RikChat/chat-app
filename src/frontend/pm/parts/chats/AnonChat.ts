@@ -119,7 +119,7 @@ export default class AnonChat {
   private poll(): void {
     if (this.timer) window.clearInterval(this.timer)
     this.timer = window.setInterval(async () => {
-      if (this.destroyed) return
+      if (this.destroyed || document.hidden) return
       const result = await xhr.get("/x/anon/status").catch(() => null)
       if (!result?.ok) return
       if (result.data?.session) {

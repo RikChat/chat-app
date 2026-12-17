@@ -10,6 +10,8 @@ import processClient from "../main/processClient"
 let started = false
 let cursor = 0
 let polling = false
+let timer: number | undefined
+let emptyStreak = 0
 const seenKeys = new Set<string>()
 
 export function markRealtimeSeen(key?: string): void {
@@ -38,25 +40,47 @@ async function poll(): Promise<void> {
     }
     const serverTime = Number(res?.data?.serverTime || 0)
     if (!events.length && serverTime > cursor && cursor === 0) cursor = serverTime
+    emptyStreak = events.length ? 0 : emptyStreak + 1
   } finally {
     polling = false
   }
 }
 
+// Jadwal adaptif: layar aktif tetap cepat (1,2 dtk, naik ke 2 dtk hanya
+// setelah beberapa poll kosong berturut-turut; WebSocket tetap jalur utama
+// se-instance). Layar tersembunyi turun ke 15 dtk agar HP tidak terus
+// membangunkan jaringan/CPU; begitu kembali terlihat langsung poll.
+function nextDelay(): number {
+  if (document.hidden) return 15000
+  return emptyStreak >= 4 ? 2000 : 1200
+}
+function schedule(): void {
+  if (timer) window.clearTimeout(timer)
+  timer = window.setTimeout(() => void tick(), nextDelay())
+}
+async function tick(): Promise<void> {
+  await poll()
+  schedule()
+}
+function wake(): void {
+  emptyStreak = 0
+  if (!polling) void tick()
+}
+
 export function startRealtime(): void {
   if (started) {
-    void poll()
+    wake()
     return
   }
   started = true
   // Ambil event beberapa detik terakhir untuk menutup celah saat login,
   // duplikat disaring dengan key event.
   cursor = Date.now() - 10000
-  void poll()
-  window.setInterval(() => void poll(), 1200)
+  void tick()
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void poll()
+    if (document.visibilityState === "visible") wake()
+    else schedule()
   })
-  window.addEventListener("focus", () => void poll())
-  window.addEventListener("online", () => void poll())
+  window.addEventListener("focus", wake)
+  window.addEventListener("online", wake)
 }

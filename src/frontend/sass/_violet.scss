@@ -2894,7 +2894,8 @@ html[data-theme="dark"] {
 .Auth .box .form .btn-register { width:100%; min-height:50px; border:2px solid var(--violet); border-radius:999px; background:transparent; color:var(--violet); font:inherit; font-weight:800; cursor:pointer; }
 
 // Performa: blur lebih ringan, render kartu seperlunya, animasi pendek.
-.header,.tab,.Room .top,.Room .bottom,.modal .box,.notip,.header-options,.Room .top .options,.Room .mid .chatlist .card .optmenu { backdrop-filter:blur(6px) saturate(135%) !important; -webkit-backdrop-filter:blur(6px) saturate(135%) !important; }
+.header,.tab,.nav,.Room .top,.Room .bottom,.modal .box,.notip,.header-options,.Room .top .options,.Room .mid .chatlist .card .optmenu,.Auth .box,.incoming .box,.call .btn,.Posts .wall .comments .box,.story-viewer .story-viewer-btn,.story-viewer .story-viewers,.story-viewer .story-reply .story-reply-input { backdrop-filter:blur(6px) saturate(135%) !important; -webkit-backdrop-filter:blur(6px) saturate(135%) !important; }
+.sticker-grid .sticker-item { content-visibility:auto; contain-intrinsic-size:auto 52px; }
 .Room .mid .chatlist .card,.Chats .card,.Friends .card,.Posts .card { content-visibility:auto; contain-intrinsic-size:auto 72px; }
 .Room .mid .chatlist,.Chats .list,.Friends .list { -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
 button,.btn,a { -webkit-tap-highlight-color:transparent; touch-action:manipulation; }

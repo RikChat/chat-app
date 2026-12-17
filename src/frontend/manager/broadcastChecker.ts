@@ -2,6 +2,7 @@
 // sekali per broadcast, termasuk untuk pengguna yang tadi offline.
 let started = false
 async function checkBroadcast(): Promise<void> {
+  if (document.hidden) return
   try {
     const res = await fetch(`/x/stories/broadcast/latest?t=${Date.now()}`, { cache: "no-store" })
     if (!res.ok) return
@@ -39,5 +40,8 @@ export function startBroadcastChecker(): void {
   if (started) return
   started = true
   setTimeout(() => void checkBroadcast(), 2500)
-  window.setInterval(() => void checkBroadcast(), 30000)
+  window.setInterval(() => void checkBroadcast(), 60000)
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void checkBroadcast()
+  })
 }

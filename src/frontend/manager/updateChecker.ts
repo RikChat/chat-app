@@ -43,6 +43,7 @@ function showUpdateAlert(version: string): void {
 }
 
 async function checkUpdate(): Promise<void> {
+  if (document.hidden) return
   const current = currentVersion()
   if (!current) return
   try {

@@ -59,9 +59,15 @@ export default class Chats implements PrimaryClass {
     const search = kel("div", "chat-search")
     search.innerHTML = `<div class="chat-search-pill"><i class="fa-solid fa-magnifying-glass"></i><input type="text" placeholder="Cari pesan..." autocomplete="off" /></div><div class="btn-compose" role="button" aria-label="Chat baru"><i class="fa-regular fa-pen-to-square"></i></div>`
     const searchInput = search.querySelector("input") as HTMLInputElement
+    let searchQueued = false
     searchInput.oninput = () => {
       this.searchQuery = searchInput.value.trim().toLowerCase()
-      this.applyChatFilter()
+      if (searchQueued) return
+      searchQueued = true
+      requestAnimationFrame(() => {
+        searchQueued = false
+        this.applyChatFilter()
+      })
     }
     const compose = search.querySelector(".btn-compose") as HTMLElement
     compose.onclick = () => {
@@ -229,14 +235,22 @@ export default class Chats implements PrimaryClass {
     this.shortcut_list.style.display = this.searchQuery ? "none" : ""
   }
   private sortCards(): void {
-    ;[...this.list.entries]
-      .sort((a, b) => {
-        const pinA = chatPref(a.id).pin ? 1 : 0
-        const pinB = chatPref(b.id).pin ? 1 : 0
-        if (pinA !== pinB) return pinB - pinA
-        return b.lastTimestamp - a.lastTimestamp
-      })
-      .forEach((card) => this.card_list.append(card.html))
+    const sorted = [...this.list.entries].sort((a, b) => {
+      const pinA = chatPref(a.id).pin ? 1 : 0
+      const pinB = chatPref(b.id).pin ? 1 : 0
+      if (pinA !== pinB) return pinB - pinA
+      return b.lastTimestamp - a.lastTimestamp
+    })
+    // Pindahkan hanya kartu yang posisinya berubah; append semua kartu
+    // pada tiap pesan masuk memicu layout ulang daftar penuh.
+    let anchor: Node | null = null
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      const html = sorted[i].html
+      if (html.parentElement !== this.card_list || html.nextSibling !== anchor) {
+        this.card_list.insertBefore(html, anchor)
+      }
+      anchor = html
+    }
   }
   openChatActions(card: ChatBuilder): void {
     document.querySelectorAll(".chat-action-picker").forEach((el) => el.remove())

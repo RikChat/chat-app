@@ -38,6 +38,7 @@ function getChildValue(cla: KelementAttr): (keyof SSKelement | string)[] | undef
 
 export function kel<KelementTag extends keyof HTMLElementTagNameMap>(tagName: KelementTag, className?: string | null, prop?: KelementAttr): HTMLElementTagNameMap[KelementTag] {
   const el = document.createElement(tagName)
+  if (tagName === "img") (el as HTMLImageElement).decoding = "async"
   idAliases.forEach((alias) => {
     if (prop?.[alias]) {
       const idVal = getIdValue({ [alias]: prop[alias] })
