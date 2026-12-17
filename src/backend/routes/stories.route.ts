@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from "express"
-import { createStory, deleteStory, getStories, viewStory } from "../controller/stories.controller"
+import { createStory, deleteStory, finishStoryVideoUpload, getStories, initStoryVideoUpload, storyVideoUploadChunk, viewStory } from "../controller/stories.controller"
 import { rep } from "../main/helper"
 import { latestBroadcast } from "../controller/admin.controller"
 import { cdUser, isUser } from "../main/middlewares"
@@ -20,6 +20,22 @@ router.get("/", (req: Request, res: Response) => {
 
 router.post("/new", cdUser, express.json({ limit: "70MB" }), async (req: Request, res: Response) => {
   const result = rep(await createStory(req.user?.id as string, req.body))
+  res.status(result.code).json(result)
+})
+
+// Unggah video bertahap: tiap request kecil, tidak menabrak batas body Vercel.
+router.post("/upload/init", cdUser, express.json({ limit: "10KB" }), async (req: Request, res: Response) => {
+  const result = rep(await initStoryVideoUpload(req.user?.id as string, req.body))
+  res.status(result.code).json(result)
+})
+
+router.post("/upload/chunk", cdUser, express.json({ limit: "600KB" }), async (req: Request, res: Response) => {
+  const result = rep(await storyVideoUploadChunk(req.user?.id as string, req.body))
+  res.status(result.code).json(result)
+})
+
+router.post("/upload/finish", cdUser, express.json({ limit: "10KB" }), async (req: Request, res: Response) => {
+  const result = rep(await finishStoryVideoUpload(req.user?.id as string, req.body))
   res.status(result.code).json(result)
 })
 

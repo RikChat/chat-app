@@ -25,10 +25,6 @@ function relativeTime(ts: number): string {
 
 async function compressStoryImage(file: File): Promise<{ src: string; name: string }> {
   if (file.type === "image/gif" && file.size <= 2500000) {
-    if (file.size > 3500000 && typeof MediaRecorder !== "undefined") {
-      const compressed = await compressStoryVideo(objectUrl, duration).catch(() => null)
-      if (compressed) return compressed
-    }
     const src = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
       reader.onload = () => resolve(reader.result?.toString() || "")
@@ -62,7 +58,9 @@ async function compressStoryImage(file: File): Promise<{ src: string; name: stri
   return { src, name: `${base}.jpg` }
 }
 
-async function readStoryVideo(file: File): Promise<{ src: string; name: string; duration: number }> {
+type StoryVideo = { blob: Blob; name: string; duration: number; mime: string }
+
+async function readStoryVideo(file: File, onProgress: (text: string) => void): Promise<StoryVideo> {
   if (file.size > 50000000) throw new Error("size")
   const objectUrl = URL.createObjectURL(file)
   try {
@@ -75,63 +73,159 @@ async function readStoryVideo(file: File): Promise<{ src: string; name: string; 
     })
     if (!Number.isFinite(duration) || duration <= 0) throw new Error("duration")
     if (duration > 60.5) throw new Error("long")
-    if (file.size > 3500000 && typeof MediaRecorder !== "undefined") {
-      const compressed = await compressStoryVideo(objectUrl, duration).catch(() => null)
-      if (compressed) return compressed
+    const mime = (file.type || "video/mp4").split(";")[0].toLowerCase()
+    // Video yang sudah kecil dikirim apa adanya (suara utuh). Unggahan
+    // bertahap membuat ukuran ini tidak lagi menabrak batas server.
+    if (file.size <= 3800000) return { blob: file, name: file.name, duration, mime }
+    // Video besar dikompres di HP. Bila hasil pertama masih besar, ulangi
+    // lebih agresif (resolusi dan bitrate turun) sampai aman disimpan.
+    if (typeof MediaRecorder !== "undefined") {
+      const attempts = [
+        { maxSide: 720, targetBytes: 2600000 },
+        { maxSide: 540, targetBytes: 1800000 },
+        { maxSide: 480, targetBytes: 1200000 }
+      ]
+      let smallest: StoryVideo | null = null
+      for (const attempt of attempts) {
+        const compressed = await compressStoryVideo(objectUrl, duration, attempt.maxSide, attempt.targetBytes, onProgress).catch(() => null)
+        if (!compressed) continue
+        if (!smallest || compressed.blob.size < smallest.blob.size) smallest = compressed
+        if (compressed.blob.size <= 4200000) return compressed
+      }
+      if (smallest && smallest.blob.size <= 8000000) return smallest
     }
-    const src = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result?.toString() || "")
-      reader.onerror = () => reject(new Error("read"))
-      reader.readAsDataURL(file)
-    })
-    if (!src.startsWith("data:video/")) throw new Error("type")
-    return { src, name: file.name, duration }
+    // Browser/WebView tidak bisa mengompres: video menengah tetap bisa
+    // naik bertahap apa adanya. Yang sangat besar diberi pesan jelas.
+    if (file.size <= 12000000) return { blob: file, name: file.name, duration, mime }
+    throw new Error("compress")
   } finally {
     URL.revokeObjectURL(objectUrl)
   }
 }
 
-async function compressStoryVideo(objectUrl: string, duration: number): Promise<{ src: string; name: string; duration: number } | null> {
+async function compressStoryVideo(
+  objectUrl: string,
+  duration: number,
+  maxSide: number,
+  targetBytes: number,
+  onProgress: (text: string) => void
+): Promise<StoryVideo | null> {
   const video = document.createElement("video")
-  video.muted = true
   video.playsInline = true
   video.src = objectUrl
   await new Promise<void>((resolve, reject) => {
     video.onloadedmetadata = () => resolve()
     video.onerror = () => reject(new Error("metadata"))
   })
-  const scale = Math.min(1, 720 / Math.max(video.videoWidth || 720, video.videoHeight || 720))
+  const scale = Math.min(1, maxSide / Math.max(video.videoWidth || maxSide, video.videoHeight || maxSide))
   const canvas = document.createElement("canvas")
-  canvas.width = Math.max(2, Math.round((video.videoWidth || 720) * scale / 2) * 2)
-  canvas.height = Math.max(2, Math.round((video.videoHeight || 720) * scale / 2) * 2)
+  canvas.width = Math.max(2, Math.round((video.videoWidth || maxSide) * scale / 2) * 2)
+  canvas.height = Math.max(2, Math.round((video.videoHeight || maxSide) * scale / 2) * 2)
   const ctx = canvas.getContext("2d")
   if (!ctx) return null
-  const stream = (canvas as HTMLCanvasElement & { captureStream: (fps: number) => MediaStream }).captureStream(30)
-  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m))
+  const canvasStream = (canvas as HTMLCanvasElement & { captureStream?: (fps: number) => MediaStream }).captureStream?.(30)
+  if (!canvasStream) return null
+  // Coba ikutkan suara asli; bila browser menolak, lanjut tanpa suara
+  // daripada gagal total.
+  let stream: MediaStream = canvasStream
+  try {
+    const capturable = video as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream }
+    const source = capturable.captureStream?.() || capturable.mozCaptureStream?.()
+    const audioTracks = source?.getAudioTracks() || []
+    if (audioTracks.length) stream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks])
+  } catch {
+    stream = canvasStream
+  }
+  const mime = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m))
   if (!mime) return null
-  const targetBytes = 3200000
-  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.max(300000, Math.floor((targetBytes * 8) / Math.max(duration, 1))) })
+  const recorder = new MediaRecorder(stream, {
+    mimeType: mime,
+    videoBitsPerSecond: Math.max(250000, Math.floor((targetBytes * 8) / Math.max(duration, 1))),
+    audioBitsPerSecond: 64000
+  })
   const chunks: Blob[] = []
   recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
   const done = new Promise<Blob>((resolve) => { recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(";")[0] })) })
   let raf = 0
-  const draw = (): void => { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); raf = requestAnimationFrame(draw) }
+  const draw = (): void => {
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+    if (duration > 0) onProgress(`${lang.STORY_COMPRESSING_VIDEO || "Mengompres video..."} ${Math.min(99, Math.floor((video.currentTime / duration) * 100))}%`)
+    raf = requestAnimationFrame(draw)
+  }
   recorder.start(250)
   draw()
-  await video.play()
-  await new Promise<void>((resolve) => { video.onended = () => resolve() })
+  video.muted = true
+  try {
+    await video.play()
+  } catch {
+    cancelAnimationFrame(raf)
+    try { recorder.stop() } catch { /* abaikan */ }
+    return null
+  }
+  await new Promise<void>((resolve) => {
+    video.onended = () => resolve()
+    window.setTimeout(resolve, (duration + 5) * 1000)
+  })
   cancelAnimationFrame(raf)
-  recorder.stop()
+  try { recorder.stop() } catch { /* abaikan */ }
   const blob = await done
-  if (!blob.size || blob.size > 4500000) return null
-  const src = await new Promise<string>((resolve, reject) => {
+  if (!blob.size) return null
+  const cleanMime = mime.split(";")[0]
+  return { blob, name: cleanMime === "video/mp4" ? "story.mp4" : "story.webm", duration, mime: cleanMime }
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = () => resolve(reader.result?.toString() || "")
+    reader.onload = () => {
+      const result = reader.result?.toString() || ""
+      resolve(result.slice(result.indexOf(",") + 1))
+    }
     reader.onerror = () => reject(new Error("read"))
     reader.readAsDataURL(blob)
   })
-  return { src, name: mime.startsWith("video/mp4") ? "story.mp4" : "story.webm", duration }
+}
+
+// Unggah bertahap: video dipotong kecil-kecil supaya tidak menabrak
+// batas ukuran request server. Tiap potongan dicoba ulang bila gagal,
+// dan progresnya ditampilkan ke pengguna.
+async function uploadStoryVideo(video: StoryVideo, caption: string, onProgress: (text: string) => void): Promise<boolean> {
+  const init = await xhr.post("/x/stories/upload/init", {
+    mime: video.mime,
+    size: video.blob.size,
+    duration: video.duration,
+    caption
+  }, 30000).catch(() => null)
+  if (!init?.ok || !init.data?.uploadId) return false
+  const uploadId = String(init.data.uploadId)
+  const chunkBytes = Number(init.data.chunkBytes) || 240000
+  const total = Math.ceil(video.blob.size / chunkBytes)
+  let doneCount = 0
+  let next = 0
+  let failed = false
+  const worker = async (): Promise<void> => {
+    while (!failed && next < total) {
+      const index = next++
+      const slice = video.blob.slice(index * chunkBytes, (index + 1) * chunkBytes)
+      const data = await blobToBase64(slice)
+      let ok = false
+      for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+        const res = await xhr.post("/x/stories/upload/chunk", { uploadId, index, data }, 60000).catch(() => null)
+        ok = Boolean(res?.ok)
+        if (!ok) await new Promise((resolve) => window.setTimeout(resolve, 800 * (attempt + 1)))
+      }
+      if (!ok) {
+        failed = true
+        return
+      }
+      doneCount++
+      onProgress(`${lang.STORY_UPLOADING_VIDEO || "Mengunggah video..."} ${Math.floor((doneCount / total) * 100)}%`)
+    }
+  }
+  await Promise.all([worker(), worker(), worker()])
+  if (failed) return false
+  const finish = await xhr.post("/x/stories/upload/finish", { uploadId }, 60000).catch(() => null)
+  return Boolean(finish?.ok)
 }
 
 export default class Stories {
@@ -302,7 +396,7 @@ export default class Stories {
 
     let mode: "photo" | "video" | "text" = "photo"
     let photo: { src: string; name: string } | null = null
-    let video: { src: string; name: string; duration: number } | null = null
+    let video: StoryVideo | null = null
     let color = STORY_COLORS[0]
     let busy = false
     const close = () => overlay.remove()
@@ -370,8 +464,8 @@ export default class Stories {
       publish.textContent = lang.STORY_PROCESSING_VIDEO || "Memproses video..."
       syncPublish()
       try {
-        video = await readStoryVideo(file)
-        videoPreview.src = video.src
+        video = await readStoryVideo(file, (text) => { publish.textContent = text })
+        videoPreview.src = URL.createObjectURL(video.blob)
         videoPreview.hidden = false
         videoPick.hidden = true
       } catch (err) {
@@ -382,7 +476,9 @@ export default class Stories {
             ? lang.STORY_VIDEO_LIMIT || "Video maksimal 50 MB"
             : reason === "long"
               ? lang.STORY_VIDEO_DURATION || "Video maksimal 60 detik"
-              : lang.STORY_VIDEO_INVALID || "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV."
+              : reason === "compress"
+                ? lang.STORY_VIDEO_COMPRESS_FAILED || "Video terlalu besar dan HP ini tidak bisa mengompresnya. Coba video yang lebih pendek atau lebih kecil."
+                : lang.STORY_VIDEO_INVALID || "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV."
         )
       } finally {
         busy = false
@@ -404,12 +500,23 @@ export default class Stories {
       busy = true
       publish.textContent = lang.STORY_PUBLISHING || "Mengunggah..."
       syncPublish()
+      if (mode === "video" && video) {
+        const ok = await uploadStoryVideo(video, videoCaption.value.trim(), (text) => { publish.textContent = text }).catch(() => false)
+        busy = false
+        if (!ok) {
+          publish.textContent = lang.STORY_PUBLISH || "Bagikan Story"
+          syncPublish()
+          await modal.alert(lang.STORY_VIDEO_UPLOAD_FAILED || "Video gagal diunggah. Periksa koneksi internet, lalu coba lagi.")
+          return
+        }
+        close()
+        await this.load()
+        return
+      }
       const payload =
         mode === "photo" && photo
           ? { type: "image", file: photo.src, name: photo.name, caption: caption.value.trim() }
-          : mode === "video" && video
-            ? { type: "video", file: video.src, name: video.name, caption: videoCaption.value.trim(), duration: video.duration }
-            : { type: "text", text: textarea.value.trim(), bg: color }
+          : { type: "text", text: textarea.value.trim(), bg: color }
       const res = await xhr.upload("/x/stories/new", payload, true).catch(() => null)
       busy = false
       if (!res?.ok) {

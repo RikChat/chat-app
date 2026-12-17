@@ -106,7 +106,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
       const saving = Promise.allSettled([saveState(), waitPendingEvents(5000)]).then(() => undefined)
       // Story harus sudah tersinkron sebelum respons selesai, supaya teman
       // yang membuka daftar Story di instance lain langsung melihatnya.
-      const saveWaitMs = req.path === "/x/stories/new" || req.path.startsWith("/x/stories/delete/") || req.path === "/x/account/set-mood" ? 15000 : 5000
+      const saveWaitMs = req.path === "/x/stories/new" || req.path === "/x/stories/upload/finish" || req.path.startsWith("/x/stories/delete/") || req.path === "/x/account/set-mood" ? 15000 : 5000
       const bounded = new Promise<void>((resolve) => setTimeout(resolve, saveWaitMs))
       Promise.race([saving, bounded]).finally(() => (originalEnd as any)(...args))
       return res

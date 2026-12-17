@@ -5,7 +5,7 @@ import zender from "../main/zender"
 import { Story } from "../types/db.types"
 import { IRepTempB } from "../types/validate.types"
 import { getUser } from "./profile.controller"
-import { kvDel, kvGet, kvSet, storageEnabled } from "../main/storage"
+import { kvDel, kvGet, kvList, kvSet, storageEnabled } from "../main/storage"
 
 export const STORY_TTL_MS = 24 * 60 * 60 * 1000
 const STORY_DIR = "./dist/stg/story"
@@ -51,7 +51,7 @@ export function pruneExpiredStories(now = Date.now()): boolean {
         const filepath = storyPath(media)
         if (fs.existsSync(filepath)) fs.rmSync(filepath)
       }
-      if (story?.ty === "video" || story?.ty === "image") void kvDel(`story/${id}`).catch(() => null)
+      if (story?.ty === "video" || story?.ty === "image") void cleanupStoryMedia(id)
       delete db.ref.s[id]
       changed = true
     }
@@ -218,7 +218,7 @@ export function deleteStory(uid: string, storyId: string): IRepTempB {
     const filepath = storyPath(media)
     if (fs.existsSync(filepath)) fs.rmSync(filepath)
   }
-  if (story.ty === "video" || story.ty === "image") void kvDel(`story/${storyId}`).catch(() => null)
+  if (story.ty === "video" || story.ty === "image") void cleanupStoryMedia(storyId)
   delete db.ref.s[storyId]
   db.save("s")
   notifyFriends(uid)
@@ -244,12 +244,183 @@ export async function storyFileData(uid: string, storyId: string, filename: stri
   try {
     const text = await kvGet(`story/${storyId}`)
     if (!text) return null
-    const stored = JSON.parse(text) as { file?: string; data?: string }
-    if (stored.file !== filename || typeof stored.data !== "string") return null
+    const stored = JSON.parse(text) as { file?: string; data?: string; mime?: string; upload?: string; chunks?: number }
+    if (stored.file !== filename) return null
+    if (stored.upload && stored.chunks) {
+      const parts: string[] = new Array(stored.chunks)
+      let next = 0
+      let missing = false
+      const workers = Array.from({ length: Math.min(6, stored.chunks) }, async () => {
+        while (next < stored.chunks!) {
+          const i = next++
+          const part = await kvGet(`storyup/${stored.upload}/${i}`)
+          if (part == null) missing = true
+          else parts[i] = part
+        }
+      })
+      await Promise.all(workers)
+      if (missing) return null
+      return { buffer: Buffer.from(parts.join(""), "base64"), type: stored.mime || type }
+    }
+    if (typeof stored.data !== "string") return null
     const match = stored.data.match(/^data:([^;]+);base64,(.+)$/)
     if (!match) return null
     return { buffer: Buffer.from(match[2], "base64"), type: match[1] }
   } catch {
     return null
   }
+}
+
+// ---- Unggah Story video bertahap (chunk) ----
+// Body request Vercel dibatasi sekitar 4,5 MB. Cara lama mengirim video
+// sebagai satu data URL base64 (3,2 MB video = 4,3 MB teks, video tanpa
+// kompresi jauh lebih besar) sehingga unggahan selalu ditolak platform
+// sebelum sampai ke aplikasi. Sekarang klien mengirim potongan kecil
+// satu per satu; tiap potongan langsung disimpan permanen, lalu finish
+// membuat Story yang menunjuk ke potongan-potongan itu.
+const UPLOAD_MIME: { [mime: string]: string } = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov"
+}
+export const STORY_CHUNK_BYTES = 240000
+
+type UploadMeta = {
+  uid: string
+  mime: string
+  size: number
+  chunks: number
+  duration: number
+  caption: string
+  ts: number
+}
+
+async function readUploadMeta(uploadId: string): Promise<UploadMeta | null> {
+  try {
+    const text = await kvGet(`storyup/${uploadId}/meta`)
+    if (!text) return null
+    return JSON.parse(text) as UploadMeta
+  } catch {
+    return null
+  }
+}
+
+export async function initStoryVideoUpload(uid: string, input: { mime?: unknown; size?: unknown; duration?: unknown; caption?: unknown }): Promise<IRepTempB> {
+  pruneExpiredStories()
+  const mime = typeof input?.mime === "string" ? input.mime.split(";")[0].trim().toLowerCase() : ""
+  const ext = UPLOAD_MIME[mime]
+  if (!ext) return { code: 400, msg: "STORY_VIDEO_INVALID" }
+  const size = typeof input.size === "number" ? Math.floor(input.size) : 0
+  if (size < 1) return { code: 400, msg: "STORY_VIDEO_INVALID" }
+  if (size > 50000000) return { code: 413, msg: "STORY_VIDEO_LIMIT" }
+  const duration = typeof input.duration === "number" && Number.isFinite(input.duration) ? input.duration : 0
+  if (duration > 60.5) return { code: 400, msg: "STORY_VIDEO_DURATION" }
+  const caption = typeof input.caption === "string" ? input.caption.trim() : ""
+  if (caption.length > 140) return { code: 400, msg: "STORY_CAPTION_LENGTH" }
+  if (!storageEnabled()) return { code: 500, msg: "STORY_VIDEO_SAVE_FAILED" }
+  const uploadId = `up${genhex()}${genhex()}`
+  const meta: UploadMeta = {
+    uid,
+    mime,
+    size,
+    chunks: Math.ceil(size / STORY_CHUNK_BYTES),
+    duration: Math.min(60, Math.max(1, Math.round(duration || 15))),
+    caption,
+    ts: Date.now()
+  }
+  try {
+    await kvSet(`storyup/${uploadId}/meta`, JSON.stringify(meta))
+  } catch (err) {
+    console.error("init unggah story video gagal:", err instanceof Error ? err.message : err)
+    return { code: 500, msg: "STORY_VIDEO_SAVE_FAILED" }
+  }
+  return { code: 200, data: { uploadId, chunkBytes: STORY_CHUNK_BYTES, chunks: meta.chunks } }
+}
+
+export async function storyVideoUploadChunk(uid: string, input: { uploadId?: unknown; index?: unknown; data?: unknown }): Promise<IRepTempB> {
+  const uploadId = typeof input?.uploadId === "string" ? input.uploadId : ""
+  if (!/^up[a-zA-Z0-9]{8,64}$/.test(uploadId)) return { code: 400, msg: "STORY_VIDEO_INVALID" }
+  const meta = await readUploadMeta(uploadId)
+  if (!meta || meta.uid !== uid) return { code: 404, msg: "STORY_NOT_FOUND" }
+  const index = typeof input.index === "number" ? Math.floor(input.index) : -1
+  if (index < 0 || index >= meta.chunks) return { code: 400, msg: "STORY_VIDEO_INVALID" }
+  const data = typeof input.data === "string" ? input.data : ""
+  if (!data || data.length > 400000 || !/^[A-Za-z0-9+/=]+$/.test(data)) return { code: 400, msg: "STORY_VIDEO_INVALID" }
+  try {
+    await kvSet(`storyup/${uploadId}/${index}`, data)
+  } catch (err) {
+    console.error("potongan story video gagal:", err instanceof Error ? err.message : err)
+    return { code: 500, msg: "STORY_VIDEO_SAVE_FAILED" }
+  }
+  return { code: 200, data: { index } }
+}
+
+export async function finishStoryVideoUpload(uid: string, input: { uploadId?: unknown }): Promise<IRepTempB> {
+  const uploadId = typeof input?.uploadId === "string" ? input.uploadId : ""
+  if (!/^up[a-zA-Z0-9]{8,64}$/.test(uploadId)) return { code: 400, msg: "STORY_VIDEO_INVALID" }
+  const meta = await readUploadMeta(uploadId)
+  if (!meta || meta.uid !== uid) return { code: 404, msg: "STORY_NOT_FOUND" }
+  try {
+    const keys = await kvList(`storyup/${uploadId}/`)
+    const present = new Set(keys.map((k) => k.slice(`storyup/${uploadId}/`.length)))
+    for (let i = 0; i < meta.chunks; i++) {
+      if (!present.has(String(i))) return { code: 409, msg: "STORY_VIDEO_INCOMPLETE", data: { missing: i } }
+    }
+  } catch (err) {
+    console.error("cek potongan story video gagal:", err instanceof Error ? err.message : err)
+    return { code: 500, msg: "STORY_VIDEO_SAVE_FAILED" }
+  }
+  const now = Date.now()
+  const ext = UPLOAD_MIME[meta.mime] || "mp4"
+  const filename = `${genhex()}.${ext}`
+  const story: Story = {
+    u: uid,
+    ts: now,
+    exp: now + STORY_TTL_MS,
+    ty: "video",
+    v: [],
+    vid: filename,
+    dur: meta.duration
+  }
+  if (meta.caption) story.cap = meta.caption
+  const id = `story${genhex()}`
+  try {
+    await kvSet(`story/${id}`, JSON.stringify({ file: filename, mime: meta.mime, upload: uploadId, chunks: meta.chunks, size: meta.size, ts: now }))
+    await kvDel(`storyup/${uploadId}/meta`).catch(() => null)
+  } catch (err) {
+    console.error("finish story video gagal:", err instanceof Error ? err.message : err)
+    return { code: 500, msg: "STORY_VIDEO_SAVE_FAILED" }
+  }
+  db.ref.s[id] = story
+  db.save("s")
+  notifyFriends(uid)
+  return {
+    code: 200,
+    data: {
+      group: {
+        user: getUser(uid, uid),
+        mine: true,
+        hasUnseen: false,
+        latestTs: story.ts,
+        stories: [serializeStory(uid, id, story)]
+      }
+    }
+  }
+}
+
+async function cleanupStoryMedia(storyId: string): Promise<void> {
+  try {
+    const text = await kvGet(`story/${storyId}`)
+    if (text) {
+      const stored = JSON.parse(text) as { upload?: string; chunks?: number }
+      if (stored.upload && stored.chunks) {
+        for (let i = 0; i < stored.chunks; i++) {
+          await kvDel(`storyup/${stored.upload}/${i}`).catch(() => null)
+        }
+      }
+    }
+  } catch {
+    // Pembersihan terbaik saja; story sudah tidak tampil.
+  }
+  await kvDel(`story/${storyId}`).catch(() => null)
 }

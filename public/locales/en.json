@@ -299,5 +299,10 @@
   "STORY_VIDEO_LIMIT": "Video must be 50 MB or smaller",
   "STORY_VIDEO_DURATION": "Video must be 60 seconds or shorter",
   "STORY_VIDEO_SAVE_FAILED": "Video could not be saved, please try again",
-  "OPT_forward": "Forward"
+  "OPT_forward": "Forward",
+  "STORY_COMPRESSING_VIDEO": "Compressing video...",
+  "STORY_UPLOADING_VIDEO": "Uploading video...",
+  "STORY_VIDEO_COMPRESS_FAILED": "This video is too large and this phone cannot compress it. Try a shorter or smaller video.",
+  "STORY_VIDEO_UPLOAD_FAILED": "Video upload failed. Check your internet connection and try again.",
+  "STORY_VIDEO_INCOMPLETE": "Video upload is incomplete, please try again"
 }

@@ -300,6 +300,11 @@
   "STORY_VIDEO_INVALID": "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV.",
   "STORY_VIDEO_LIMIT": "Video maksimal 50 MB",
   "STORY_VIDEO_DURATION": "Video maksimal 60 detik",
-  "STORY_VIDEO_SAVE_FAILED": "Video gagal disimpan, coba lagi",
-  "OPT_forward": "Teruskan"
+  "STORY_VIDEO_SAVE_FAILED": "Video gagal disimpan di server, coba lagi",
+  "OPT_forward": "Teruskan",
+  "STORY_COMPRESSING_VIDEO": "Mengompres video...",
+  "STORY_UPLOADING_VIDEO": "Mengunggah video...",
+  "STORY_VIDEO_COMPRESS_FAILED": "Video terlalu besar dan HP ini tidak bisa mengompresnya. Coba video yang lebih pendek atau lebih kecil.",
+  "STORY_VIDEO_UPLOAD_FAILED": "Video gagal diunggah. Periksa koneksi internet, lalu coba lagi.",
+  "STORY_VIDEO_INCOMPLETE": "Unggahan video belum lengkap, coba lagi"
 }

@@ -19,25 +19,52 @@ async function call(op: string, key: string, value?: string): Promise<{ value?: 
       "x-rikstore-key": process.env.RIKSTORE_KEY || ""
     },
     body: JSON.stringify({ op, key, value }),
-    signal: AbortSignal.timeout(8000)
+    signal: AbortSignal.timeout(15000)
   })
   if (!res.ok) throw new Error(`rikstore ${op} gagal: HTTP ${res.status}`)
   return (await res.json()) as { value?: string | null; keys?: string[] }
 }
 
+async function callRetry(op: string, key: string, value?: string): Promise<{ value?: string | null; keys?: string[] }> {
+  let lastErr: unknown = null
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await call(op, key, value)
+    } catch (err) {
+      lastErr = err
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)))
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(`rikstore ${op} gagal`)
+}
+
+async function parallel<T>(items: T[], limit: number, fn: (item: T, index: number) => Promise<void>): Promise<void> {
+  let next = 0
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++
+      await fn(items[index], index)
+    }
+  })
+  await Promise.all(workers)
+}
+
 export async function kvSet(key: string, value: string): Promise<void> {
   if (!storageEnabled()) return
   if (value.length <= CHUNK) {
-    await call("set", key, value)
+    await callRetry("set", key, value)
     return
   }
   const chunks = Math.ceil(value.length / CHUNK)
   const stamp = Date.now().toString(36)
-  for (let i = 0; i < chunks; i++) {
-    await call("set", `${key}#${stamp}#${i}`, value.slice(i * CHUNK, (i + 1) * CHUNK))
-  }
+  // Potongan ditulis paralel (maks 4 sekaligus): cara lama berurutan
+  // membuat video beberapa MB butuh belasan request antre dan sering
+  // gagal di tengah jalan.
+  await parallel(Array.from({ length: chunks }, (_, i) => i), 4, async (i) => {
+    await callRetry("set", `${key}#${stamp}#${i}`, value.slice(i * CHUNK, (i + 1) * CHUNK))
+  })
   // Manifest ditulis terakhir: pembaca tidak pernah melihat data separuh.
-  await call("set", key, JSON.stringify({ __chunks: chunks, __stamp: stamp }))
+  await callRetry("set", key, JSON.stringify({ __chunks: chunks, __stamp: stamp }))
 }
 
 export async function kvGet(key: string): Promise<string | null> {
@@ -47,12 +74,14 @@ export async function kvGet(key: string): Promise<string | null> {
   try {
     const manifest = JSON.parse(value) as { __chunks?: number; __stamp?: string }
     if (manifest.__chunks && manifest.__stamp) {
-      const parts: string[] = []
-      for (let i = 0; i < manifest.__chunks; i++) {
-        const part = await call("get", `${key}#${manifest.__stamp}#${i}`)
-        if (part.value == null) return null
-        parts.push(part.value)
-      }
+      const parts: string[] = new Array(manifest.__chunks)
+      let missing = false
+      await parallel(Array.from({ length: manifest.__chunks }, (_, i) => i), 6, async (i) => {
+        const part = await callRetry("get", `${key}#${manifest.__stamp}#${i}`)
+        if (part.value == null) missing = true
+        else parts[i] = part.value
+      })
+      if (missing) return null
       return parts.join("")
     }
   } catch {
