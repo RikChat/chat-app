@@ -82,7 +82,7 @@ export default class Profile implements PrimaryClass {
     eimage.prepend(img)
     eimage.style.cursor = "pointer"
     eimage.title = "Lihat foto profil"
-    img.onclick = () => openPhotoViewer(img.src, this.user.displayname || this.user.username)
+    eimage.onclick = () => openPhotoViewer(img.src, this.user.displayname || this.user.username)
     if (typeof this.user.online === "boolean") applyPresence(this.user.id, this.user.online, this.user.lastSeen)
     eimage.append(presenceDot(this.user.id))
   }

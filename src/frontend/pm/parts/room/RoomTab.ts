@@ -56,10 +56,15 @@ export default class RoomTab {
     const imgParent = kel("div", "img", { e: this.img })
     imgParent.style.cursor = "pointer"
     imgParent.title = "Lihat foto profil"
-    this.img.onclick = (event) => {
-      event.stopPropagation()
-      openPhotoViewer(this.img.src, this.data.long || this.data.short)
-    }
+    imgParent.addEventListener(
+      "click",
+      (event) => {
+        event.stopPropagation()
+        event.preventDefault()
+        openPhotoViewer(this.img.src, this.data.long || this.data.short)
+      },
+      true
+    )
     if (this.data.type === "user") imgParent.append(presenceDot(this.data.id))
 
     this.userName = kel("p", "uname")
