@@ -75,9 +75,8 @@ export async function getUnlock(uid: string): Promise<UnlockRecord> {
   return { until: stored?.until || 0, ad: stored?.ad }
 }
 
-// Titik integrasi iklan: saat ini iklan internal Rik Free Chat.
-// Nanti penyedia sungguhan (mis. AdMob) menggantikan pemutar di
-// frontend, tetapi penyelesaian tetap dicatat server di sini:
+// Iklan Adsterra tampil di frontend; penyelesaian tetap dicatat
+// server di sini:
 // nonce dibuat server dan daftar hanya terbuka setelah durasi
 // iklan benar-benar berlalu menurut jam server.
 export async function startAd(uid: string): Promise<{ nonce: string; duration: number }> {

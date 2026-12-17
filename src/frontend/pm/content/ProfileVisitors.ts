@@ -30,10 +30,11 @@ function relativeTime(ts: number): string {
   return new Date(ts).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
 }
 
-// Pemutar iklan internal Rik Free Chat. Ini titik integrasi iklan:
-// nanti penyedia sungguhan (mis. AdMob) menggantikan isi fungsi ini,
-// sedangkan penyelesaian tetap diverifikasi server lewat
-// /x/profile/visitors/ad-start dan ad-complete.
+// Iklan Adsterra Banner Asli (unit 6289571) tampil di halaman
+// terpisah /adsterra-visitors.html dalam iframe sandbox, hanya dimuat
+// saat layar iklan dibuka. Slide promo internal di bawah hanya
+// cadangan bila iklan gagal dimuat. Penyelesaian tetap diverifikasi
+// server lewat /x/profile/visitors/ad-start dan ad-complete.
 const AD_SLIDES = [
   { icon: "fa-comments", title: "Rik Free Chat", text: "Ngobrol, Story, dan panggilan dalam satu aplikasi." },
   { icon: "fa-user-secret", title: "Mode Anonim", text: "Ngobrol dengan orang asing tanpa membuka identitas." },
@@ -51,6 +52,7 @@ export default class ProfileVisitors implements PrimaryClass {
   private wall: HTMLDivElement
   private data: VisitorsData | null = null
   private adTimer: number | null = null
+  private adCleanup: (() => void) | null = null
 
   constructor(s?: { classBefore?: PrimaryClass }) {
     this.classBefore = s?.classBefore
@@ -223,7 +225,7 @@ export default class ProfileVisitors implements PrimaryClass {
     }
     const nonce = start.data?.nonce as string
     const duration = Number(start.data?.duration) || 15
-    this.playInternalAd(duration, async () => {
+    this.playAd(duration, async () => {
       const done = await xhr.post("/x/profile/visitors/ad-complete", { nonce })
       this.isLocked = false
       if (!done?.ok) {
@@ -235,32 +237,87 @@ export default class ProfileVisitors implements PrimaryClass {
     })
   }
 
-  // Iklan internal: promo fitur Rik Free Chat, tidak bisa dilewati
-  // sebelum hitung mundur selesai, tombol tutup muncul sesudahnya.
-  private playInternalAd(duration: number, onDone: () => void): void {
+  // Iklan Adsterra dalam iframe sandbox (script pihak ketiga tidak
+  // menyentuh aplikasi chat). Hitung mundur tidak bisa dilewati;
+  // tombol tutup muncul sesudah selesai. Bila iklan tidak terisi
+  // dalam 6 detik (adblock/offline/tidak ada tayangan), promo
+  // internal tampil sebagai cadangan supaya pengguna tidak terkunci.
+  private playAd(duration: number, onDone: () => void): void {
     const overlay = kel("div", "visitors-ad")
     const card = kel("div", "visitors-ad-card")
     const badge = kel("div", "visitors-ad-badge", { e: "Iklan" })
     const countdown = kel("div", "visitors-ad-count")
+    const frameWrap = kel("div", "visitors-ad-frame-wrap")
+    const frame = document.createElement("iframe")
+    frame.className = "visitors-ad-frame"
+    frame.title = "Iklan"
+    frame.loading = "eager"
+    frame.referrerPolicy = "strict-origin-when-cross-origin"
+    frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox")
+    frame.src = "/adsterra-visitors.html"
+    const frameLoading = kel("div", "visitors-ad-frame-loading", {
+      e: `<i class="fa-solid fa-circle-notch fa-spin"></i> Memuat iklan...`
+    })
+    frameWrap.append(frame, frameLoading)
+    const fallbackNote = kel("div", "visitors-ad-fallback-note")
+    fallbackNote.hidden = true
     const slideBox = kel("div", "visitors-ad-slide")
+    slideBox.hidden = true
     const progressWrap = kel("div", "visitors-ad-progress")
     const progress = kel("div", "visitors-ad-bar")
     progressWrap.append(progress)
     const closeBtn = kel("button", "visitors-ad-close", { e: `<i class="fa-solid fa-xmark"></i> Tutup & Lihat Pengunjung` }) as HTMLButtonElement
     closeBtn.disabled = true
-    card.append(badge, countdown, slideBox, progressWrap, closeBtn)
+    card.append(badge, countdown, frameWrap, fallbackNote, slideBox, progressWrap, closeBtn)
     overlay.append(card)
     document.body.append(overlay)
 
+    let adFilled = false
+    let fallbackShown = false
+    const showFallback = () => {
+      if (adFilled || fallbackShown) return
+      fallbackShown = true
+      frameWrap.hidden = true
+      slideBox.hidden = false
+      fallbackNote.hidden = false
+      fallbackNote.textContent = "Iklan tidak termuat. Tunggu hitung mundur selesai untuk melihat pengunjung."
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frame.contentWindow) return
+      const data = event.data as { source?: string; filled?: boolean; height?: number } | null
+      if (!data || data.source !== "rik-adsterra-visitors") return
+      if (typeof data.height === "number" && data.height > 0) {
+        frame.style.height = `${Math.min(420, Math.max(180, data.height))}px`
+      }
+      if (data.filled) {
+        adFilled = true
+        frameLoading.hidden = true
+        if (fallbackShown) {
+          fallbackShown = false
+          frameWrap.hidden = false
+          slideBox.hidden = true
+          fallbackNote.hidden = true
+        }
+      }
+    }
+    window.addEventListener("message", onMessage)
+    const fallbackTimer = window.setTimeout(showFallback, 6000)
+    this.adCleanup = () => {
+      window.removeEventListener("message", onMessage)
+      window.clearTimeout(fallbackTimer)
+    }
+
     let elapsed = 0
     const paint = () => {
-      const slide = AD_SLIDES[Math.floor(elapsed / 3) % AD_SLIDES.length]
-      slideBox.innerHTML = `<div class="visitors-ad-icon"><i class="fa-solid ${slide.icon}"></i></div>`
-      const title = kel("div", "visitors-ad-title")
-      title.textContent = slide.title
-      const text = kel("div", "visitors-ad-text")
-      text.textContent = slide.text
-      slideBox.append(title, text)
+      if (fallbackShown) {
+        const slide = AD_SLIDES[Math.floor(elapsed / 3) % AD_SLIDES.length]
+        slideBox.innerHTML = `<div class="visitors-ad-icon"><i class="fa-solid ${slide.icon}"></i></div>`
+        const title = kel("div", "visitors-ad-title")
+        title.textContent = slide.title
+        const text = kel("div", "visitors-ad-text")
+        text.textContent = slide.text
+        slideBox.append(title, text)
+      }
       const remaining = Math.max(0, duration - elapsed)
       countdown.textContent = remaining > 0 ? `Iklan selesai dalam ${remaining} detik` : "Iklan selesai"
       progress.style.width = `${Math.min(100, (elapsed / duration) * 100)}%`
@@ -280,6 +337,8 @@ export default class ProfileVisitors implements PrimaryClass {
     }, 1000)
     closeBtn.onclick = () => {
       if (closeBtn.disabled) return
+      this.adCleanup?.()
+      this.adCleanup = null
       overlay.remove()
       onDone()
     }
@@ -289,6 +348,8 @@ export default class ProfileVisitors implements PrimaryClass {
   async destroy(instant?: boolean): Promise<void> {
     if (this.adTimer) window.clearInterval(this.adTimer)
     this.adTimer = null
+    this.adCleanup?.()
+    this.adCleanup = null
     document.querySelector(".visitors-ad")?.remove()
     this.el.classList.add("out")
     if (!instant) await modal.waittime()

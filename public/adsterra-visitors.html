@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<base target="_blank">
+<title>Iklan</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { overflow-x: hidden; }
+  #ad-wrap { width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+  #ad-wrap img, #ad-wrap iframe, #ad-wrap video { max-width: 100% !important; }
+</style>
+</head>
+<body>
+<div id="ad-wrap">
+<script async fetchpriority="high" data-cfasync="false" src="https://brijmohan.org/21/c654502e5c6e7c643602eba2f2b90f8d"></script>
+<div id="container-c654502e5c6e7c643602eba2f2b90f8d"></div>
+</div>
+<script>
+  // Laporkan ke aplikasi induk apakah iklan benar-benar terisi dan
+  // berapa tingginya, supaya wadahnya pas dan promo cadangan hanya
+  // tampil bila iklan gagal dimuat (adblock/offline/tidak ada tayangan).
+  (function () {
+    var container = document.getElementById("container-c654502e5c6e7c643602eba2f2b90f8d");
+    var lastHeight = 0;
+    function report() {
+      var height = Math.ceil(document.documentElement.scrollHeight || document.body.scrollHeight || 0);
+      var filled = false;
+      if (container) {
+        var rect = container.getBoundingClientRect();
+        filled = container.childElementCount > 0 && rect.height >= 40;
+      }
+      if (filled || Math.abs(height - lastHeight) > 4) {
+        lastHeight = height;
+        try {
+          parent.postMessage({ source: "rik-adsterra-visitors", filled: filled, height: height }, "*");
+        } catch (e) {}
+      }
+    }
+    if (window.MutationObserver && container) {
+      new MutationObserver(report).observe(container, { childList: true, subtree: true, attributes: true });
+    }
+    window.addEventListener("load", report);
+    var tries = 0;
+    var timer = setInterval(function () {
+      report();
+      tries += 1;
+      if (tries >= 40) clearInterval(timer);
+    }, 500);
+    report();
+  })();
+</script>
+</body>
+</html>
