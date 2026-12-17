@@ -499,6 +499,15 @@ class StoryViewer {
             ? `<div class="story-viewers" title="${escapeHTML(viewerNames)}"><i class="fa-regular fa-eye"></i> ${story.viewerCount || 0} ${escapeHTML(lang.STORY_VIEWERS || "dilihat")}${viewerNames ? ` • ${escapeHTML(viewerNames)}` : ""}</div>`
             : ""
         }
+        ${
+          group.mine
+            ? ""
+            : `<div class="story-reply">
+                <input type="text" class="story-reply-input" maxlength="500" placeholder="Balas story ${escapeHTML(group.user.displayname || group.user.username)}..." autocomplete="off" />
+                <button type="button" class="story-reply-heart" aria-label="Kirim hati"><i class="fa-solid fa-heart"></i></button>
+                <button type="button" class="story-reply-send" aria-label="Kirim balasan"><i class="fa-solid fa-paper-plane"></i></button>
+              </div>`
+        }
         <button type="button" class="story-tap story-tap-prev" aria-label="${escapeHTML(lang.STORY_PREVIOUS || "Story sebelumnya")}"></button>
         <button type="button" class="story-tap story-tap-next" aria-label="${escapeHTML(lang.STORY_NEXT || "Story berikutnya")}"></button>
       </div>`
@@ -547,7 +556,7 @@ class StoryViewer {
 
     const stage = this.el.querySelector(".story-stage") as HTMLDivElement
     stage.onpointerdown = (event) => {
-      if ((event.target as HTMLElement).closest(".story-viewer-head")) return
+      if ((event.target as HTMLElement).closest(".story-viewer-head, .story-reply")) return
       this.held = false
       this.holdTimer = window.setTimeout(() => {
         this.held = true
@@ -572,6 +581,30 @@ class StoryViewer {
       this.held = false
     }
 
+    const replyInput = this.el.querySelector<HTMLInputElement>(".story-reply-input")
+    if (replyInput && !group.mine) {
+      const sendReply = async (text: string): Promise<void> => {
+        const clean = text.trim()
+        if (!clean) return
+        const quote = story.caption || story.text || (story.type === "video" ? "video" : "foto")
+        const payload = { text: `Membalas story "${quote.slice(0, 80)}": ${clean}` }
+        const res = await xhr.post(`/x/room/sendMessage/user/${encodeURIComponent(group.user.id)}`, payload).catch(() => null)
+        if (res?.ok) {
+          replyInput.value = ""
+          replyInput.placeholder = "Balasan terkirim ✓"
+          setTimeout(() => this.resume(), 600)
+        } else {
+          await modal.alert(lang.ERROR || "Balasan gagal terkirim")
+          this.resume()
+        }
+      }
+      replyInput.onfocus = () => this.pause()
+      replyInput.onkeydown = (event) => {
+        if (event.key === "Enter") void sendReply(replyInput.value)
+      }
+      ;(this.el.querySelector(".story-reply-send") as HTMLButtonElement).onclick = () => void sendReply(replyInput.value)
+      ;(this.el.querySelector(".story-reply-heart") as HTMLButtonElement).onclick = () => void sendReply("❤️")
+    }
     const videoEl = this.el.querySelector<HTMLVideoElement>(".story-video-media")
     if (videoEl) {
       videoEl.onloadedmetadata = () => {

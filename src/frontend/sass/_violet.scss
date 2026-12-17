@@ -2799,10 +2799,50 @@ html[data-theme="dark"] {
     backdrop-filter: blur(12px) saturate(160%);
     -webkit-backdrop-filter: blur(12px) saturate(160%);
   }
+  .story-reply {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 7;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    .story-reply-input {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      padding: 0 18px;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      border-radius: 999px;
+      background: rgba(20, 14, 38, 0.34);
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      backdrop-filter: blur(12px) saturate(160%);
+      -webkit-backdrop-filter: blur(12px) saturate(160%);
+      &::placeholder { color: rgba(255, 255, 255, 0.85); }
+    }
+    .story-reply-heart, .story-reply-send {
+      flex: 0 0 auto;
+      width: 46px;
+      height: 46px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(20, 14, 38, 0.34);
+      color: #fff;
+      font-size: 19px;
+      cursor: pointer;
+      backdrop-filter: blur(12px) saturate(160%);
+      -webkit-backdrop-filter: blur(12px) saturate(160%);
+    }
+    .story-reply-heart { color: #ff4d6d; }
+    .story-reply-send { background: var(--violet, #6c3bff); }
+  }
   .story-tap {
     position: absolute;
     top: 92px;
-    bottom: 64px;
+    bottom: 84px;
     z-index: 4;
     width: 36%;
     padding: 0;
