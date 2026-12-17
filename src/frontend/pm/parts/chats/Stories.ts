@@ -25,6 +25,10 @@ function relativeTime(ts: number): string {
 
 async function compressStoryImage(file: File): Promise<{ src: string; name: string }> {
   if (file.type === "image/gif" && file.size <= 2500000) {
+    if (file.size > 3500000 && typeof MediaRecorder !== "undefined") {
+      const compressed = await compressStoryVideo(objectUrl, duration).catch(() => null)
+      if (compressed) return compressed
+    }
     const src = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
       reader.onload = () => resolve(reader.result?.toString() || "")
@@ -59,7 +63,7 @@ async function compressStoryImage(file: File): Promise<{ src: string; name: stri
 }
 
 async function readStoryVideo(file: File): Promise<{ src: string; name: string; duration: number }> {
-  if (file.size > 6000000) throw new Error("size")
+  if (file.size > 50000000) throw new Error("size")
   const objectUrl = URL.createObjectURL(file)
   try {
     const duration = await new Promise<number>((resolve, reject) => {
@@ -70,7 +74,11 @@ async function readStoryVideo(file: File): Promise<{ src: string; name: string; 
       video.src = objectUrl
     })
     if (!Number.isFinite(duration) || duration <= 0) throw new Error("duration")
-    if (duration > 30.5) throw new Error("long")
+    if (duration > 60.5) throw new Error("long")
+    if (file.size > 3500000 && typeof MediaRecorder !== "undefined") {
+      const compressed = await compressStoryVideo(objectUrl, duration).catch(() => null)
+      if (compressed) return compressed
+    }
     const src = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
       reader.onload = () => resolve(reader.result?.toString() || "")
@@ -82,6 +90,48 @@ async function readStoryVideo(file: File): Promise<{ src: string; name: string; 
   } finally {
     URL.revokeObjectURL(objectUrl)
   }
+}
+
+async function compressStoryVideo(objectUrl: string, duration: number): Promise<{ src: string; name: string; duration: number } | null> {
+  const video = document.createElement("video")
+  video.muted = true
+  video.playsInline = true
+  video.src = objectUrl
+  await new Promise<void>((resolve, reject) => {
+    video.onloadedmetadata = () => resolve()
+    video.onerror = () => reject(new Error("metadata"))
+  })
+  const scale = Math.min(1, 720 / Math.max(video.videoWidth || 720, video.videoHeight || 720))
+  const canvas = document.createElement("canvas")
+  canvas.width = Math.max(2, Math.round((video.videoWidth || 720) * scale / 2) * 2)
+  canvas.height = Math.max(2, Math.round((video.videoHeight || 720) * scale / 2) * 2)
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return null
+  const stream = (canvas as HTMLCanvasElement & { captureStream: (fps: number) => MediaStream }).captureStream(30)
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m))
+  if (!mime) return null
+  const targetBytes = 3200000
+  const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: Math.max(300000, Math.floor((targetBytes * 8) / Math.max(duration, 1))) })
+  const chunks: Blob[] = []
+  recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data) }
+  const done = new Promise<Blob>((resolve) => { recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(";")[0] })) })
+  let raf = 0
+  const draw = (): void => { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); raf = requestAnimationFrame(draw) }
+  recorder.start(250)
+  draw()
+  await video.play()
+  await new Promise<void>((resolve) => { video.onended = () => resolve() })
+  cancelAnimationFrame(raf)
+  recorder.stop()
+  const blob = await done
+  if (!blob.size || blob.size > 4500000) return null
+  const src = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result?.toString() || "")
+    reader.onerror = () => reject(new Error("read"))
+    reader.readAsDataURL(blob)
+  })
+  return { src, name: mime.startsWith("video/mp4") ? "story.mp4" : "story.webm", duration }
 }
 
 export default class Stories {
@@ -221,7 +271,7 @@ export default class Stories {
           <button type="button" class="story-photo-pick story-video-pick">
             <i class="fa-solid fa-video"></i>
             <span>${escapeHTML(lang.STORY_CHOOSE_VIDEO || "Pilih Video")}</span>
-            <small>${escapeHTML(lang.STORY_VIDEO_HINT || "Maksimal 30 detik dan 6 MB")}</small>
+            <small>${escapeHTML(lang.STORY_VIDEO_HINT || "Maksimal 60 detik dan 50 MB, video besar dikompres otomatis")}</small>
           </button>
           <video class="story-photo-preview story-video-preview" controls playsinline preload="metadata" hidden></video>
           <input class="story-caption story-video-caption" type="text" maxlength="140" placeholder="${escapeHTML(lang.STORY_CAPTION || "Tambahkan keterangan...")}" autocomplete="off" />
@@ -319,9 +369,9 @@ export default class Stories {
         const reason = err instanceof Error ? err.message : ""
         await modal.alert(
           reason === "size"
-            ? lang.STORY_VIDEO_LIMIT || "Video maksimal 6 MB"
+            ? lang.STORY_VIDEO_LIMIT || "Video maksimal 50 MB"
             : reason === "long"
-              ? lang.STORY_VIDEO_DURATION || "Video maksimal 30 detik"
+              ? lang.STORY_VIDEO_DURATION || "Video maksimal 60 detik"
               : lang.STORY_VIDEO_INVALID || "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV."
         )
       } finally {

@@ -143,7 +143,7 @@ export async function createStory(uid: string, input: StoryInput): Promise<IRepT
     if (!match) return { code: 400, msg: isVideo ? "STORY_VIDEO_INVALID" : "STORY_FILE_INVALID" }
     const buffer = Buffer.from(match[2], "base64")
     if (buffer.length < 1) return { code: 400, msg: isVideo ? "STORY_VIDEO_INVALID" : "STORY_FILE_INVALID" }
-    if (buffer.length > (isVideo ? 6000000 : 2500000)) return { code: 413, msg: isVideo ? "STORY_VIDEO_LIMIT" : "ACC_FILE_LIMIT" }
+    if (buffer.length > (isVideo ? 50000000 : 2500000)) return { code: 413, msg: isVideo ? "STORY_VIDEO_LIMIT" : "ACC_FILE_LIMIT" }
     const caption = typeof input.caption === "string" ? input.caption.trim() : ""
     if (caption.length > 140) return { code: 400, msg: "STORY_CAPTION_LENGTH" }
     const ext = match[1] === "jpeg" ? "jpg" : match[1] === "quicktime" ? "mov" : match[1]

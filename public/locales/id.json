@@ -295,11 +295,11 @@
   "STORY_NOT_FOUND": "Story tidak ditemukan atau sudah kedaluwarsa",
   "STORY_VIDEO": "Video",
   "STORY_CHOOSE_VIDEO": "Pilih Video",
-  "STORY_VIDEO_HINT": "Maksimal 30 detik dan 6 MB",
+  "STORY_VIDEO_HINT": "Maksimal 60 detik dan 50 MB, video besar dikompres otomatis",
   "STORY_PROCESSING_VIDEO": "Memproses video...",
   "STORY_VIDEO_INVALID": "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV.",
-  "STORY_VIDEO_LIMIT": "Video maksimal 6 MB",
-  "STORY_VIDEO_DURATION": "Video maksimal 30 detik",
+  "STORY_VIDEO_LIMIT": "Video maksimal 50 MB",
+  "STORY_VIDEO_DURATION": "Video maksimal 60 detik",
   "STORY_VIDEO_SAVE_FAILED": "Video gagal disimpan, coba lagi",
   "OPT_forward": "Teruskan"
 }
