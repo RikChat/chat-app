@@ -132,7 +132,7 @@ export default class Channels implements PrimaryClass {
     this.wall.innerHTML = ""
     const hero = kel("div", "channel-hero")
     hero.innerHTML = '<div class="channel-hero-icon"><i class="fa-solid fa-tower-broadcast"></i></div>'
-    const heroText = kel("div")
+    const heroText = kel("div", "channel-hero-text")
     heroText.append(
       textEl("b", "", "Ikuti channel favoritmu"),
       textEl("small", "", "Pengumuman, komunitas, dan info terbaru dari pengguna Rik Free Chat.")
@@ -205,7 +205,7 @@ export default class Channels implements PrimaryClass {
       main.type = "button"
       const info = kel("span", "channel-card-info")
       const name = kel("b", "channel-name")
-      name.textContent = channel.name
+      name.append(textEl("span", "channel-name-text", channel.name))
       if (channel.official) {
         const badge = kel("span", "channel-official", { e: '<i class="fa-solid fa-circle-check"></i> Resmi' })
         name.append(badge)
@@ -273,7 +273,7 @@ export default class Channels implements PrimaryClass {
     const head = kel("div", "channel-detail-head")
     const info = kel("div", "channel-detail-info")
     const name = kel("h2", "channel-detail-name")
-    name.textContent = channel.name
+    name.append(textEl("span", "channel-name-text", channel.name))
     if (channel.official) name.append(kel("span", "channel-official", { e: '<i class="fa-solid fa-circle-check"></i> Resmi' }))
     info.append(name)
     if (channel.desc) info.append(textEl("p", "channel-detail-desc", channel.desc))

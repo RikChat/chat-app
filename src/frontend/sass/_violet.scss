@@ -3365,3 +3365,38 @@ img { content-visibility:auto; }
   .Channels .channel-detail-actions { width:100%; justify-content:flex-start; }
   .Channels .channel-card { align-items:flex-start; }
 }
+
+/* Channel Publik rapi di HP sempit: header aman, banner dan kartu tidak tumpang tindih. */
+.Channels { background:var(--ios-bg); color:var(--ios-text,#171321); box-sizing:border-box; }
+.Channels *, .Channels *::before, .Channels *::after { box-sizing:border-box; }
+.Channels .top { position:absolute; top:calc(10px + env(safe-area-inset-top)); left:12px; right:12px; width:auto; height:58px; padding:0 10px; display:flex; align-items:center; gap:6px; border-radius:24px; background:var(--glass-bg-strong,rgba(255,255,255,.92)); box-shadow:0 8px 24px rgba(43,22,110,.08); z-index:5; }
+.Channels .top .btn-back { position:static; flex:0 0 42px; width:42px; height:42px; display:grid; place-items:center; border-radius:50%; color:var(--ios-text,#171321); font-size:18px; cursor:pointer; }
+.Channels .top .btn-back:active { background:var(--ios-fill,rgba(124,58,237,.09)); }
+.Channels .top .sect-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:19px; font-weight:800; letter-spacing:-.02em; color:var(--ios-text,#171321); }
+.Channels .wall.channel-wall { position:absolute; top:calc(78px + env(safe-area-inset-top)); left:0; right:0; width:100%; height:calc(100% - 78px - env(safe-area-inset-top)); padding:14px 14px calc(96px + env(safe-area-inset-bottom)); }
+.Channels .channel-hero { align-items:flex-start; }
+.Channels .channel-hero-icon { flex:0 0 52px; width:52px; height:52px; }
+.Channels .channel-hero-text { flex:1 1 auto; min-width:0; padding-top:2px; }
+.Channels .channel-hero-text b, .Channels .channel-hero-text small { overflow-wrap:break-word; }
+.Channels .channel-card { align-items:flex-start; padding:14px; }
+.Channels .channel-card-main { align-items:flex-start; }
+.Channels .channel-card .channel-icon { margin-top:2px; }
+.Channels .channel-card-info { flex:1 1 auto; }
+.Channels .channel-name { display:flex; flex-wrap:wrap; align-items:center; column-gap:7px; row-gap:4px; line-height:1.25; }
+.Channels .channel-name-text { min-width:0; overflow-wrap:anywhere; }
+.Channels .channel-official { flex:none; }
+.Channels .channel-follow { padding:9px 13px; margin-top:2px; white-space:nowrap; }
+.Channels .channel-detail-name .channel-name-text { min-width:0; }
+.Channels .channel-post-who b, .Channels .channel-comment-body b { overflow-wrap:anywhere; }
+@media (max-width:380px) {
+  .Channels .channel-hero { gap:11px; padding:15px; }
+  .Channels .channel-hero-icon { flex-basis:46px; width:46px; height:46px; border-radius:15px; font-size:20px; }
+  .Channels .channel-hero b { font-size:17px; }
+  .Channels .channel-card { gap:8px; padding:12px; }
+  .Channels .channel-card-main { gap:10px; }
+  .Channels .channel-icon { flex-basis:46px; width:46px; height:46px; border-radius:15px; font-size:19px; }
+  .Channels .channel-follow { padding:8px 11px; font-size:12px; }
+  .Channels .channel-detail-head { padding:15px; gap:11px; }
+  .Account .mood-custom { flex-wrap:wrap; }
+  .Account .mood-save { padding:12px 18px; }
+}
