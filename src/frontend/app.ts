@@ -5,6 +5,7 @@ import Init from "./main/init"
 import userState from "./main/userState"
 import { startUpdateChecker } from "./manager/updateChecker"
 import { applyWallpaper } from "./manager/wallpaper"
+import { startOfflineQueue } from "./helper/offlineQueue"
 
 window.onload = async () => {
   await userState.load()
@@ -12,4 +13,5 @@ window.onload = async () => {
   applyWallpaper()
   init.run()
   startUpdateChecker()
+  startOfflineQueue()
 }

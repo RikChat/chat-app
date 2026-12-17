@@ -22,6 +22,7 @@ import Chats from "../center/Chats"
 import socketClient from "../../manager/socketClient"
 import adap from "../../main/adaptiveState"
 import sdate from "../../helper/sdate"
+import { dequeueMessage, enqueueMessage, isNetworkFailure } from "../../helper/offlineQueue"
 
 export default class Room implements PrimaryClass {
   readonly role: string
@@ -157,6 +158,30 @@ export default class Room implements PrimaryClass {
     if (messageSent && messageSent.code === 429) {
       await modal.waittime(1100)
       messageSent = await this.sendMessage(s)
+    }
+    if ((!messageSent || !messageSent.ok) && isNetworkFailure(messageSent?.code)) {
+      // Mode offline: simpan di antrean perangkat, status tetap
+      // "mengirim", kirim ulang otomatis saat internet kembali.
+      enqueueMessage({ roomtype: this.data.type, roomid: this.data.id, payload: s, ts: Date.now() })
+      const retry = async (): Promise<void> => {
+        if (!navigator.onLine) return void setTimeout(retry, 5000)
+        const res = await this.sendMessage(s)
+        if (res?.ok) {
+          dequeueMessage(s.cid)
+          this.processUpdate(res.data)
+          message.id = res.data.chat.id
+          message.setTimeStamp(res.data.chat.timestamp)
+          message.update(res.data.chat)
+          if (message.currentStatus === "pending") message.setStatus("sent")
+          message.clickListener()
+          return
+        }
+        if (isNetworkFailure(res?.code)) return void setTimeout(retry, 5000)
+        dequeueMessage(s.cid)
+        message.setStatus("failed")
+      }
+      setTimeout(retry, 5000)
+      return
     }
     if (!messageSent || !messageSent.ok) {
       message.setStatus("failed")

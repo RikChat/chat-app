@@ -36,7 +36,7 @@ async function compressStoryImage(file: File): Promise<{ src: string; name: stri
   // Sama seperti foto chat: sisi terpanjang maks 1600px, JPEG kualitas
   // menurun sampai aman di bawah batas server.
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions).catch(() => createImageBitmap(file))
-  const maxSide = 1600
+  const maxSide = 1200
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
   const width = Math.max(1, Math.round(bitmap.width * scale))
   const height = Math.max(1, Math.round(bitmap.height * scale))
@@ -51,7 +51,7 @@ async function compressStoryImage(file: File): Promise<{ src: string; name: stri
   bitmap.close()
   let src = canvas.toDataURL("image/jpeg", 0.85)
   for (const quality of [0.75, 0.65, 0.55]) {
-    if (src.length < 2400000) break
+    if (src.length < 900000) break
     src = canvas.toDataURL("image/jpeg", quality)
   }
   const base = file.name.replace(/\.[a-zA-Z0-9]+$/, "") || "story"

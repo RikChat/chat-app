@@ -51,7 +51,7 @@ export function pruneExpiredStories(now = Date.now()): boolean {
         const filepath = storyPath(media)
         if (fs.existsSync(filepath)) fs.rmSync(filepath)
       }
-      if (story?.ty === "video") void kvDel(`story/${id}`).catch(() => null)
+      if (story?.ty === "video" || story?.ty === "image") void kvDel(`story/${id}`).catch(() => null)
       delete db.ref.s[id]
       changed = true
     }
@@ -166,15 +166,16 @@ export async function createStory(uid: string, input: StoryInput): Promise<IRepT
   }
 
   const id = `story${genhex()}`
-  if (story.ty === "video") {
-    // Video tidak boleh hanya ada di file lokal satu instance Vercel.
+  if (story.ty === "video" || story.ty === "image") {
+    // Foto/video tidak boleh hanya ada di file lokal satu instance Vercel
+    // (instance lain tidak punya filenya, story jadi kosong/404).
     // Simpan permanen (terpecah otomatis) sebelum story diumumkan.
     try {
       if (!storageEnabled()) throw new Error("storage off")
-      await kvSet(`story/${id}`, JSON.stringify({ file: story.vid, data: input.file, ts: now }))
+      await kvSet(`story/${id}`, JSON.stringify({ file: story.vid || story.img, data: input.file, ts: now }))
     } catch (err) {
       console.error("simpan story video gagal:", err instanceof Error ? err.message : err)
-      return { code: 500, msg: "STORY_VIDEO_SAVE_FAILED" }
+      return { code: 500, msg: story.ty === "video" ? "STORY_VIDEO_SAVE_FAILED" : "STORY_SAVE_FAILED" }
     }
   }
   db.ref.s[id] = story
@@ -217,7 +218,7 @@ export function deleteStory(uid: string, storyId: string): IRepTempB {
     const filepath = storyPath(media)
     if (fs.existsSync(filepath)) fs.rmSync(filepath)
   }
-  if (story.ty === "video") void kvDel(`story/${storyId}`).catch(() => null)
+  if (story.ty === "video" || story.ty === "image") void kvDel(`story/${storyId}`).catch(() => null)
   delete db.ref.s[storyId]
   db.save("s")
   notifyFriends(uid)
@@ -235,9 +236,9 @@ export function storyFile(uid: string, storyId: string, filename: string): strin
 export async function storyFileData(uid: string, storyId: string, filename: string): Promise<{ buffer: Buffer; type: string } | null> {
   pruneExpiredStories()
   const story = db.ref.s[storyId]
-  if (!story || story.ty !== "video" || story.vid !== filename || !isFriend(uid, story.u)) return null
+  if (!story || (story.ty !== "video" && story.ty !== "image") || (story.vid !== filename && story.img !== filename) || !isFriend(uid, story.u)) return null
   const filepath = storyPath(filename)
-  const types: { [ext: string]: string } = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" }
+  const types: { [ext: string]: string } = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" }
   const type = types[filename.split(".").pop()?.toLowerCase() || ""] || "video/mp4"
   if (fs.existsSync(filepath)) return { buffer: fs.readFileSync(filepath), type }
   try {
