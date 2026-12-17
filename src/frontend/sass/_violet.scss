@@ -3619,3 +3619,54 @@ img { content-visibility:auto; }
 .visitors-ad-bar { height:100%; width:0; border-radius:999px; background:#fff; transition:width 1s linear; }
 .visitors-ad-close { border:0; border-radius:999px; padding:14px 18px; font:inherit; font-weight:800; background:rgba(255,255,255,.18); color:rgba(255,255,255,.65); cursor:not-allowed; }
 .visitors-ad-close.ready { background:#fff; color:#5b21b6; cursor:pointer; }
+
+/* Pengunjung Profil rapi di HP sempit: header kartu, banner dalam batas
+   layar, switch ungu khas aplikasi, padding konsisten. */
+.ProfileVisitors { background:var(--ios-bg); color:var(--ios-text,#171321); box-sizing:border-box; overflow-x:hidden; }
+.ProfileVisitors *, .ProfileVisitors *::before, .ProfileVisitors *::after { box-sizing:border-box; }
+.ProfileVisitors .top { position:absolute; top:calc(10px + env(safe-area-inset-top)); left:12px; right:12px; width:auto; height:58px; margin:0; padding:0 10px; display:flex; align-items:center; gap:6px; border-radius:24px; background:var(--glass-bg-strong,rgba(255,255,255,.92)); box-shadow:0 8px 24px rgba(43,22,110,.08); z-index:5; }
+.ProfileVisitors .top .btn-back { position:static; flex:0 0 42px; width:42px; height:42px; display:grid; place-items:center; border-radius:50%; color:var(--ios-text,#171321); font-size:18px; cursor:pointer; }
+.ProfileVisitors .top .btn-back:active { background:var(--ios-fill,rgba(124,58,237,.09)); }
+.ProfileVisitors .top .sect-title { flex:1; min-width:0; text-align:center; margin-right:42px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:19px; font-weight:800; letter-spacing:-.02em; color:var(--ios-text,#171321); }
+.ProfileVisitors .wall.visitors-wall { position:absolute; top:calc(78px + env(safe-area-inset-top)); left:0; right:0; width:100%; height:calc(100% - 78px - env(safe-area-inset-top)); padding:14px 14px calc(96px + env(safe-area-inset-bottom)); overflow-y:auto; overflow-x:hidden; }
+.ProfileVisitors .visitors-hero { width:100%; max-width:560px; margin:0 auto 14px; align-items:flex-start; }
+.ProfileVisitors .visitors-hero-text { flex:1 1 auto; min-width:0; padding-top:2px; }
+.ProfileVisitors .visitors-hero-title, .ProfileVisitors .visitors-hero-sub { overflow-wrap:break-word; }
+.ProfileVisitors .visitors-privacy, .ProfileVisitors .visitors-locked, .ProfileVisitors .visitors-list, .ProfileVisitors .visitors-empty, .ProfileVisitors .visitors-loading, .ProfileVisitors .visitors-until { width:100%; max-width:560px; margin-left:auto; margin-right:auto; }
+.ProfileVisitors .visitors-privacy { padding:6px 16px 8px; }
+.ProfileVisitors .visitors-privacy-title { padding:12px 0 4px; font-size:16px; }
+.ProfileVisitors .visitors-toggle { gap:16px; padding:14px 0; }
+.ProfileVisitors .visitors-toggle-text { flex:1 1 auto; }
+.ProfileVisitors .visitors-toggle-label { font-size:15px; line-height:1.3; }
+.ProfileVisitors .visitors-toggle-note { font-size:12.5px; }
+.ProfileVisitors .ios-switch { flex:0 0 auto; position:relative; width:51px; height:31px; display:inline-block; }
+.ProfileVisitors .ios-switch input { position:absolute; opacity:0; inset:0; width:100%; height:100%; margin:0; cursor:pointer; z-index:2; -webkit-appearance:none; appearance:none; }
+.ProfileVisitors .ios-switch .ios-track { position:absolute; inset:0; border-radius:999px; background:#e4e0ee; transition:background .2s ease; pointer-events:none; }
+.ProfileVisitors .ios-switch .ios-track::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.25); transition:transform .2s ease; }
+.ProfileVisitors .ios-switch input:checked + .ios-track { background:linear-gradient(135deg,#7c3aed,#5b21b6); }
+.ProfileVisitors .ios-switch input:checked + .ios-track::after { transform:translateX(20px); }
+.ProfileVisitors .ios-switch input:disabled + .ios-track { opacity:.55; }
+.ProfileVisitors .visitors-empty { padding:26px 22px; line-height:1.55; font-size:14px; }
+.ProfileVisitors .visitors-row { width:100%; }
+.ProfileVisitors .visitors-btn { max-width:100%; }
+@media (max-width:380px) {
+  .ProfileVisitors .wall.visitors-wall { padding-left:12px; padding-right:12px; }
+  .ProfileVisitors .visitors-hero { gap:11px; padding:15px; }
+  .ProfileVisitors .visitors-hero-icon { flex-basis:46px; width:46px; height:46px; border-radius:15px; font-size:20px; }
+  .ProfileVisitors .visitors-hero-title { font-size:17px; }
+  .ProfileVisitors .visitors-privacy, .ProfileVisitors .visitors-locked { padding-left:14px; padding-right:14px; }
+  .ProfileVisitors .visitors-row { padding:11px 12px; gap:10px; }
+  .ProfileVisitors .visitors-row img { flex-basis:46px; width:46px; height:46px; }
+}
+/* Layar iklan: kartu dalam batas layar sempit, hitung mundur jelas. */
+.visitors-ad { padding:16px; }
+.visitors-ad-card { max-height:calc(100dvh - 32px); overflow-y:auto; }
+.visitors-ad-count { justify-self:center; background:rgba(255,255,255,.18); border-radius:999px; padding:6px 14px; }
+.visitors-ad-close { width:100%; min-height:52px; }
+@media (max-width:380px) {
+  .visitors-ad { padding:12px; }
+  .visitors-ad-card { padding:18px 16px; gap:13px; border-radius:24px; }
+  .visitors-ad-slide { min-height:165px; padding-top:10px; }
+  .visitors-ad-icon { width:72px; height:72px; font-size:32px; }
+  .visitors-ad-title { font-size:23px; }
+}
