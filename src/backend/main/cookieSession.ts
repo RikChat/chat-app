@@ -58,13 +58,18 @@ export default function cookieSession(req: Request, res: Response, next: NextFun
     if (!ended) {
       ended = true
       try {
+        const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim()
+        const secure = process.env.VERCEL || req.secure || forwardedProto === "https" ? "; Secure" : ""
         if (destroyed) {
-          res.setHeader("Set-Cookie", `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`)
-        } else if (session.user) {
-          const secure = process.env.VERCEL ? "; Secure" : ""
           res.setHeader(
             "Set-Cookie",
-            `${COOKIE}=${encodeURIComponent(encode(session.user))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE / 1000}${secure}`
+            `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secure}`
+          )
+        } else if (session.user) {
+          const expires = new Date(Date.now() + MAX_AGE).toUTCString()
+          res.setHeader(
+            "Set-Cookie",
+            `${COOKIE}=${encodeURIComponent(encode(session.user))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE / 1000}; Expires=${expires}${secure}`
           )
         }
       } catch {

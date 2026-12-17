@@ -10,6 +10,8 @@ async function efetch(method: IReqType, url: string, s?: any): Promise<IRepB> {
   const timer = setTimeout(() => controller.abort(), 45000)
   return await fetch(url, {
     method,
+    credentials: "same-origin",
+    cache: "no-store",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: s ? JSON.stringify(s) : undefined,
     signal: controller.signal
@@ -31,7 +33,9 @@ function exmlrequest(method: IReqType, url: string, s?: any, el?: boolean): Prom
     const xhr: XMLHttpRequest = new XMLHttpRequest()
     xhr.open(method, url)
     xhr.responseType = "json"
+    xhr.withCredentials = true
     xhr.setRequestHeader("Accept", "application/json")
+    xhr.setRequestHeader("Cache-Control", "no-cache")
 
     if (el)
       xhr.upload.onprogress = ({ loaded, total }) => {

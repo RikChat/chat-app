@@ -67,7 +67,7 @@ export class SocketClient {
     }
     notip({ ic: "circle-notch fa-spin", a: lang.NOTIP_RECONNECTING, b: `#${this.attemp}`, c: "5", duration: 3000 })
 
-    const reconnectUser = await xhr.get("/x/auth/isUser")
+    const reconnectUser = await xhr.get(`/x/auth/isUser?t=${Date.now()}`)
 
     // if (!reconnectUser) return await this.reconnect()
     if (reconnectUser.data?.v && reconnectUser.data.v !== db.version) {

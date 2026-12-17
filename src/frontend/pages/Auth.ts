@@ -89,12 +89,12 @@ export default class Auth {
       return
     }
 
-    let isUser: IRepB = await xhr.get("/x/auth/isUser")
+    let isUser: IRepB = await xhr.get(`/x/auth/isUser?t=${Date.now()}`)
     // Sesaat setelah daftar/masuk, sesi baru bisa belum terbaca instance server lain.
     // Tunggu dan coba lagi supaya pengguna langsung masuk dashboard, bukan kembali ke form.
     for (let attempt = 0; (this.expectSession || window.localStorage.getItem("rikfreechat_logged_in") === "1") && isUser.code !== 200 && attempt < 12; attempt++) {
       await modal.waittime(700, 5)
-      isUser = await xhr.get("/x/auth/isUser")
+      isUser = await xhr.get(`/x/auth/isUser?t=${Date.now()}`)
     }
     if (isUser.code !== 200) {
       while (this.el.lastChild) this.el.lastChild.remove()

@@ -51,6 +51,18 @@ const app: Application = express()
 
 app.use(cookieSession)
 
+// Respons API bersifat personal (sesi login, chat, story). Jangan pernah
+// dicache browser/WebView: cache lama /x/auth/isUser sebelum login bisa
+// membuat pengguna mental kembali ke halaman login setelah berhasil masuk.
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.path.startsWith("/x/")) {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private")
+    res.setHeader("Pragma", "no-cache")
+    res.setHeader("Expires", "0")
+  }
+  next()
+})
+
 // Muat data persisten (Blob) sebelum request pertama; simpan setelah
 // request yang mengubah data, sebelum respons dikirim.
 app.use(async (req: Request, res: Response, next: NextFunction) => {
