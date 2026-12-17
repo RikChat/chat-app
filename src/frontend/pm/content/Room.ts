@@ -211,13 +211,14 @@ export default class Room implements PrimaryClass {
     if (message.currentStatus === "pending") message.setStatus("sent")
     message.clickListener()
   }
-  async createNewMessage(s: IWritterF): Promise<void> {
+  async createNewMessage(s: IWritterF): Promise<MessageBuilder> {
     const cid = "tmp" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
     s = { ...s, cid }
     const msg = { ...convertMessage(db.me.id, s), id: cid }
     const message: MessageBuilder = new MessageBuilder(msg, db.me, this, s, true)
     this.field.send(message)
-    this.sendNewMessage(s, message)
+    await this.sendNewMessage(s, message)
+    return message
   }
   async sendEditedMessage(s: IWritterF): Promise<void> {
     if (!s.edit) return
@@ -250,7 +251,7 @@ export default class Room implements PrimaryClass {
     message.setEdited(msg.edited)
     message.clickListener()
   }
-  async sendWritter(s: IWritterF): Promise<void> {
+  async sendWritter(s: IWritterF): Promise<MessageBuilder | void> {
     if (s.edit) return await this.sendEditedMessage(s)
     return await this.createNewMessage(s)
   }
@@ -269,6 +270,7 @@ export default class Room implements PrimaryClass {
       if (oldDB) {
         oldDB.text = s.chat.text
         oldDB.edited = s.chat.edited
+        if (s.chat.location) oldDB.location = s.chat.location
       } else {
         dbchat.m.push(s.chat)
       }
@@ -330,6 +332,7 @@ export default class Room implements PrimaryClass {
     }, 1000)
 
     if (msg) {
+      if (s.chat.location) msg.setLocation(s.chat.location)
       if (s.chat.reactions) msg.setReactions(s.chat.reactions)
       if (s.chat.type === "call" && msg.json.message.type === "call") {
         msg.call?.update(s.chat.duration ?? 0)

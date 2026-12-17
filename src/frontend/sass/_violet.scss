@@ -3470,3 +3470,27 @@ img { content-visibility:auto; }
 .Profile .wall .profile-card { padding:24px 18px 20px; border-radius:22px; }
 .Profile .wall .displayname { line-height:1.35; overflow-wrap:anywhere; }
 .Account .mood-chip:disabled,.Account .mood-save:disabled,.Account .mood-input:disabled,.Account .mood-clear:disabled{opacity:.62;cursor:wait}
+
+// Sharelock
+.Room .location-card { min-width:230px; max-width:300px; padding:12px; border-radius:18px; background:rgba(124,58,237,.08); }
+.Room .card.me .location-card { background:rgba(255,255,255,.16); }
+.Room .location-head { display:flex; align-items:center; gap:10px; }
+.Room .location-pin { flex:0 0 42px; width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(145deg,#7c3aed,#4c1d95); color:#fff; font-size:19px; box-shadow:0 8px 18px rgba(124,58,237,.3); }
+.Room .location-titles { flex:1; min-width:0; }
+.Room .location-title { font-weight:850; }
+.Room .location-sub { font-size:12.5px; opacity:.75; }
+.Room .location-coords { margin:9px 2px 0; font-size:13px; opacity:.85; overflow-wrap:anywhere; }
+.Room .location-actions { display:flex; gap:8px; margin-top:11px; }
+.Room .location-btn { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; border-radius:999px; padding:10px 12px; font:inherit; font-size:13.5px; font-weight:800; text-decoration:none; cursor:pointer; background:rgba(124,58,237,.14); color:inherit; }
+.Room .location-btn.primary { background:var(--violet,#7c3aed); color:#fff; }
+.Room .card.me .location-btn.primary { background:#fff; color:#5b21b6; }
+.Room .location-btn.danger { flex:0 0 auto; background:rgba(225,29,72,.14); color:#e11d48; }
+.Room .card.me .location-btn.danger { background:rgba(255,255,255,.2); color:#fff; }
+.Room .location-btn:disabled { opacity:.55; }
+.shareloc-note { margin:0 2px 12px; font-size:13px; line-height:1.5; color:var(--ios-secondary,#6b6478); }
+.shareloc-item { width:100%; display:flex; align-items:center; gap:13px; border:0; border-radius:18px; padding:13px 12px; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.shareloc-item:hover { background:var(--ios-fill,rgba(0,0,0,.06)); }
+.shareloc-item:disabled { opacity:.6; }
+.shareloc-ic { flex:0 0 46px; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(145deg,#7c3aed,#4c1d95); color:#fff; font-size:19px; }
+.shareloc-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.shareloc-text small { color:var(--ios-secondary,#6b6478); }

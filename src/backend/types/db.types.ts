@@ -1,5 +1,5 @@
 import { Chat } from "@google/genai"
-import { MessageTypeF } from "../../frontend/types/db.types"
+import { ILocationF, MessageTypeF } from "../../frontend/types/db.types"
 import { TRoomTypeF } from "../../frontend/types/room.types"
 import { IUserTempB } from "./binder.types"
 import { SivalKeyType } from "./validate.types"
@@ -79,6 +79,7 @@ export interface IMessageB {
   h?: string[] // user id yang menghapus log ini untuk dirinya saja
   rx?: { [emoji: string]: string[] }
   fw?: boolean
+  loc?: ILocationF
 }
 
 export interface IChatB {

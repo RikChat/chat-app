@@ -1,4 +1,4 @@
-import { IMessageF, IRoomDataF, IUserF, MessageTypeF } from "./db.types"
+import { ILocationF, IMessageF, IRoomDataF, IUserF, MessageTypeF } from "./db.types"
 
 export type msgValidTypes = ["audio", "file", "video", "image", "voice"]
 
@@ -18,6 +18,7 @@ export interface IWritterF {
   filesrc?: string
   filename?: string
   cid?: string
+  location?: ILocationF
 }
 
 export type MessageOptionType = "profile" | "copy" | "download" | "reply" | "edit" | "retry" | "forward" | "delete" | "cancel"

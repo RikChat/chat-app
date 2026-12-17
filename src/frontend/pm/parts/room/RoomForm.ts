@@ -9,6 +9,8 @@ import EditBuilder from "../../props/room/EditBuilder"
 import MessageWritter from "../../props/room/MessageWritter"
 import { RikAIRoom } from "../../../helper/AccountRikAI"
 import socketClient from "../../../manager/socketClient"
+import { getCurrentLocation, startLiveLocation } from "../../../helper/locationShare"
+import { escapeHTML } from "../../../helper/escaper"
 
 export default class RoomForm {
   readonly role: string
@@ -45,7 +47,9 @@ export default class RoomForm {
     const btnSticker = kel("div", "btn btn-sticker", { e: `<i class="fa-regular fa-face-smile"></i>`, a: { role: "button", "aria-label": "Stiker" } })
     btnSticker.onclick = () => this.toggleStickers()
     this.btnImage = kel("div", "btn btn-image", { e: `<i class="fa-solid fa-camera-retro"></i>` })
-    const eactions = kel("div", "actions", { e: [btnSticker, this.btnAttach, this.btnImage] })
+    const btnLocation = kel("div", "btn btn-location", { e: `<i class="fa-solid fa-location-dot"></i>`, a: { role: "button", "aria-label": "Bagikan lokasi" } })
+    btnLocation.onclick = () => this.openShareLocation()
+    const eactions = kel("div", "actions", { e: [btnSticker, this.btnAttach, this.btnImage, btnLocation] })
     const einput = kel("div", "input", { e: [/*eemoji,*/ etextbox] })
     if (this.room.data.id !== RikAIRoom.id) einput.append(eactions)
     this.btnVoice = kel("div", "btn btn-voice", { e: `<i class="fa-solid fa-${this.room.data.id === RikAIRoom.id ? "paper-plane-top" : "microphone"}"></i>` })
@@ -160,6 +164,58 @@ export default class RoomForm {
     this.stickerPanel = panel
     renderGrid(0)
     this.growArea()
+  }
+  private openShareLocation(): void {
+    if (this.room.data.id === RikAIRoom.id) return
+    const overlay = kel("div", "forward-overlay shareloc-overlay")
+    const sheet = kel("div", "forward-sheet shareloc-sheet")
+    sheet.append(kel("div", "forward-title", { e: "Bagikan lokasi" }))
+    sheet.append(
+      kel("p", "shareloc-note", {
+        e: "Lokasi hanya dikirim saat kamu menekan pilihan di bawah. Live location berhenti otomatis sesuai durasi atau saat kamu menekan Berhenti."
+      })
+    )
+    const options: { label: string; desc: string; icon: string; liveMs: number }[] = [
+      { label: "Kirim lokasi saat ini", desc: "Satu titik lokasi, sekali kirim", icon: "fa-location-dot", liveMs: 0 },
+      { label: "Lokasi langsung 15 menit", desc: "Posisi diperbarui berkala selama 15 menit", icon: "fa-tower-broadcast", liveMs: 15 * 60 * 1000 },
+      { label: "Lokasi langsung 1 jam", desc: "Posisi diperbarui berkala selama 1 jam", icon: "fa-clock", liveMs: 60 * 60 * 1000 }
+    ]
+    options.forEach((opt) => {
+      const item = kel("button", "shareloc-item") as HTMLButtonElement
+      item.type = "button"
+      item.innerHTML = `<span class="shareloc-ic"><i class="fa-solid ${opt.icon}"></i></span><span class="shareloc-text"><b>${escapeHTML(opt.label)}</b><small>${escapeHTML(opt.desc)}</small></span>`
+      item.onclick = async () => {
+        item.disabled = true
+        item.querySelector("b")!.textContent = "Mengambil lokasi..."
+        try {
+          const loc = await getCurrentLocation()
+          if (opt.liveMs) loc.liveUntil = Date.now() + opt.liveMs
+          overlay.remove()
+          const writter = new MessageWritter().setUserId(db.me.id).addLocation(loc).setTimeStamp()
+          if (this.reply) writter.setReply(this.reply.id)
+          this.closeReply()
+          const message = await this.room.sendWritter(writter.toJSON())
+          if (opt.liveMs && message && loc.liveUntil) {
+            startLiveLocation(
+              { roomtype: this.room.data.type, roomid: this.room.data.id, messageId: message.id, liveUntil: loc.liveUntil },
+              () => message.id
+            )
+          }
+        } catch (err) {
+          overlay.remove()
+          await modal.alert(err instanceof Error ? err.message : "Lokasi tidak bisa diambil. Coba lagi ya.")
+        }
+      }
+      sheet.append(item)
+    })
+    const cancel = kel("button", "forward-cancel", { e: "Batal" }) as HTMLButtonElement
+    cancel.onclick = () => overlay.remove()
+    sheet.append(cancel)
+    overlay.append(sheet)
+    overlay.onclick = (event) => {
+      if (event.target === overlay) overlay.remove()
+    }
+    document.body.append(overlay)
   }
   private clearForm() {
     this.closeAttachment()

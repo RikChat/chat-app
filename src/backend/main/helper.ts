@@ -2,7 +2,7 @@ import crypto, { Cipheriv, Decipheriv } from "crypto"
 import cfg from "./cfg"
 import { IRepB, IRepTempB } from "../types/validate.types"
 import { IWritterF } from "../../frontend/types/message.types"
-import { IMessageF, IMessageTempF, IRoomDataF } from "../../frontend/types/db.types"
+import { ILocationF, IMessageF, IMessageTempF, IRoomDataF } from "../../frontend/types/db.types"
 import { IMessageB } from "../types/db.types"
 import db from "./db"
 import { presenceOf } from "./presenceStore"
@@ -67,7 +67,23 @@ export function decryptData(ciphertext: string): string {
 
 export const msgValidTypes = ["audio", "file", "video", "image", "voice"]
 
+export function sanitizeLocation(loc?: ILocationF | null): ILocationF | null {
+  if (!loc) return null
+  const lat = Number(loc.lat)
+  const lng = Number(loc.lng)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null
+  const out: ILocationF = { lat: Math.round(lat * 1e7) / 1e7, lng: Math.round(lng * 1e7) / 1e7, ts: Date.now() }
+  const acc = Number(loc.acc)
+  if (Number.isFinite(acc) && acc > 0) out.acc = Math.min(Math.round(acc), 100000)
+  const liveUntil = Number(loc.liveUntil)
+  // Live location maksimal 1 jam dari sekarang.
+  if (Number.isFinite(liveUntil) && liveUntil > Date.now()) out.liveUntil = Math.min(liveUntil, Date.now() + 60 * 60 * 1000)
+  if (loc.liveStopped) out.liveStopped = true
+  return out
+}
+
 export function msgNotValid(s: IWritterF): string | null {
+  if (s.type === "location" && !sanitizeLocation(s.location)) return "MSG_LOCATION_INVALID"
   if ((!s.type || s.type === "text") && (!s.text || s.text.length < 1)) {
     return "MSG_TEXT_REQUIRED"
   } else if (msgValidTypes.find((vt) => vt === s.type) && (!s.filename || !s.filesrc)) {
@@ -89,7 +105,8 @@ export function convertMessage(uid: string, s: IWritterF): IMessageTempF {
     text: s.text,
     type: s.type,
     source: s.filesrc,
-    cid: s.cid
+    cid: s.cid,
+    location: s.type === "location" ? sanitizeLocation(s.location) || undefined : undefined
   }
 }
 export function normalizeMessage(message_id: string, s: IMessageB): IMessageF {
@@ -106,7 +123,8 @@ export function normalizeMessage(message_id: string, s: IMessageB): IMessageF {
     duration: s.dur,
     cid: s.cid,
     reactions: s.rx || {},
-    forwarded: Boolean(s.fw)
+    forwarded: Boolean(s.fw),
+    location: s.loc
   }
 }
 export function minimizeMessage(uid: string, s: IMessageTempF): IMessageB {
@@ -120,6 +138,9 @@ export function minimizeMessage(uid: string, s: IMessageTempF): IMessageB {
     co.i = s.source
   } else if (s.type === "voice") {
     co.ty = "voice"
+  } else if (s.type === "location" && s.location) {
+    co.ty = "location"
+    co.loc = s.location
   }
   return co
 }

@@ -27,6 +27,8 @@ export function transpileChat(s: IMessageF, lastuser?: IUserF | null, noStatus?:
     return text
   } else if (s.type === "image" || s.type === "video" || s.type === "file" || s.type === "audio") {
     text += `${mediaIcons[s.type]} ${s.text ? escapeHTML(s.text) : "Media"}`
+  } else if (s.type === "location") {
+    text += `<i class="fa-solid fa-location-dot"></i> ${s.location?.liveUntil && !s.location?.liveStopped && s.location.liveUntil > Date.now() ? "Lokasi langsung" : "Lokasi"}`
   } else if (s.type === "voice") {
     text += `<i class="fa-solid fa-microphone"></i> Pesan suara`
   } else {

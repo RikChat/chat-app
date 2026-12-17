@@ -9,7 +9,7 @@ import setbadge from "../../../helper/setbadge"
 import { transpileChat } from "../../../main/transpileChat"
 import db from "../../../manager/db"
 import Room from "../../../pm/content/Room"
-import { IMessageF, IUserF } from "../../../types/db.types"
+import { ILocationF, IMessageF, IUserF } from "../../../types/db.types"
 import { IWritterF, MessageOptionType } from "../../../types/message.types"
 import { TStatusIcon, TStatusText } from "../../../types/room.types"
 import OptionMsgBuilder from "./OptionMsgBuilder"
@@ -18,6 +18,7 @@ import { escapeHTML, escapeWhiteSpace, renderer } from "../../../helper/escaper"
 import CallMsgBuilder from "./CallMsgBuilder"
 import { RikAIRoom } from "../../../helper/AccountRikAI"
 import xhr from "../../../helper/xhr"
+import { stopLiveLocation } from "../../../helper/locationShare"
 
 const tickSvg = (double: boolean): string =>
   `<svg class="tick-svg${double ? " tick-double" : ""}" viewBox="0 0 ${double ? 22 : 15} 12" width="${double ? 20 : 14}" height="11" fill="none" aria-hidden="true">` +
@@ -67,6 +68,7 @@ export default class MessageBuilder {
   private sendStatus?: HTMLDivElement | null
   private optmenu: HTMLDivElement
   private reactionsEl?: HTMLDivElement
+  private locationEl?: HTMLDivElement
   public room: Room
   private optLocked: boolean
   private isRetry: boolean
@@ -246,6 +248,59 @@ export default class MessageBuilder {
     }
     this.field.append(this.attach)
   }
+  private renderLocation(): void {
+    if (this.s.type !== "location" || !this.s.location) return
+    this.locationEl?.remove()
+    const loc = this.s.location
+    const live = Boolean(loc.liveUntil && !loc.liveStopped && loc.liveUntil > Date.now())
+    const wasLive = Boolean(loc.liveUntil)
+    const card = kel("div", "location-card")
+    const head = kel("div", "location-head")
+    const pin = kel("div", "location-pin", { e: `<i class="fa-solid fa-location-dot"></i>` })
+    const titles = kel("div", "location-titles")
+    const title = kel("div", "location-title", { e: live ? "Lokasi langsung" : "Lokasi" })
+    const sub = kel("div", "location-sub")
+    if (live && loc.liveUntil) {
+      const mins = Math.max(1, Math.round((loc.liveUntil - Date.now()) / 60000))
+      sub.innerText = `Berlangsung • sisa ±${mins} menit`
+    } else if (wasLive) sub.innerText = "Live location berakhir"
+    else sub.innerText = "Lokasi yang dibagikan"
+    titles.append(title, sub)
+    head.append(pin, titles)
+    const coords = kel("div", "location-coords")
+    coords.innerText = `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}${loc.acc ? ` • akurasi ±${Math.round(loc.acc)} m` : ""}`
+    const actions = kel("div", "location-actions")
+    const maps = kel("a", "location-btn primary", {
+      a: {
+        href: `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`,
+        target: "_blank",
+        rel: "noopener noreferrer"
+      },
+      e: `<i class="fa-solid fa-map-location-dot"></i> Buka di Maps`
+    }) as HTMLAnchorElement
+    actions.append(maps)
+    if (live && this.user.id === db.me.id) {
+      const stop = kel("button", "location-btn danger", { e: "Berhenti" }) as HTMLButtonElement
+      stop.type = "button"
+      stop.onclick = async (event) => {
+        event.stopPropagation()
+        stop.disabled = true
+        await stopLiveLocation(this.s.id)
+        if (this.s.location) this.setLocation({ ...this.s.location, liveStopped: true })
+      }
+      actions.append(stop)
+    }
+    card.append(head, coords, actions)
+    this.locationEl = card
+    // Kartu lokasi di atas jam/centang: sisipkan sebelum reactions/time bila sudah ada.
+    const anchor = this.reactionsEl || this.field.querySelector(".time")
+    if (anchor) this.field.insertBefore(card, anchor)
+    else this.field.append(card)
+  }
+  setLocation(location: ILocationF): void {
+    this.s.location = location
+    this.renderLocation()
+  }
   private renderCall(): void {
     if (this.s.type !== "call") return
     if (this.s.duration === undefined || this.s.duration === null) return
@@ -347,6 +402,7 @@ export default class MessageBuilder {
       this.s.type = "deleted"
       this.timestamp.parentElement?.remove()
       this.attach?.remove()
+      this.locationEl?.remove()
       this.reply?.remove()
       this.textMessage.parentElement?.classList.add("del")
       this.textMessage.innerHTML = `<i class="fa-solid fa-ban"></i> ${this.user.id === db.me.id ? lang.CONTENT_YOU_DELETED : lang.CONTENT_DELETED}`
@@ -364,6 +420,7 @@ export default class MessageBuilder {
     if (this.room.data.type === "group" && this.user.id !== db.me.id) this.renderUser()
     this.renderReply()
     this.renderAttach(isTemp)
+    this.renderLocation()
     this.renderCall()
     if (this.s.forwarded && this.s.type !== "deleted") {
       const forwarded = kel("div", "forwarded-label", { e: `<i class="fa-solid fa-share"></i> Diteruskan` })
@@ -457,7 +514,7 @@ export default class MessageBuilder {
     this.optmenu.append(reactionRow)
     this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "reply" }).run())
     this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "forward" }).run())
-    if (this.s.type !== "voice" && this.user.id === db.me.id) {
+    if (this.s.type !== "voice" && this.s.type !== "location" && this.user.id === db.me.id) {
       this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "edit" }).run())
     }
 
@@ -502,6 +559,7 @@ export default class MessageBuilder {
         if (this.optmenu?.contains(target)) return
         if ((this.s.type === "video" || this.s.type === "voice" || this.s.type === "audio") && this.attach?.contains(target)) return
         if (this.reply?.contains(target)) return
+        if (this.locationEl?.contains(target) && (target as HTMLElement).closest("a,button")) return
         if (this.lastStatus === "pending") return
       }
       if (this.optmenu && this.el.contains(this.optmenu)) return

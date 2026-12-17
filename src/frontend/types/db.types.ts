@@ -41,7 +41,16 @@ export interface IUserF {
   online?: boolean
   lastSeen?: number
 }
-export type MessageTypeF = "text" | "image" | "video" | "audio" | "file" | "deleted" | "call" | "voice"
+export type MessageTypeF = "text" | "image" | "video" | "audio" | "file" | "deleted" | "call" | "voice" | "location"
+
+export interface ILocationF {
+  lat: number
+  lng: number
+  acc?: number
+  ts?: number
+  liveUntil?: number
+  liveStopped?: boolean
+}
 
 export type CallTypeF = "incoming" | "outgoing" | "rejected" | "missed" | "now"
 // > 0, > 0, -1, 0, -2
@@ -57,6 +66,7 @@ export interface IMessageTempF {
   cid?: string
   reactions?: { [emoji: string]: string[] }
   forwarded?: boolean
+  location?: ILocationF
 }
 export interface IMessageF extends IMessageTempF {
   id: string

@@ -307,6 +307,18 @@ class ProcessClient {
       if (room.data.id === s.roomdata.id) room.update(s)
     }
   }
+  private locationmessage(s: IMessageUpdateF): void {
+    const dbchat = db.c.find((k) => k.r.id === s.roomdata.id)
+    const oldDB = dbchat?.m.find((ch) => ch.id === s.chat.id)
+    if (oldDB && s.chat.location) oldDB.location = s.chat.location
+    if (userState.content?.role === "room") {
+      const room = userState.content as Room
+      if (room.data.id === s.roomdata.id) room.update(s)
+    }
+    if (userState.center?.role === "chats" && dbchat && dbchat.m[dbchat.m.length - 1]?.id === s.chat.id) {
+      ;(userState.center as Chats).update({ chat: s.chat, users: dbchat.u, roomdata: dbchat.r })
+    }
+  }
   private deletemessage(s: IMessageUpdateF): void {
     const dbchat = db.c.find((k) => k.r.id === s.roomdata.id)
     if (!dbchat && s.roomdata.id === "696969") return

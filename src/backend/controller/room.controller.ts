@@ -3,7 +3,7 @@ import db from "../main/db"
 import { TRoomTypeF } from "../../frontend/types/room.types"
 import { IWritterF } from "../../frontend/types/message.types"
 import { IRepTempB } from "../types/validate.types"
-import { convertGroup, convertMessage, convertUser, escapeWhiteSpace, minimizeMessage, msgNotValid, msgValidTypes, normalizeMessage } from "../main/helper"
+import { convertGroup, convertMessage, convertUser, escapeWhiteSpace, minimizeMessage, msgNotValid, msgValidTypes, normalizeMessage, sanitizeLocation } from "../main/helper"
 import { IMessageTempF } from "../../frontend/types/db.types"
 import { IMessageKeyB } from "../types/db.types"
 import zender from "../main/zender"
@@ -147,6 +147,10 @@ export async function sendMessage(uid: string, room_id: string, room_type: TRoom
           ? "Mengirim video"
           : s.type === "voice"
             ? "Mengirim pesan suara"
+            : s.type === "location"
+              ? s.location?.liveUntil
+                ? "Membagikan lokasi langsung"
+                : "Mengirim lokasi"
             : s.type
               ? "Mengirim file"
               : (s.text || "Pesan baru").slice(0, 140)
@@ -182,7 +186,7 @@ export function editMessage(uid: string, chatkey: string, room_id: string, room_
   if (dbOld[s.edit].ty === "deleted") {
     return { code: 404, msg: "MSG_EDIT_DELETED" }
   }
-  if (dbOld[s.edit].ty === "voice" || dbOld[s.edit].ty === "call") {
+  if (dbOld[s.edit].ty === "voice" || dbOld[s.edit].ty === "call" || dbOld[s.edit].ty === "location") {
     return { code: 404, msg: "MSG_EDIT_OTHER" }
   }
   const oldts = dbOld[s.edit].ts || 761
@@ -242,6 +246,7 @@ export function delMessage(uid: string, target: string, room: string, message_id
     if (fs.existsSync(`${fpath}/${chatkey}/${sources}`)) fs.rmSync(`${fpath}/${chatkey}/${sources}`, { force: true })
   }
   delete dbOld[message_id].i
+  delete dbOld[message_id].loc
   db.fileSet(chatkey, "room", dbOld)
 
   const chatData = { ...normalizeMessage(message_id, dbOld[message_id]) }
@@ -434,5 +439,37 @@ export function forwardMessage(uid: string, source_id: string, source_type: TRoo
   const dataRep = { chat: chatData, roomdata: cdb.t === "user" ? convertUser(target_id) : convertGroup(targetKey), users: users.map((usr) => getUser(uid, usr)) }
   const onlineUsers = target_id === "696969" ? getAllOnlineUsers() : users
   onlineUsers.forEach((usr) => zender(uid, usr, "sendmessage", dataZender))
+  return { code: 200, data: dataRep }
+}
+
+// Live location: pemilik pesan memperbarui titik lokasi langsungnya.
+// Hanya pemilik, hanya pesan lokasi yang masih live, maksimal sampai
+// liveUntil. Berhenti manual menandai liveStopped.
+export function updateLiveLocation(uid: string, room_id: string, room_type: TRoomTypeF, message_id: string, body: { lat?: number; lng?: number; acc?: number; stop?: boolean }): IRepTempB {
+  const chatkey = resolveChatKey(uid, room_id, room_type)
+  if (!chatkey) return { code: 403, msg: "GRP_KICKED" }
+  const dbOld = (db.fileGet(chatkey, "room") || {}) as IMessageKeyB
+  const msg = dbOld[message_id]
+  if (!msg || msg.d || msg.ty !== "location" || !msg.loc) return { code: 404, msg: "MSG_NOT_FOUND" }
+  if (msg.u !== uid) return { code: 403, msg: "MSG_NOT_OWNER" }
+  if (!msg.loc.liveUntil || msg.loc.liveStopped) return { code: 400, msg: "LOCATION_NOT_LIVE" }
+  if (body?.stop) {
+    msg.loc = { ...msg.loc, liveStopped: true, ts: Date.now() }
+  } else {
+    if (Date.now() > msg.loc.liveUntil) return { code: 400, msg: "LOCATION_LIVE_ENDED" }
+    const clean = sanitizeLocation({ lat: Number(body?.lat), lng: Number(body?.lng), acc: body?.acc })
+    if (!clean) return { code: 400, msg: "MSG_LOCATION_INVALID" }
+    // Batasi banjir update: abaikan yang terlalu rapat dari update terakhir.
+    if (msg.loc.ts && Date.now() - msg.loc.ts < 4000) return { code: 200, data: { chat: normalizeMessage(message_id, msg) } }
+    msg.loc = { ...clean, liveUntil: msg.loc.liveUntil }
+  }
+  db.fileSet(chatkey, "room", dbOld)
+  const cdb = db.ref.c[chatkey]
+  const users = room_id === "696969" ? getGlobalMembers(uid, dbOld) : cdb.u
+  const chatData = { ...normalizeMessage(message_id, msg) }
+  const dataZender = { chat: chatData, roomdata: cdb.t === "user" ? convertUser(uid) : convertGroup(chatkey), users: users.map((usr) => getUser(usr, uid)) }
+  const dataRep = { chat: chatData, roomdata: cdb.t === "user" ? convertUser(room_id) : convertGroup(chatkey), users: users.map((usr) => getUser(uid, usr)) }
+  const onlineUsers = room_id === "696969" ? getAllOnlineUsers() : users
+  onlineUsers.forEach((usr) => zender(uid, usr, "locationmessage", dataZender))
   return { code: 200, data: dataRep }
 }

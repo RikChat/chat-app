@@ -1,6 +1,7 @@
 import mediaCheck from "../../../manager/mediaCheck"
 import { MessageTypeF } from "../../../types/db.types"
 import { IWritterF, IWritterFileF } from "../../../types/message.types"
+import { ILocationF } from "../../../types/db.types"
 
 const msgValidTypes = ["audio", "file", "video", "image"]
 
@@ -26,6 +27,11 @@ export default class MessageWritter {
   setReply(replyid: string): this {
     if (!this.data.type) this.setType("text")
     this.data.reply = replyid
+    return this
+  }
+  addLocation(location: ILocationF): this {
+    this.data.type = "location"
+    this.data.location = location
     return this
   }
   addVoice(filesrc: string): this {
@@ -58,6 +64,7 @@ export default class MessageWritter {
       if (!this.data.text || this.data.text.length < 1) return false
     }
 
+    if (this.data.type === "location" && !this.data.location) return false
     if (msgValidTypes.find((vt) => vt === this.data.type)) {
       if (!this.data.filename || !this.data.filesrc) return false
     }

@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from "express"
-import { clearHistory, delCallLog, delMessage, forwardMessage, reactMessage, sendMessage } from "../controller/room.controller"
+import { clearHistory, delCallLog, delMessage, forwardMessage, reactMessage, sendMessage, updateLiveLocation } from "../controller/room.controller"
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 import {} from "../../frontend/types/room.types"
@@ -42,6 +42,12 @@ router.post("/forward/:chat_type/:chat_id/:message_id", express.json({ limit: "1
   const targetId = String(req.body?.target_id || "")
   if ((chat_type !== "user" && chat_type !== "group") || (targetType !== "user" && targetType !== "group") || !targetId) return res.status(404).json({ ok: false, msg: "ROOM_TYPE_NOT_FOUND" })
   const result = rep(forwardMessage(req.user?.id as string, chat_id, chat_type as "user" | "group", message_id, targetId, targetType as "user" | "group"))
+  res.status(result.code).json(result)
+})
+router.post("/location/:chat_type/:chat_id/:message_id", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
+  const { chat_type, chat_id, message_id } = req.params as { [key: string]: string }
+  if (chat_type !== "user" && chat_type !== "group") return res.status(404).json({ ok: false, msg: "ROOM_TYPE_NOT_FOUND" })
+  const result = rep(updateLiveLocation(req.user?.id as string, chat_id, chat_type as "user" | "group", message_id, req.body || {}))
   res.status(result.code).json(result)
 })
 router.post("/clear/:room_type/:room_id", express.json({ limit: "100KB" }), (req: Request, res: Response) => {

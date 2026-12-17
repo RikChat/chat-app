@@ -10,6 +10,7 @@ import { startUpdateChecker } from "./manager/updateChecker"
 import { applyWallpaper } from "./manager/wallpaper"
 import { startOfflineQueue } from "./helper/offlineQueue"
 import { startBroadcastChecker } from "./manager/broadcastChecker"
+import { resumeLiveLocations } from "./helper/locationShare"
 
 window.onload = async () => {
   await userState.load()
@@ -19,4 +20,5 @@ window.onload = async () => {
   startUpdateChecker()
   startOfflineQueue()
   startBroadcastChecker()
+  resumeLiveLocations()
 }
