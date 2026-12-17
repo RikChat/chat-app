@@ -9,6 +9,7 @@ import userState from "../../main/userState"
 import db from "../../manager/db"
 import { PrimaryClass } from "../../types/userState.types"
 import { MOOD_PRESETS, moodIcon } from "../../helper/mood"
+import notip from "../../helper/notip"
 
 export default class Account implements PrimaryClass {
   readonly role: string
@@ -210,46 +211,100 @@ export default class Account implements PrimaryClass {
     chp.innerHTML = ""
     const outer = kel("div", "outer")
     const title = kel("div", "chp-t", { e: "Mood & Activity" })
-    const note = kel("div", "mood-note", { e: "Pasang aktivitasmu supaya teman tahu kamu sedang apa. Tampil di profil dan header chat." })
+    const note = kel("div", "mood-note", { e: "Pilih aktivitas atau tulis sendiri, lalu tekan Simpan. Mood tampil di profil dan header chat." })
     const chips = kel("div", "mood-chips")
-    const save = async (mood: string) => {
-      if (this.isLocked) return
-      this.isLocked = true
-      const result = await xhr.post("/x/account/set-mood", { mood })
-      this.isLocked = false
-      if (!result?.ok) return modal.alert("Gagal menyimpan mood. Coba lagi ya.")
-      db.me.mood = result.data?.mood || undefined
-      this.renMood()
-    }
-    MOOD_PRESETS.forEach((preset) => {
-      const chip = kel("button", db.me.mood === preset.label ? "mood-chip on" : "mood-chip", {
-        e: `<i class="fa-solid ${preset.icon}"></i><span></span>`
-      }) as HTMLButtonElement
-      chip.type = "button"
-      ;(chip.querySelector("span") as HTMLSpanElement).textContent = preset.label
-      chip.onclick = () => save(db.me.mood === preset.label ? "" : preset.label)
-      chips.append(chip)
-    })
     const customRow = kel("div", "mood-custom")
     const customInput = kel("input", "mood-input", {
       a: { type: "text", maxlength: "60", placeholder: "Atau tulis sendiri, mis. Lagi di konter" }
     }) as HTMLInputElement
-    if (db.me.mood && !MOOD_PRESETS.some((preset) => preset.label === db.me.mood)) customInput.value = db.me.mood
     const customBtn = kel("button", "mood-save", { e: "Simpan" }) as HTMLButtonElement
     customBtn.type = "button"
-    customBtn.onclick = () => save(customInput.value.trim())
-    customRow.append(customInput, customBtn)
     const current = kel("div", "mood-current")
+    const chipButtons: HTMLButtonElement[] = []
+    let selected = MOOD_PRESETS.some((preset) => preset.label === db.me.mood) ? (db.me.mood as string) : ""
+    if (db.me.mood && !selected) customInput.value = db.me.mood
+    let saving = false
+
+    const paintSelection = () => {
+      chipButtons.forEach((chip) => {
+        const active = chip.dataset.mood === selected && !customInput.value.trim()
+        chip.classList.toggle("on", active)
+        chip.setAttribute("aria-pressed", active ? "true" : "false")
+      })
+    }
+    const setSaving = (value: boolean) => {
+      saving = value
+      customBtn.disabled = value
+      customBtn.textContent = value ? "Menyimpan..." : "Simpan"
+      customInput.disabled = value
+      chipButtons.forEach((chip) => (chip.disabled = value))
+      const clear = qutor(".mood-clear", current) as HTMLButtonElement | null
+      if (clear) clear.disabled = value
+    }
+    const save = async (mood: string) => {
+      if (saving) return
+      setSaving(true)
+      const result = await xhr.post("/x/account/set-mood", { mood })
+      setSaving(false)
+      if (!result?.ok) {
+        const message =
+          result?.msg === "MOOD_LENGTH"
+            ? "Mood maksimal 60 huruf. Pendekkan dulu ya."
+            : "Mood gagal tersimpan. Periksa koneksi lalu tekan Simpan lagi."
+        return modal.alert(message)
+      }
+      db.me.mood = result.data?.mood || undefined
+      this.renMood()
+      notip({
+        a: db.me.mood ? "Mood tersimpan" : "Mood dihapus",
+        b: db.me.mood ? `Sekarang: ${db.me.mood}` : "Status aktivitasmu sudah dikosongkan.",
+        ic: "circle-check",
+        c: "1",
+        duration: 3000
+      })
+    }
+    MOOD_PRESETS.forEach((preset) => {
+      const chip = kel("button", "mood-chip", {
+        e: `<i class="fa-solid ${preset.icon}"></i><span></span>`
+      }) as HTMLButtonElement
+      chip.type = "button"
+      chip.dataset.mood = preset.label
+      ;(chip.querySelector("span") as HTMLSpanElement).textContent = preset.label
+      chip.onclick = () => {
+        // Ketuk pilihan hanya memilih. Penyimpanan terjadi saat Simpan,
+        // supaya tombol Simpan tidak menghapus pilihan yang baru dipasang.
+        selected = selected === preset.label && !customInput.value.trim() ? "" : preset.label
+        if (selected) customInput.value = ""
+        paintSelection()
+      }
+      chipButtons.push(chip)
+      chips.append(chip)
+    })
+    customInput.oninput = paintSelection
+    const submit = () => {
+      const mood = customInput.value.trim() || selected
+      if (!mood) return modal.alert("Pilih mood dulu atau tulis mood sendiri, lalu tekan Simpan.")
+      void save(mood)
+    }
+    customBtn.onclick = submit
+    customInput.onkeydown = (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault()
+        submit()
+      }
+    }
+    customRow.append(customInput, customBtn)
     if (db.me.mood) {
       current.innerHTML = `<i class="fa-solid ${moodIcon(db.me.mood)}"></i><span></span>`
       ;(current.querySelector("span") as HTMLSpanElement).textContent = `Sekarang: ${db.me.mood}`
       const clear = kel("button", "mood-clear", { e: "Hapus" }) as HTMLButtonElement
       clear.type = "button"
-      clear.onclick = () => save("")
+      clear.onclick = () => void save("")
       current.append(clear)
     } else {
       current.textContent = "Belum memasang mood."
     }
+    paintSelection()
     outer.append(title, note, chips, customRow, current)
     chp.append(outer)
   }

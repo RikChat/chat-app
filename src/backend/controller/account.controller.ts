@@ -4,6 +4,7 @@ import { getUser } from "./profile.controller"
 import { convertGroup, convertUser, escapeWhiteSpace, isProd, normalizeMessage, normalizeUsername, rUid, usernameError } from "../main/helper"
 import cfg from "../main/cfg"
 import { loadProfilePhoto, saveProfilePhoto } from "../main/profileStore"
+import { saveMood, syncMoods } from "../main/moodStore"
 import { IChatsF, IRoomDataF, MeDB, SocketDB } from "../../frontend/types/db.types"
 import { IRepTempB } from "../types/validate.types"
 import { IAccountB } from "../types/account.types"
@@ -28,6 +29,12 @@ export async function getMe(uid: string): Promise<IRepTempB> {
     udb.imgData = stored.imgData
     db.save("u")
   }
+
+  const relatedIds = new Set<string>([uid, ...(udb.req || [])])
+  Object.values(db.ref.c).forEach((chat) => {
+    if (chat.u.includes(uid)) chat.u.forEach((id) => relatedIds.add(id))
+  })
+  await syncMoods([...relatedIds])
 
   const meData: MeDB = {
     id: udb.id,
@@ -183,7 +190,7 @@ function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): num
   return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x))
 }
 
-export function nearbyUsers(uid: string, s: { lat: number; lng: number; radiusKm?: number; visible?: boolean }): IRepTempB {
+export async function nearbyUsers(uid: string, s: { lat: number; lng: number; radiusKm?: number; visible?: boolean }): Promise<IRepTempB> {
   const lat = Number(s?.lat)
   const lng = Number(s?.lng)
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return { code: 400, msg: "LOCATION_INVALID" }
@@ -192,6 +199,7 @@ export function nearbyUsers(uid: string, s: { lat: number; lng: number; radiusKm
   const roundedLng = Math.round(lng * 1000) / 1000
   db.ref.u[uid].loc = { lat: roundedLat, lng: roundedLng, ts: Date.now(), visible: s.visible !== false }
   db.save("u")
+  await syncMoods(Object.values(db.ref.u).filter((user) => user.id !== uid && user.loc?.visible).map((user) => user.id))
   const users = Object.values(db.ref.u)
     .filter((user) => user.id !== uid && !user.banned && user.loc?.visible)
     .map((user) => {
@@ -251,18 +259,29 @@ export function setChatPref(uid: string, s: { roomId?: string; action?: string }
 
 export const MOOD_PRESETS = ["Sedang santai", "Ingin ngobrol", "Sedang sibuk", "Open to chat"]
 
-export function setMood(uid: string, s: { mood?: unknown }): IRepTempB {
+export async function setMood(uid: string, s: { mood?: unknown }): Promise<IRepTempB> {
   const user = db.ref.u[uid]
   if (!user) return { code: 400 }
-  const raw = typeof s?.mood === "string" ? s.mood.replace(/\s+/g, " ").trim() : ""
+  if (typeof s?.mood !== "string") return { code: 400, msg: "MOOD_INVALID" }
+  const raw = s.mood.replace(/\s+/g, " ").trim()
   if (raw.length > 60) return { code: 400, msg: "MOOD_LENGTH" }
-  if (!raw) {
-    delete user.mood
-    delete user.moodTs
-  } else {
-    user.mood = raw
-    user.moodTs = Date.now()
+  const previousMood = user.mood
+  const previousTs = user.moodTs
+  const ts = Date.now()
+  if (!raw) delete user.mood
+  else user.mood = raw
+  user.moodTs = ts
+  try {
+    // Tunggu record mood permanen; respons sukses berarti benar-benar
+    // tersimpan, bukan hanya berubah di memori instance ini.
+    await saveMood(uid, raw, ts)
+  } catch (err) {
+    if (previousMood) user.mood = previousMood
+    else delete user.mood
+    user.moodTs = previousTs
+    console.error("simpan mood permanen gagal:", err instanceof Error ? err.message : err)
+    return { code: 500, msg: "MOOD_SAVE_FAILED" }
   }
   db.save("u")
-  return { code: 200, data: { mood: user.mood || "" } }
+  return { code: 200, data: { mood: user.mood || "", moodTs: ts } }
 }

@@ -5,6 +5,7 @@ import zender from "../main/zender"
 import { presenceOf } from "../main/presenceStore"
 import { IRepTempB } from "../types/validate.types"
 import { notifyUser } from "../main/notifications"
+import { syncMoods } from "../main/moodStore"
 
 function isFriend(uid: string, userid: string): number {
   const cdb = db.ref.c
@@ -34,20 +35,19 @@ export function getUser(uid: string, userid: string): IUserF {
   return data
 }
 
-export function searchUser(uid: string, userid: string): IRepTempB {
+export async function searchUser(uid: string, userid: string): Promise<IRepTempB> {
   userid = userid.trim().replace(/^@+/, "").toLowerCase()
   if (userid === "user" || userid === "user7") return searchRandom(uid)
   const udb = db.ref.u
 
-  const users = Object.values(udb)
+  const found = Object.values(udb)
     .filter((usr) => {
       return usr.id !== uid && (usr.id === userid || usr.uname?.toLowerCase().includes(userid) || usr.dname?.toLowerCase().includes(userid))
     })
     .sort((a, b) => Number(b.uname?.toLowerCase() === userid) - Number(a.uname?.toLowerCase() === userid))
     .slice(0, 20)
-    .map((usr) => {
-      return getUser(uid, usr.id)
-    })
+  await syncMoods(found.map((usr) => usr.id))
+  const users = found.map((usr) => getUser(uid, usr.id))
 
   if (users.length < 1) return { code: 404, msg: "FIND_NOTFOUND" }
   return { code: 200, data: { users } }
@@ -57,7 +57,7 @@ function userRandom(users: string[]): string {
   return users[Math.floor(Math.random() * users.length)]
 }
 
-function searchRandom(uid: string): IRepTempB {
+async function searchRandom(uid: string): Promise<IRepTempB> {
   const udb = db.ref.u
   const users = Object.values(udb)
     .filter((usr) => {
@@ -72,6 +72,7 @@ function searchRandom(uid: string): IRepTempB {
     findArr.push(userRandom(users.filter((k) => !findArr.includes(k))))
   }
 
+  await syncMoods(findArr)
   const userlist = findArr.map((k) => getUser(uid, k))
 
   return { code: 200, data: { users: userlist } }

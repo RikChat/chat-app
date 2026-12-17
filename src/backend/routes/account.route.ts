@@ -73,12 +73,17 @@ router.get("/presence", async (req: Request, res: Response) => {
   return
 })
 
-router.post("/set-mood", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
-  const result = rep(setMood(<string>req.user?.id, req.body || {}))
-  res.status(result.code).json(result)
+router.post("/set-mood", express.json({ limit: "10KB" }), async (req: Request, res: Response) => {
+  try {
+    const result = rep(await setMood(<string>req.user?.id, req.body || {}))
+    res.status(result.code).json(result)
+  } catch (err) {
+    console.error("set-mood gagal:", err)
+    res.status(500).json(rep({ code: 500, msg: "MOOD_SAVE_FAILED" }))
+  }
 })
-router.post("/nearby", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
-  const result = rep(nearbyUsers(<string>req.user?.id, req.body))
+router.post("/nearby", express.json({ limit: "10KB" }), async (req: Request, res: Response) => {
+  const result = rep(await nearbyUsers(<string>req.user?.id, req.body))
   res.status(result.code).json(result)
 })
 router.post("/chat-pref", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
