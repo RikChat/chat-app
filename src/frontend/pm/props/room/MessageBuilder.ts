@@ -69,6 +69,7 @@ export default class MessageBuilder {
   private optmenu: HTMLDivElement
   private reactionsEl?: HTMLDivElement
   private locationEl?: HTMLDivElement
+  private locationTileKey?: string
   public room: Room
   private optLocked: boolean
   private isRetry: boolean
@@ -250,52 +251,112 @@ export default class MessageBuilder {
   }
   private renderLocation(): void {
     if (this.s.type !== "location" || !this.s.location) return
-    this.locationEl?.remove()
     const loc = this.s.location
     const live = Boolean(loc.liveUntil && !loc.liveStopped && loc.liveUntil > Date.now())
     const wasLive = Boolean(loc.liveUntil)
-    const card = kel("div", "location-card")
-    const head = kel("div", "location-head")
-    const pin = kel("div", "location-pin", { e: `<i class="fa-solid fa-location-dot"></i>` })
-    const titles = kel("div", "location-titles")
-    const title = kel("div", "location-title", { e: live ? "Lokasi langsung" : "Lokasi" })
-    const sub = kel("div", "location-sub")
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`
+
+    // Update di tempat bila kartu sudah ada: live location bergerak tanpa kedip.
+    let card = this.locationEl
+    if (!card || !card.querySelector(".location-map")) {
+      card = kel("div", "location-card")
+      const map = kel("a", "location-map", {
+        a: { href: mapsUrl, target: "_blank", rel: "noopener noreferrer", "aria-label": "Buka lokasi di Maps" },
+        e: `<span class="location-tiles"></span><span class="location-map-pin"><i class="fa-solid fa-location-dot"></i></span><span class="location-map-attr">© OpenStreetMap</span>`
+      }) as HTMLAnchorElement
+      const body = kel("div", "location-body")
+      const head = kel("div", "location-head")
+      const titles = kel("div", "location-titles")
+      titles.append(kel("div", "location-title"), kel("div", "location-sub"))
+      head.append(titles)
+      const coords = kel("div", "location-coords")
+      const actions = kel("div", "location-actions")
+      const maps = kel("a", "location-btn primary", {
+        a: { href: mapsUrl, target: "_blank", rel: "noopener noreferrer" },
+        e: `<i class="fa-solid fa-map-location-dot"></i><span>Buka di Maps</span>`
+      }) as HTMLAnchorElement
+      actions.append(maps)
+      body.append(head, coords, actions)
+      card.append(map, body)
+      this.locationEl = card
+      this.locationTileKey = undefined
+      const anchor = this.reactionsEl || this.field.querySelector(".time")
+      if (anchor) this.field.insertBefore(card, anchor)
+      else this.field.append(card)
+    }
+
+    card.classList.toggle("is-live", live)
+    const mapEl = card.querySelector(".location-map") as HTMLAnchorElement
+    mapEl.href = mapsUrl
+    const title = card.querySelector(".location-title") as HTMLDivElement
+    title.innerText = live ? "Lokasi langsung" : "Lokasi"
+    const sub = card.querySelector(".location-sub") as HTMLDivElement
     if (live && loc.liveUntil) {
       const mins = Math.max(1, Math.round((loc.liveUntil - Date.now()) / 60000))
       sub.innerText = `Berlangsung • sisa ±${mins} menit`
     } else if (wasLive) sub.innerText = "Live location berakhir"
     else sub.innerText = "Lokasi yang dibagikan"
-    titles.append(title, sub)
-    head.append(pin, titles)
-    const coords = kel("div", "location-coords")
+    const coords = card.querySelector(".location-coords") as HTMLDivElement
     coords.innerText = `${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}${loc.acc ? ` • akurasi ±${Math.round(loc.acc)} m` : ""}`
-    const actions = kel("div", "location-actions")
-    const maps = kel("a", "location-btn primary", {
-      a: {
-        href: `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`,
-        target: "_blank",
-        rel: "noopener noreferrer"
-      },
-      e: `<i class="fa-solid fa-map-location-dot"></i> Buka di Maps`
-    }) as HTMLAnchorElement
-    actions.append(maps)
+    const mapsBtn = card.querySelector(".location-btn.primary") as HTMLAnchorElement
+    mapsBtn.href = mapsUrl
+
+    const actions = card.querySelector(".location-actions") as HTMLDivElement
+    let stop = actions.querySelector(".location-btn.danger") as HTMLButtonElement | null
     if (live && this.user.id === db.me.id) {
-      const stop = kel("button", "location-btn danger", { e: "Berhenti" }) as HTMLButtonElement
-      stop.type = "button"
-      stop.onclick = async (event) => {
-        event.stopPropagation()
-        stop.disabled = true
-        await stopLiveLocation(this.s.id)
-        if (this.s.location) this.setLocation({ ...this.s.location, liveStopped: true })
+      if (!stop) {
+        stop = kel("button", "location-btn danger", { e: "Berhenti" }) as HTMLButtonElement
+        stop.type = "button"
+        stop.onclick = async (event) => {
+          event.stopPropagation()
+          ;(stop as HTMLButtonElement).disabled = true
+          await stopLiveLocation(this.s.id)
+          if (this.s.location) this.setLocation({ ...this.s.location, liveStopped: true })
+        }
+        actions.append(stop)
       }
-      actions.append(stop)
+    } else stop?.remove()
+
+    // Pratinjau peta OpenStreetMap: 3x3 tile, pin tepat di titik lokasi.
+    const zoom = 16
+    const n = Math.pow(2, zoom)
+    const latRad = (loc.lat * Math.PI) / 180
+    const worldX = ((loc.lng + 180) / 360) * n * 256
+    const worldY = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n * 256
+    const centerTileX = Math.floor(worldX / 256)
+    const centerTileY = Math.floor(worldY / 256)
+    const tileKey = `${zoom}/${centerTileX}/${centerTileY}`
+    const tilesEl = card.querySelector(".location-tiles") as HTMLSpanElement
+    if (this.locationTileKey !== tileKey) {
+      this.locationTileKey = tileKey
+      tilesEl.innerHTML = ""
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const tx = ((centerTileX + dx) % n + n) % n
+          const ty = centerTileY + dy
+          if (ty < 0 || ty >= n) continue
+          const img = kel("img", "location-tile", {
+            a: {
+              src: `https://tile.openstreetmap.org/${zoom}/${tx}/${ty}.png`,
+              alt: "",
+              loading: "lazy",
+              referrerpolicy: "strict-origin-when-cross-origin"
+            }
+          }) as HTMLImageElement
+          img.dataset.dx = String(dx)
+          img.dataset.dy = String(dy)
+          img.onerror = () => img.remove()
+          tilesEl.append(img)
+        }
+      }
     }
-    card.append(head, coords, actions)
-    this.locationEl = card
-    // Kartu lokasi di atas jam/centang: sisipkan sebelum reactions/time bila sudah ada.
-    const anchor = this.reactionsEl || this.field.querySelector(".time")
-    if (anchor) this.field.insertBefore(card, anchor)
-    else this.field.append(card)
+    tilesEl.querySelectorAll<HTMLImageElement>(".location-tile").forEach((img) => {
+      const dx = Number(img.dataset.dx || 0)
+      const dy = Number(img.dataset.dy || 0)
+      const left = (centerTileX + dx) * 256 - worldX
+      const top = (centerTileY + dy) * 256 - worldY
+      img.style.transform = `translate(${left}px, ${top}px)`
+    })
   }
   setLocation(location: ILocationF): void {
     this.s.location = location

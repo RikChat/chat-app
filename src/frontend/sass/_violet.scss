@@ -3471,21 +3471,32 @@ img { content-visibility:auto; }
 .Profile .wall .displayname { line-height:1.35; overflow-wrap:anywhere; }
 .Account .mood-chip:disabled,.Account .mood-save:disabled,.Account .mood-input:disabled,.Account .mood-clear:disabled{opacity:.62;cursor:wait}
 
-// Sharelock
-.Room .location-card { min-width:230px; max-width:300px; padding:12px; border-radius:18px; background:rgba(124,58,237,.08); }
+// Sharelock — kartu lokasi dengan pratinjau peta
+.Room .location-card { width:min(300px,78vw); min-width:240px; padding:0; border-radius:18px; overflow:hidden; background:rgba(124,58,237,.08); }
 .Room .card.me .location-card { background:rgba(255,255,255,.16); }
+.Room .location-map { position:relative; display:block; height:160px; overflow:hidden; text-decoration:none; background:linear-gradient(145deg,#dbeafe,#dcfce7); }
+.Room .location-map::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg,rgba(100,116,139,.14) 0 1px,transparent 1px 36px),repeating-linear-gradient(90deg,rgba(100,116,139,.14) 0 1px,transparent 1px 36px); }
+.Room .location-tiles { position:absolute; inset:0; }
+.Room .location-tile { position:absolute; left:50%; top:50%; width:256px; height:256px; max-width:none; transition:transform .6s ease; }
+.Room .location-map-pin { position:absolute; left:50%; top:50%; transform:translate(-50%,-92%); z-index:2; color:#e11d48; font-size:38px; line-height:1; filter:drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+.Room .location-card.is-live .location-map-pin { color:#7c3aed; }
+.Room .location-map-pin::after { content:""; position:absolute; left:50%; bottom:-7px; width:10px; height:10px; transform:translateX(-50%); border-radius:50%; background:rgba(225,29,72,.35); }
+.Room .location-card.is-live .location-map-pin::after { background:rgba(124,58,237,.4); animation:locationPulse 1.6s ease-out infinite; }
+@keyframes locationPulse { 0%{box-shadow:0 0 0 0 rgba(124,58,237,.45)} 100%{box-shadow:0 0 0 16px rgba(124,58,237,0)} }
+.Room .location-map-attr { position:absolute; right:6px; bottom:5px; z-index:2; padding:1px 6px; border-radius:999px; background:rgba(255,255,255,.82); color:#475569; font-size:9.5px; font-weight:600; }
+.Room .location-body { padding:11px 12px 12px; }
 .Room .location-head { display:flex; align-items:center; gap:10px; }
-.Room .location-pin { flex:0 0 42px; width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(145deg,#7c3aed,#4c1d95); color:#fff; font-size:19px; box-shadow:0 8px 18px rgba(124,58,237,.3); }
 .Room .location-titles { flex:1; min-width:0; }
 .Room .location-title { font-weight:850; }
 .Room .location-sub { font-size:12.5px; opacity:.75; }
-.Room .location-coords { margin:9px 2px 0; font-size:13px; opacity:.85; overflow-wrap:anywhere; }
+.Room .location-coords { margin:6px 0 0; font-size:13px; opacity:.85; overflow-wrap:anywhere; }
 .Room .location-actions { display:flex; gap:8px; margin-top:11px; }
-.Room .location-btn { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; border-radius:999px; padding:10px 12px; font:inherit; font-size:13.5px; font-weight:800; text-decoration:none; cursor:pointer; background:rgba(124,58,237,.14); color:inherit; }
-.Room .location-btn.primary { background:var(--violet,#7c3aed); color:#fff; }
-.Room .card.me .location-btn.primary { background:#fff; color:#5b21b6; }
-.Room .location-btn.danger { flex:0 0 auto; background:rgba(225,29,72,.14); color:#e11d48; }
-.Room .card.me .location-btn.danger { background:rgba(255,255,255,.2); color:#fff; }
+.Room .location-btn { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; border-radius:999px; padding:10px 12px; font:inherit; font-size:13.5px; font-weight:800; text-decoration:none !important; cursor:pointer; background:rgba(124,58,237,.14); color:inherit; }
+.Room .location-btn.primary { background:var(--violet,#7c3aed); color:#fff !important; }
+.Room .card.me .location-btn.primary { background:#fff; color:#5b21b6 !important; }
+.Room .location-btn.primary span, .Room .location-btn.primary i { color:inherit !important; }
+.Room .location-btn.danger { flex:0 0 auto; background:rgba(225,29,72,.14); color:#e11d48 !important; }
+.Room .card.me .location-btn.danger { background:rgba(255,255,255,.2); color:#fff !important; }
 .Room .location-btn:disabled { opacity:.55; }
 .shareloc-note { margin:0 2px 12px; font-size:13px; line-height:1.5; color:var(--ios-secondary,#6b6478); }
 .shareloc-item { width:100%; display:flex; align-items:center; gap:13px; border:0; border-radius:18px; padding:13px 12px; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
