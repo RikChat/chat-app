@@ -8,6 +8,7 @@ import AttachmentBuilder from "../../props/room/AttachmentBuilder"
 import EditBuilder from "../../props/room/EditBuilder"
 import MessageWritter from "../../props/room/MessageWritter"
 import { RikAIRoom } from "../../../helper/AccountRikAI"
+import socketClient from "../../../manager/socketClient"
 
 export default class RoomForm {
   readonly role: string
@@ -50,7 +51,15 @@ export default class RoomForm {
     this.el = kel("div", "field", { e: [einput, evoice] })
   }
   private btnListener(): void {
-    this.textarea.oninput = () => this.growArea()
+    let lastTypingSent = 0
+    this.textarea.oninput = () => {
+      this.growArea()
+      const now = Date.now()
+      if (this.textarea.value.trim() && now - lastTypingSent > 2500 && this.room.data.id !== RikAIRoom.id) {
+        lastTypingSent = now
+        socketClient.send({ type: "typing", roomtype: this.room.data.type, roomid: this.room.data.id })
+      }
+    }
     this.textarea.onkeydown = (e) => this.keyDown(e)
     this.textarea.onkeyup = (e) => this.keyUp(e)
     this.btnImage.onclick = () => this.findFile(true)

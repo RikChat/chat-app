@@ -27,6 +27,12 @@ class ProcessClient {
   private presence(s: IZender): void {
     if (s.userid) applyPresence(s.userid as string, Boolean(s.online), s.lastSeen as number | undefined)
   }
+  private typing(s: IZender): void {
+    if (userState.content?.role === "room") {
+      const room = userState.content as Room
+      if (room.data.id === s.roomid) room.tab.setTyping()
+    }
+  }
   private adminbroadcast(s: IZender): void {
     notip({ ic: "bullhorn", a: String(s.title || "Pengumuman Admin"), b: String(s.body || "") })
   }

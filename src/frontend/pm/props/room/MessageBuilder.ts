@@ -25,8 +25,8 @@ const tickSvg = (double: boolean): string =>
   (double ? `<path d="M8.5 6.5 L12.5 10 L20 1.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : "") +
   `</svg>`
 const statusIcon: TStatusIcon = {
-  pending: '<i class="fa-solid fa-circle-notch fa-spin"></i>',
-  sent: tickSvg(false),
+  pending: '<i class="fa-regular fa-clock"></i>',
+  sent: tickSvg(true),
   read: tickSvg(true),
   failed: '<i class="fa-solid fa-rotate-left"></i>'
 }
@@ -521,7 +521,7 @@ export default class MessageBuilder {
       this.el.classList.add("error")
       this.timestamp.innerHTML = lang.FAILED_RETRY || lang.FAILED
     } else {
-      if (statusText === "pending") this.timestamp.innerHTML = lang.CONTENT_SENDING
+      if (statusText === "pending") this.timestamp.innerHTML = sdate.parseTime(this.s.timestamp)
       this.sendStatus.innerHTML = statusIcon[statusText]
       this.sendStatus.classList.remove("btn")
       this.el.classList.remove("error")

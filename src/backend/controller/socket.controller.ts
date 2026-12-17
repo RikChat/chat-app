@@ -70,6 +70,20 @@ const socketMessage: TSocketHandlerB = {
   reject: (uid, from, data) => {
     socketMessage.calls(uid, from, data)
   },
+  typing: (uid, from, data) => {
+    const { roomid, roomtype } = data
+    if (!roomid || !roomtype) return
+    if (roomtype === "user") {
+      zender(uid, String(roomid), "typing", { roomid: uid, roomtype })
+      return
+    }
+    const chat = db.ref.c[String(roomid)]
+    if (chat && chat.u.includes(uid)) {
+      chat.u.forEach((usr: string) => {
+        if (usr !== uid) zender(uid, usr, "typing", { roomid, roomtype, userid: uid })
+      })
+    }
+  },
   readAllMessages: (uid, from, data) => {
     const { roomid, roomtype } = data
     if (!roomid || !roomtype) return

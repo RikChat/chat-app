@@ -77,6 +77,15 @@ export default class RoomTab {
     this.createRight()
     this.updateUser()
   }
+  private typingTimer?: number
+  setTyping(): void {
+    if (!this.displayName) return
+    this.displayName.innerText = "sedang mengetik..."
+    this.displayName.classList.add("is-online")
+    this.displayName.classList.remove("is-offline")
+    if (this.typingTimer) window.clearTimeout(this.typingTimer)
+    this.typingTimer = window.setTimeout(() => this.updateUser(), 3500)
+  }
   updateUser(newData?: IRoomDataF): void {
     if (newData) this.data = newData
     // Header ala iMessage: nama tampilan besar, @username kecil di bawahnya.
