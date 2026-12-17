@@ -8,7 +8,7 @@ import { getUser } from "./profile.controller"
 import zender from "../main/zender"
 import { RikAIRoom, RikAIUser } from "../../frontend/helper/AccountRikAI"
 
-export function createGroup(uid: string, s: { name: string }): IRepTempB {
+export function createGroup(uid: string, s: { name: string; members?: unknown }): IRepTempB {
   const cdb = db.ref.c
   const hasMany = Object.keys(cdb).filter((k) => cdb[k].o === uid)
   if (hasMany.length >= 2) return { code: 400, msg: "GRPS_OWN_MAX" }
@@ -22,8 +22,11 @@ export function createGroup(uid: string, s: { name: string }): IRepTempB {
   const chat_id = "6" + rNumber(5).toString() + db.ref.k.g.toString()
   const invite_link = rNumber(1) + (Number(chat_id) + rNumber(6)).toString(36).substring(1) + Date.now().toString(36)
 
+  const memberIds = Array.isArray(s.members)
+    ? [...new Set(s.members.map((m) => String(m)).filter((m) => m !== uid && db.ref.u[m]))].slice(0, 100)
+    : []
   const roomData: IChatB = {
-    u: [uid],
+    u: [uid, ...memberIds],
     o: uid,
     n: s.name.trim(),
     t: "group",
@@ -35,7 +38,7 @@ export function createGroup(uid: string, s: { name: string }): IRepTempB {
   db.fileSet(chat_id, "room", {})
   const groupData: IChatsF = {
     m: [],
-    u: [getUser(uid, uid)],
+    u: [uid, ...memberIds].map((id) => getUser(uid, id)),
     r: convertGroup(chat_id)
   }
 

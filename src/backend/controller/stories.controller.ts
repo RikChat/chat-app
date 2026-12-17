@@ -157,8 +157,8 @@ export async function createStory(uid: string, input: StoryInput): Promise<IRepT
     if (isVideo) {
       story.vid = filename
       const duration = typeof input.duration === "number" && Number.isFinite(input.duration) ? input.duration : 0
-      if (duration > 30.5) return { code: 400, msg: "STORY_VIDEO_DURATION" }
-      story.dur = Math.min(30, Math.max(1, Math.round(duration || 15)))
+      if (duration > 60.5) return { code: 400, msg: "STORY_VIDEO_DURATION" }
+      story.dur = Math.min(60, Math.max(1, Math.round(duration || 15)))
     } else {
       story.img = filename
     }
