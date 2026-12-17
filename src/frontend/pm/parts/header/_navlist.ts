@@ -1,50 +1,50 @@
 import adap from "../../../main/adaptiveState"
+import Calls from "../../center/Calls"
 import Chats from "../../center/Chats"
+import Find from "../../center/Find"
 import Friends from "../../center/Friends"
-import Account from "../../content/Account"
+import Settings from "../../content/Settings"
 
-// Bottom navigation Android/Flutter: Pesan, Story, Teman, Profil.
-// Temukan & Panggilan tetap bisa diakses dari ikon app bar di atas.
 export default [
   {
-    id: "chats",
-    txt: "APP_CHATS",
-    c: "fa-solid fa-comment fa-fw",
+    id: "find",
+    txt: "APP_SEARCH",
+    c: "fa-solid fa-earth-asia fa-fw",
     run: () => {
-      adap.swipe(new Chats())
+      adap.swipe(new Find())
     }
   },
   {
-    id: "story",
-    txt: "STORY_TITLE",
-    c: "fa-solid fa-circle-play fa-fw",
+    id: "chats",
+    txt: "APP_CHATS",
+    c: "fa-solid fa-comment-dots fa-fw",
     run: () => {
       adap.swipe(new Chats())
-      // Story tinggal di bar atas daftar chat: gulir ke sana dan sorot.
-      setTimeout(() => {
-        const bar = document.querySelector(".Chats .story-bar") as HTMLElement | null
-        if (bar) {
-          bar.scrollIntoView({ behavior: "smooth", block: "start" })
-          bar.classList.add("android-story-focus")
-          setTimeout(() => bar.classList.remove("android-story-focus"), 1600)
-        }
-      }, 350)
     }
   },
   {
     id: "friends",
     txt: "APP_FRIENDS",
-    c: "fa-solid fa-user-group fa-fw",
+    c: "fa-solid fa-plus fa-fw",
     run: () => {
       adap.swipe(new Friends())
     }
   },
   {
-    id: "account",
-    txt: "APP_PROFILE",
-    c: "fa-solid fa-circle-user fa-fw",
+    id: "calls",
+    txt: "APP_CALLS",
+    c: "fa-solid fa-phone fa-fw",
     run: () => {
-      adap.swipe(new Account({ asTab: true }))
+      adap.swipe(new Calls())
+    }
+  },
+  {
+    id: "settings",
+    txt: "APP_SETTINGS",
+    c: "fa-solid fa-gear fa-fw",
+    noactive: true,
+    run: () => {
+      adap.swipe(new Settings())
     }
   }
 ]

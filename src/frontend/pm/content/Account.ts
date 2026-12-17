@@ -22,16 +22,14 @@ export default class Account implements PrimaryClass {
   private btnLogout: HTMLAnchorElement
   private btnBack: HTMLDivElement
   classBefore?: PrimaryClass
-  private asTab: boolean
-  constructor(s?: { classBefore?: PrimaryClass; asTab?: boolean }) {
-    this.asTab = !!s?.asTab
-    this.king = this.asTab ? "center" : "content"
+  constructor(s?: { classBefore?: PrimaryClass }) {
+    this.king = "content"
     this.role = "account"
     this.isLocked = false
     this.classBefore = s?.classBefore
   }
   private createElement() {
-    this.el = kel("div", this.asTab ? "Account pmcontent android-tab-screen" : "Account pmcontent")
+    this.el = kel("div", "Account pmcontent")
     this.btnBack = kel("div", "btn btn-back", { e: `<i class="fa-solid fa-chevron-left fa-fw"></i>` })
     const etitle = kel("div", "sect-title", { e: lang.APP_ACCOUNT })
     const top = kel("div", "top", { e: [this.btnBack, etitle] })
@@ -565,8 +563,7 @@ export default class Account implements PrimaryClass {
     this.el.remove()
   }
   run(): void {
-    if (this.asTab) userState.center = this
-    else userState.content = this
+    userState.content = this
     this.createElement()
     epm().append(this.el)
     this.writeDetail()

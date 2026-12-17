@@ -1,12 +1,9 @@
-import { epm, kel } from "../../../helper/kel"
+import { epm, kel, qutor } from "../../../helper/kel"
 import { lang } from "../../../helper/lang"
 import modal from "../../../helper/modal"
 import userState from "../../../main/userState"
 import { PrimaryClass } from "../../../types/userState.types"
 import _navlist from "./_navlist"
-import adap from "../../../main/adaptiveState"
-import Calls from "../../center/Calls"
-import Find from "../../center/Find"
 import OptionHeaderBuilder from "./OptionHeaderBuilder"
 
 export default class HeaderBar implements PrimaryClass {
@@ -17,7 +14,6 @@ export default class HeaderBar implements PrimaryClass {
   private apptitle: HTMLDivElement
   private eactions: HTMLDivElement
   private btn_find: HTMLDivElement
-  private btn_calls: HTMLDivElement
   private btn_settings: HTMLDivElement
   private headerOptions?: HTMLDivElement | null
   constructor() {
@@ -31,24 +27,17 @@ export default class HeaderBar implements PrimaryClass {
     this.apptitle = kel("div", "title")
     this.eactions = kel("div", "actions")
     this.btn_find = kel("div", "btn btn-find", { e: `<i class="fa-solid fa-fw fa-magnifying-glass"></i>` })
-    this.btn_calls = kel("div", "btn btn-calls", { e: `<i class="fa-solid fa-fw fa-phone"></i>` })
     this.btn_settings = kel("div", "btn btn-settings", {
       e: `<i class="fa-solid fa-fw fa-ellipsis"></i>`
     })
     appParent.append(this.apptitle, this.eactions)
     this.el.append(appParent)
-    this.eactions.append(this.btn_calls, this.btn_find, this.btn_settings)
+    this.eactions.append(this.btn_find, this.btn_settings)
   }
   private btnListener(): void {
-    this.btn_find.onclick = () => {
-      if (userState.center?.role === "find") return
-      adap.swipe(new Find())
-      this.AppName = lang.APP_SEARCH
-    }
-    this.btn_calls.onclick = () => {
-      if (userState.center?.role === "calls") return
-      adap.swipe(new Calls())
-      this.AppName = lang.APP_CALLS
+    this.btn_find.onclick = async () => {
+      const navFind = qutor(".nav-find")
+      if (navFind) navFind.click()
     }
     this.btn_settings.onclick = () => {
       if (this.headerOptions) return

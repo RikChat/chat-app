@@ -31,7 +31,7 @@ class AdaptiveState {
     return newcontent
   }
   private manageSize(): void {
-    if (window.innerWidth <= 100000) { // selalu kolom HP ala aplikasi Android
+    if (window.innerWidth <= 850) {
       if (this.isNarrow) return
       this.isNarrow = true
     } else {
@@ -123,7 +123,7 @@ class AdaptiveState {
     }
   }
   launch() {
-    this.isNarrow = true // selalu kolom HP ala aplikasi Android
+    if (window.innerWidth <= 850) this.isNarrow = true
     this.init()
     window.addEventListener("resize", () => {
       this.manageSize()
