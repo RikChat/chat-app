@@ -12,6 +12,7 @@ import { lang } from "../../../helper/lang"
 import VCall from "../media/VCall"
 import OptionRoomTabBuilder from "./OptionRoomTabBuilder"
 import setbadge from "../../../helper/setbadge"
+import { openPhotoViewer } from "../../../helper/photoViewer"
 import { RikAIRoom } from "../../../helper/AccountRikAI"
 import { applyPresence, knownPresence, presenceDot, presenceText } from "../../../manager/presence"
 
@@ -53,6 +54,12 @@ export default class RoomTab {
     this.img.alt = this.data.long
     this.img.src = this.data.image ? `/file/${folder}/${this.data.image}` : `/assets/${folder}.jpg`
     const imgParent = kel("div", "img", { e: this.img })
+    imgParent.style.cursor = "pointer"
+    imgParent.title = "Lihat foto profil"
+    this.img.onclick = (event) => {
+      event.stopPropagation()
+      openPhotoViewer(this.img.src, this.data.long || this.data.short)
+    }
     if (this.data.type === "user") imgParent.append(presenceDot(this.data.id))
 
     this.userName = kel("p", "uname")

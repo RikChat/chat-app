@@ -13,6 +13,7 @@ import FriendBuilder from "../props/friends/FriendBuilder"
 import adap from "../../main/adaptiveState"
 import VCall from "../parts/media/VCall"
 import Tab from "../parts/header/Tab"
+import { openPhotoViewer } from "../../helper/photoViewer"
 import { RikAIRoom } from "../../helper/AccountRikAI"
 import { applyPresence, knownPresence, presenceDot, presenceText } from "../../manager/presence"
 
@@ -79,6 +80,9 @@ export default class Profile implements PrimaryClass {
     img.src = this.user.image ? `/file/user/${this.user.image}` : "/assets/user.jpg?v=2"
     img.alt = this.user.username
     eimage.prepend(img)
+    eimage.style.cursor = "pointer"
+    eimage.title = "Lihat foto profil"
+    img.onclick = () => openPhotoViewer(img.src, this.user.displayname || this.user.username)
     if (typeof this.user.online === "boolean") applyPresence(this.user.id, this.user.online, this.user.lastSeen)
     eimage.append(presenceDot(this.user.id))
   }
