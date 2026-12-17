@@ -1,5 +1,12 @@
 import express, { Request, Response, Router } from "express"
 import { acceptfriend, addfriend, cancelfriend, ignorefriend, searchUser, unfriend } from "../controller/profile.controller"
+import {
+  completeVisitorsAd,
+  listVisitors,
+  setVisitorSettings,
+  startVisitorsAd,
+  visitProfile
+} from "../controller/visitors.controller"
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 import validate from "../main/validate"
@@ -52,6 +59,33 @@ router.post("/ignorefriend", (req: Request, res: Response) => {
   }
   const setfriend = rep(ignorefriend(<string>req.user?.id, req.body))
   res.status(setfriend.code).json(setfriend)
+  return
+})
+
+// Profile Visitors
+router.post("/visit", async (req: Request, res: Response) => {
+  const result = rep(await visitProfile(<string>req.user?.id, req.body || {}))
+  res.status(result.code).json(result)
+  return
+})
+router.get("/visitors", async (req: Request, res: Response) => {
+  const result = rep(await listVisitors(<string>req.user?.id))
+  res.status(result.code).json(result)
+  return
+})
+router.post("/visitors/settings", async (req: Request, res: Response) => {
+  const result = rep(await setVisitorSettings(<string>req.user?.id, req.body || {}))
+  res.status(result.code).json(result)
+  return
+})
+router.post("/visitors/ad-start", async (req: Request, res: Response) => {
+  const result = rep(await startVisitorsAd(<string>req.user?.id))
+  res.status(result.code).json(result)
+  return
+})
+router.post("/visitors/ad-complete", async (req: Request, res: Response) => {
+  const result = rep(await completeVisitorsAd(<string>req.user?.id, req.body || {}))
+  res.status(result.code).json(result)
   return
 })
 

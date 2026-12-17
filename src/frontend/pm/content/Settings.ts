@@ -8,6 +8,7 @@ import adap from "../../main/adaptiveState"
 import { disableNotifications, enableNotifications, nativeBridge, notificationStatus, NotificationStatus } from "../../manager/notifications"
 import notip from "../../helper/notip"
 import { WALLPAPER_PRESETS, currentWallpaper, setWallpaper, wallpaperFromFile } from "../../manager/wallpaper"
+import ProfileVisitors from "./ProfileVisitors"
 
 function SelectLang() {
   return {
@@ -101,6 +102,12 @@ export default class Settings implements PrimaryClass {
           <span class="set-ic tone-green"><i class="fa-solid fa-shield-halved"></i></span>
           <span class="set-label">Privasi & Keamanan</span>
           <span class="set-value">Izin & data</span>
+          <i class="fa-solid fa-chevron-right set-chev"></i>
+        </button>
+        <button type="button" class="set-row btn-visitors">
+          <span class="set-ic tone-pink"><i class="fa-solid fa-eye"></i></span>
+          <span class="set-label">Pengunjung Profil</span>
+          <span class="set-value">Privasi & iklan</span>
           <i class="fa-solid fa-chevron-right set-chev"></i>
         </button>
       </div>
@@ -208,6 +215,8 @@ export default class Settings implements PrimaryClass {
       overlay.onclick = (event) => { if (event.target === overlay) overlay.remove() }
       document.body.append(overlay)
     }
+    const btnVisitors = qutor(".btn-visitors", this.el)
+    if (btnVisitors) btnVisitors.onclick = () => adap.swipe(new ProfileVisitors({ classBefore: this }))
     const btnPrivacy = qutor(".btn-privacy", this.el)
     if (btnPrivacy) btnPrivacy.onclick = () => {
       const overlay = kel("div", "privacy-picker")

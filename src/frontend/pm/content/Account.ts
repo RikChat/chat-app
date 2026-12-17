@@ -10,6 +10,7 @@ import db from "../../manager/db"
 import { PrimaryClass } from "../../types/userState.types"
 import { MOOD_PRESETS, moodIcon } from "../../helper/mood"
 import notip from "../../helper/notip"
+import ProfileVisitors from "./ProfileVisitors"
 
 export default class Account implements PrimaryClass {
   readonly role: string
@@ -46,6 +47,7 @@ export default class Account implements PrimaryClass {
     this.renDname()
     this.renBio()
     this.renMood()
+    this.renVisitors()
     this.renEmails()
     if (db.me.admin || db.me.username === "admin") this.renAdmin()
     this.renDeveloper()
@@ -307,6 +309,36 @@ export default class Account implements PrimaryClass {
     paintSelection()
     outer.append(title, note, chips, customRow, current)
     chp.append(outer)
+  }
+  private renVisitors(): void {
+    const chp = kel("div", "chp uservisitors")
+    const outer = kel("div", "outer")
+    const title = kel("div", "chp-t", { e: "Pengunjung Profil" })
+    const body = kel("div", "visitors-entry")
+    const icon = kel("div", "visitors-entry-icon", { e: `<i class="fa-solid fa-eye"></i>` })
+    const text = kel("div", "visitors-entry-text")
+    const head = kel("div", "visitors-entry-head", { e: "Siapa yang mengunjungi profilmu?" })
+    const note = kel("div", "visitors-entry-note", { e: "Lihat daftar pengunjung setelah menonton iklan singkat. Privasi bisa diatur di dalamnya." })
+    const count = kel("div", "visitors-entry-count", { e: "Memuat jumlah pengunjung..." })
+    text.append(head, note, count)
+    const btn = kel("button", "visitors-entry-btn", { e: `<i class="fa-solid fa-chevron-right"></i>` }) as HTMLButtonElement
+    btn.type = "button"
+    btn.setAttribute("aria-label", "Buka Pengunjung Profil")
+    body.append(icon, text, btn)
+    body.onclick = () => adap.swipe(new ProfileVisitors({ classBefore: this }))
+    outer.append(title, body)
+    chp.append(outer)
+    this.wall.append(chp)
+    void xhr.get("/x/profile/visitors").then((result) => {
+      if (!result?.ok) {
+        count.textContent = "Ketuk untuk membuka."
+        return
+      }
+      const total = Number(result.data?.count) || 0
+      count.textContent = total > 0 ? `${total} pengunjung tercatat. Ketuk untuk melihat.` : "Belum ada pengunjung tercatat."
+    }).catch(() => {
+      count.textContent = "Ketuk untuk membuka."
+    })
   }
   private renEmails(): void {
     const chpTitle = kel("div", "chp-t", { e: "Email" })

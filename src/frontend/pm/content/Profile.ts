@@ -332,5 +332,10 @@ export default class Profile implements PrimaryClass {
     epm().append(this.el)
     this.writeDetail()
     this.btnListener()
+    // Profile Visitors: catat kunjungan ke profil orang lain.
+    // Server yang memutuskan dicatat atau tidak (privasi/admin).
+    if (this.user.id !== db.me.id && this.user.id !== RikAIRoom.id) {
+      void xhr.post("/x/profile/visit", { userid: this.user.id }).catch(() => undefined)
+    }
   }
 }
