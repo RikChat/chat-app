@@ -16,9 +16,12 @@ export class Relay {
     if (!client) return null
     return client
   }
-  remove(id: string): boolean {
+  remove(id: string, socket?: WebSocket): boolean {
     const client = this.clients.get(id)
     if (!client) return false
+    // Socket lama yang baru menutup tidak boleh menghapus socket baru
+    // yang sudah menggantikannya saat reconnect.
+    if (socket && client.socket !== socket) return false
     this.clients.delete(id)
     return true
   }

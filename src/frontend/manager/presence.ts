@@ -160,3 +160,9 @@ export function stopPresenceTimers(): void {
   if (pollTimer) window.clearInterval(pollTimer)
   started = false
 }
+
+export function refreshPresence(): void {
+  if (!started) return
+  void heartbeat()
+  void poll()
+}

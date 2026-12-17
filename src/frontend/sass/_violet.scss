@@ -3241,3 +3241,41 @@ img { content-visibility:auto; }
   from { transform: translateY(0) rotate(-6deg) scale(1); }
   to { transform: translateY(-10px) rotate(6deg) scale(1.12); }
 }
+
+// Status koneksi tenang: hanya muncul bila offline lama, bukan untuk
+// reconnect normal WebSocket. Kecil, tidak mengunci layar, hilang sendiri.
+.connection-quiet {
+  position: absolute;
+  z-index: 119;
+  left: 50%;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 12px);
+  transform: translate(-50%, 10px);
+  width: min(420px, calc(100% - 28px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(31, 24, 54, 0.88);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: 0 12px 30px rgba(31, 18, 82, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+
+  &.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .connection-quiet-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fbbf24;
+  }
+}

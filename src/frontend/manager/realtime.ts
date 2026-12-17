@@ -12,6 +12,7 @@ let cursor = 0
 let polling = false
 let timer: number | undefined
 let emptyStreak = 0
+let socketConnected = true
 const seenKeys = new Set<string>()
 
 export function markRealtimeSeen(key?: string): void {
@@ -27,7 +28,7 @@ async function poll(): Promise<void> {
   if (polling) return
   polling = true
   try {
-    const res = await xhr.get(`/x/account/events?since=${cursor}`).catch(() => null)
+    const res = await xhr.get(`/x/account/events?since=${cursor}`, 15000).catch(() => null)
     const events = (res?.data?.events || []) as Array<{ ts: number; data: IZender }>
     for (const event of events) {
       if (event.ts > cursor) cursor = event.ts
@@ -52,6 +53,9 @@ async function poll(): Promise<void> {
 // membangunkan jaringan/CPU; begitu kembali terlihat langsung poll.
 function nextDelay(): number {
   if (document.hidden) return 15000
+  // Saat WebSocket putus, polling adalah jalur utama: tetap cepat agar
+  // chat/panggilan tidak terasa berhenti. Saat socket sehat, adaptif.
+  if (!socketConnected) return 1200
   return emptyStreak >= 4 ? 2000 : 1200
 }
 function schedule(): void {
@@ -65,6 +69,17 @@ async function tick(): Promise<void> {
 function wake(): void {
   emptyStreak = 0
   if (!polling) void tick()
+  else schedule()
+}
+
+export function wakeRealtime(): void {
+  if (started) wake()
+}
+
+export function setRealtimeSocketConnected(connected: boolean): void {
+  if (socketConnected === connected) return
+  socketConnected = connected
+  if (started) wake()
 }
 
 export function startRealtime(): void {

@@ -3,11 +3,11 @@
 
 import { IRepB, IReqType } from "../../backend/types/validate.types"
 
-async function efetch(method: IReqType, url: string, s?: any): Promise<IRepB> {
+async function efetch(method: IReqType, url: string, s?: any, timeoutMs = 45000): Promise<IRepB> {
   // Timeout wajib: tanpa ini, request yang menggantung membuat status
   // pesan stuck di "mengirim" selamanya tanpa jalan ke failed/retry.
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 45000)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   return await fetch(url, {
     method,
     credentials: "same-origin",
@@ -68,11 +68,11 @@ function exmlrequest(method: IReqType, url: string, s?: any, el?: boolean): Prom
   })
 }
 export default {
-  async get(ref: string): Promise<IRepB> {
-    return await efetch("GET", ref)
+  async get(ref: string, timeoutMs?: number): Promise<IRepB> {
+    return await efetch("GET", ref, undefined, timeoutMs)
   },
-  async post(ref: string, s?: any): Promise<IRepB> {
-    return await efetch("POST", ref, s)
+  async post(ref: string, s?: any, timeoutMs?: number): Promise<IRepB> {
+    return await efetch("POST", ref, s, timeoutMs)
   },
   async upload(ref: string, s?: any, el?: boolean): Promise<IRepB> {
     return await exmlrequest("POST", ref, s, el)

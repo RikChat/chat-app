@@ -25,7 +25,7 @@ import { TRelay } from "./types/relay.types"
 import relay from "./main/relay"
 import { parse } from "url"
 import processSocketMessages from "./controller/socket.controller"
-import { forceExitCall, terminateAllCalls } from "./controller/call.controller"
+import { terminateAllCalls } from "./controller/call.controller"
 import serverConfig from "../config/server.config.json"
 import { startModelRemover } from "./controller/genai.controller"
 import webhookSender from "./main/webhook"
@@ -250,6 +250,10 @@ wss.on("connection", async (ws, req) => {
     if (!userid) return
     try {
       const msg = JSON.parse(data.toString())
+      if (msg.type === "ping") {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "pong" }))
+        return
+      }
       processSocketMessages({ ...msg, from: clientId, uid: userid })
       saveState().catch((err) => console.error(err))
     } catch (err) {
@@ -263,12 +267,14 @@ wss.on("connection", async (ws, req) => {
     // heartbeat frontend yang menentukan offline sungguhan (jendela 50 dtk).
     markOnline(userExist)
     const userid = Object.keys(db.ref.u).find((k) => db.ref.u[k].socket === client.id)
-    if (userid) {
+    if (userid && db.ref.u[userid].socket === client.id) {
       delete db.ref.u[userid].socket
-      forceExitCall(userid)
     }
+    // Jangan akhiri panggilan hanya karena WebSocket berganti/putus
+    // sesaat. Panggilan WebRTC dan signaling polling tetap berjalan;
+    // hangup/reject/ICE gagal yang menentukan panggilan selesai.
 
-    relay.remove(client.id)
+    relay.remove(client.id, ws)
     console.log(`Disconnected  ${client.id}`)
   })
 })
