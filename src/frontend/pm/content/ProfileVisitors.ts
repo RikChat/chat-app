@@ -30,11 +30,18 @@ function relativeTime(ts: number): string {
   return new Date(ts).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
 }
 
-// Iklan Adsterra Banner Asli (unit 6289571) tampil di halaman
-// terpisah /adsterra-visitors.html dalam iframe sandbox, hanya dimuat
-// saat layar iklan dibuka. Slide promo internal di bawah hanya
-// cadangan bila iklan gagal dimuat. Penyelesaian tetap diverifikasi
-// server lewat /x/profile/visitors/ad-start dan ad-complete.
+// Iklan Adsterra Banner Asli (unit 6289571) dipasang langsung di
+// layar iklan sesuai kode resmi Adsterra (script + container).
+// Versi sebelumnya memakai iframe sandbox ber-origin buram: script
+// Adsterra tidak mengenali domain penayang, tidak bisa memakai
+// cookie/localStorage, dan iklan tidak pernah terisi di HP pengguna.
+// Script hanya dimuat saat layar iklan dibuka dan wadahnya dibuang
+// saat layar ditutup. Slide promo internal di bawah hanya cadangan
+// bila iklan benar-benar gagal dimuat. Penyelesaian tetap
+// diverifikasi server lewat /x/profile/visitors/ad-start dan
+// ad-complete.
+const ADSTERRA_SCRIPT = "https://brijmohan.org/21/c654502e5c6e7c643602eba2f2b90f8d"
+const ADSTERRA_CONTAINER = "container-c654502e5c6e7c643602eba2f2b90f8d"
 const AD_SLIDES = [
   { icon: "fa-comments", title: "Rik Free Chat", text: "Ngobrol, Story, dan panggilan dalam satu aplikasi." },
   { icon: "fa-user-secret", title: "Mode Anonim", text: "Ngobrol dengan orang asing tanpa membuka identitas." },
@@ -237,28 +244,31 @@ export default class ProfileVisitors implements PrimaryClass {
     })
   }
 
-  // Iklan Adsterra dalam iframe sandbox (script pihak ketiga tidak
-  // menyentuh aplikasi chat). Hitung mundur tidak bisa dilewati;
-  // tombol tutup muncul sesudah selesai. Bila iklan tidak terisi
-  // dalam 6 detik (adblock/offline/tidak ada tayangan), promo
-  // internal tampil sebagai cadangan supaya pengguna tidak terkunci.
+  // Iklan Adsterra dipasang langsung (script + container) hanya di
+  // layar ini. Hitung mundur tidak bisa dilewati; tombol tutup
+  // muncul sesudah selesai. Bila iklan tidak terisi dalam 10 detik
+  // (adblock/offline/tidak ada tayangan), promo internal tampil
+  // sebagai cadangan supaya pengguna tidak terkunci. Pengamatan
+  // tetap jalan sampai layar ditutup, jadi iklan yang datang
+  // terlambat tetap ditampilkan menggantikan cadangan.
   private playAd(duration: number, onDone: () => void): void {
     const overlay = kel("div", "visitors-ad")
     const card = kel("div", "visitors-ad-card")
     const badge = kel("div", "visitors-ad-badge", { e: "Iklan" })
     const countdown = kel("div", "visitors-ad-count")
-    const frameWrap = kel("div", "visitors-ad-frame-wrap")
-    const frame = document.createElement("iframe")
-    frame.className = "visitors-ad-frame"
-    frame.title = "Iklan"
-    frame.loading = "eager"
-    frame.referrerPolicy = "strict-origin-when-cross-origin"
-    frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox")
-    frame.src = "/adsterra-visitors.html"
-    const frameLoading = kel("div", "visitors-ad-frame-loading", {
+    const adWrap = kel("div", "visitors-ad-wrap")
+    const adLoading = kel("div", "visitors-ad-loading", {
       e: `<i class="fa-solid fa-circle-notch fa-spin"></i> Memuat iklan...`
     })
-    frameWrap.append(frame, frameLoading)
+    const adContainer = document.createElement("div")
+    adContainer.id = ADSTERRA_CONTAINER
+    adContainer.className = "visitors-ad-container"
+    const adScript = document.createElement("script")
+    adScript.async = true
+    adScript.dataset.cfasync = "false"
+    adScript.src = ADSTERRA_SCRIPT
+    // Urutan persis kode resmi Adsterra: script lalu container.
+    adWrap.append(adLoading, adScript, adContainer)
     const fallbackNote = kel("div", "visitors-ad-fallback-note")
     fallbackNote.hidden = true
     const slideBox = kel("div", "visitors-ad-slide")
@@ -268,7 +278,7 @@ export default class ProfileVisitors implements PrimaryClass {
     progressWrap.append(progress)
     const closeBtn = kel("button", "visitors-ad-close", { e: `<i class="fa-solid fa-xmark"></i> Tutup & Lihat Pengunjung` }) as HTMLButtonElement
     closeBtn.disabled = true
-    card.append(badge, countdown, frameWrap, fallbackNote, slideBox, progressWrap, closeBtn)
+    card.append(badge, countdown, adWrap, fallbackNote, slideBox, progressWrap, closeBtn)
     overlay.append(card)
     document.body.append(overlay)
 
@@ -277,34 +287,39 @@ export default class ProfileVisitors implements PrimaryClass {
     const showFallback = () => {
       if (adFilled || fallbackShown) return
       fallbackShown = true
-      frameWrap.hidden = true
+      adWrap.hidden = true
       slideBox.hidden = false
       fallbackNote.hidden = false
       fallbackNote.textContent = "Iklan tidak termuat. Tunggu hitung mundur selesai untuk melihat pengunjung."
     }
-    const onMessage = (event: MessageEvent) => {
-      if (event.source !== frame.contentWindow) return
-      const data = event.data as { source?: string; filled?: boolean; height?: number } | null
-      if (!data || data.source !== "rik-adsterra-visitors") return
-      if (typeof data.height === "number" && data.height > 0) {
-        frame.style.height = `${Math.min(420, Math.max(180, data.height))}px`
-      }
-      if (data.filled) {
-        adFilled = true
-        frameLoading.hidden = true
-        if (fallbackShown) {
-          fallbackShown = false
-          frameWrap.hidden = false
-          slideBox.hidden = true
-          fallbackNote.hidden = true
-        }
+    const checkFilled = () => {
+      if (adFilled) return
+      const rect = adContainer.getBoundingClientRect()
+      const hasCreative = Boolean(
+        adContainer.querySelector("img, iframe, video, a") ||
+          (adContainer.textContent || "").trim().length > 0
+      )
+      if (adContainer.childElementCount === 0 || !hasCreative || rect.height < 20) return
+      adFilled = true
+      adLoading.hidden = true
+      if (fallbackShown) {
+        fallbackShown = false
+        adWrap.hidden = false
+        slideBox.hidden = true
+        fallbackNote.hidden = true
       }
     }
-    window.addEventListener("message", onMessage)
-    const fallbackTimer = window.setTimeout(showFallback, 6000)
+    const observer = new MutationObserver(checkFilled)
+    observer.observe(adContainer, { childList: true, subtree: true, attributes: true })
+    const pollTimer = window.setInterval(checkFilled, 500)
+    const fallbackTimer = window.setTimeout(showFallback, 10000)
+    adScript.onerror = showFallback
     this.adCleanup = () => {
-      window.removeEventListener("message", onMessage)
+      observer.disconnect()
+      window.clearInterval(pollTimer)
       window.clearTimeout(fallbackTimer)
+      adScript.remove()
+      adContainer.remove()
     }
 
     let elapsed = 0

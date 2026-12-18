@@ -15,8 +15,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url)
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return
   if (url.pathname.startsWith("/x/") || url.pathname.startsWith("/file/")) return
-  // Halaman iklan Adsterra tidak boleh dicache sebagai kulit aplikasi.
-  if (url.pathname === "/adsterra-visitors.html") return
   const isShell = event.request.mode === "navigate" || url.pathname.startsWith("/bundle/") || url.pathname.startsWith("/assets/") || url.pathname.startsWith("/locales/")
   if (!isShell) return
   event.respondWith(

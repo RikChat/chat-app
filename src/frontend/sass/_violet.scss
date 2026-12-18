@@ -3620,10 +3620,11 @@ img { content-visibility:auto; }
 .visitors-ad-close { border:0; border-radius:999px; padding:14px 18px; font:inherit; font-weight:800; background:rgba(255,255,255,.18); color:rgba(255,255,255,.65); cursor:not-allowed; }
 .visitors-ad-close.ready { background:#fff; color:#5b21b6; cursor:pointer; }
 .visitors-ad-card { max-height:calc(100dvh - 36px); overflow-y:auto; }
-.visitors-ad-frame-wrap { position:relative; width:100%; max-width:100%; border-radius:18px; overflow:hidden; background:#fff; min-height:180px; }
-.visitors-ad-frame { display:block; width:100%; max-width:100%; height:300px; border:0; background:#fff; }
-.visitors-ad-frame-loading { position:absolute; inset:0; display:grid; place-items:center; gap:8px; color:#6b6478; font-size:13px; font-weight:700; background:#fff; pointer-events:none; }
-.visitors-ad-frame-loading[hidden], .visitors-ad-frame-wrap[hidden], .visitors-ad-slide[hidden], .visitors-ad-fallback-note[hidden] { display:none; }
+.visitors-ad-wrap { position:relative; width:100%; max-width:100%; box-sizing:border-box; border-radius:18px; overflow-x:hidden; overflow-y:auto; background:#fff; color:#171321; min-height:180px; max-height:420px; padding:10px; text-align:left; }
+.visitors-ad-container { width:100%; max-width:100%; box-sizing:border-box; }
+.visitors-ad-container img, .visitors-ad-container iframe, .visitors-ad-container video { max-width:100% !important; }
+.visitors-ad-loading { position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:2; display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; background:rgba(255,255,255,.92); box-shadow:0 4px 16px rgba(23,19,33,.14); color:#6b6478; font-size:13px; font-weight:700; text-align:center; pointer-events:none; white-space:nowrap; }
+.visitors-ad-loading[hidden], .visitors-ad-wrap[hidden], .visitors-ad-slide[hidden], .visitors-ad-fallback-note[hidden] { display:none; }
 .visitors-ad-fallback-note { font-size:12.5px; line-height:1.5; opacity:.9; }
 
 /* Pengunjung Profil rapi di HP sempit: header kartu, banner dalam batas
