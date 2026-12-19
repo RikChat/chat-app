@@ -12,6 +12,32 @@ import { getGlobalMembers } from "./group.controller"
 import { RikAIRoom } from "../../frontend/helper/AccountRikAI"
 import { clearAIChat, sendAIChat } from "./genai.controller"
 import { notifyUser } from "../main/notifications"
+import { kvDel, kvGet, kvSet, storageEnabled } from "../main/storage"
+
+const MEDIA_MIME: { [ext: string]: string } = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", webm: "video/webm", m4a: "audio/mp4", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", pdf: "application/pdf" }
+export function roomMediaKey(chatkey: string, filename: string): string {
+  return `roommedia/${encodeURIComponent(chatkey)}/${encodeURIComponent(filename)}`
+}
+export async function storeRoomMedia(chatkey: string, filename: string, buffer: Buffer): Promise<void> {
+  if (!storageEnabled()) return
+  const ext = filename.split(".").pop()?.toLowerCase() || ""
+  await kvSet(roomMediaKey(chatkey, filename), JSON.stringify({ mime: MEDIA_MIME[ext] || "application/octet-stream", data: buffer.toString("base64") }))
+}
+export async function loadRoomMedia(chatkey: string, filename: string): Promise<{ mime: string; buffer: Buffer } | null> {
+  const local = `./dist/stg/room/${chatkey}/${filename}`
+  if (fs.existsSync(local)) {
+    const ext = filename.split(".").pop()?.toLowerCase() || ""
+    return { mime: MEDIA_MIME[ext] || "application/octet-stream", buffer: fs.readFileSync(local) }
+  }
+  if (!storageEnabled()) return null
+  try {
+    const raw = await kvGet(roomMediaKey(chatkey, filename))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { mime?: string; data?: string }
+    if (!parsed.data) return null
+    return { mime: parsed.mime || "application/octet-stream", buffer: Buffer.from(parsed.data, "base64") }
+  } catch { return null }
+}
 
 export async function sendMessage(uid: string, room_id: string, room_type: TRoomTypeF, s: IWritterF): Promise<IRepTempB> {
   if (s.text) s.text = escapeWhiteSpace(s.text)
@@ -110,6 +136,9 @@ export async function sendMessage(uid: string, room_id: string, room_type: TRoom
         fname = `${uniq}_${safeName}`
       }
       fs.writeFileSync(`${fpath}/${chatkey}/${fname}`, buffer)
+      // Simpan juga permanen: foto/video tetap tampil dan bisa diteruskan
+      // walau instance server berganti.
+      await storeRoomMedia(chatkey, fname, buffer).catch((err) => console.error("simpan media permanen gagal:", err))
       newChat.source = fname
     }
   }
@@ -180,6 +209,7 @@ export function editMessage(uid: string, chatkey: string, room_id: string, room_
   const dbOld = (db.fileGet(chatkey, "room") || {}) as IMessageKeyB
 
   if (!dbOld[s.edit]) return { code: 400 }
+  if (dbOld[s.edit].u !== uid) return { code: 403, msg: "MSG_NOT_OWNER" }
   if ((!dbOld[s.edit].ty || dbOld[s.edit].ty === "text") && (!s.text || s.text.length < 1)) {
     return { code: 404, msg: "CONTENT_EMPTY" }
   }
@@ -232,6 +262,7 @@ export function delMessage(uid: string, target: string, room: string, message_id
   const roomkey = chatkey as string
   const dbOld = (db.fileGet(roomkey, "room") || {}) as IMessageKeyB
   if (!dbOld[message_id]) return { code: 400 }
+  if (dbOld[message_id].u !== uid) return { code: 403, msg: "MSG_NOT_OWNER" }
 
   dbOld[message_id].d = true
   dbOld[message_id].txt = "deleted"
@@ -245,8 +276,11 @@ export function delMessage(uid: string, target: string, room: string, message_id
     if (!fs.existsSync(`${fpath}/${chatkey}`)) fs.mkdirSync(`${fpath}/${chatkey}`)
     if (fs.existsSync(`${fpath}/${chatkey}/${sources}`)) fs.rmSync(`${fpath}/${chatkey}/${sources}`, { force: true })
   }
+  if (sources && storageEnabled()) void kvDel(roomMediaKey(chatkey, sources)).catch(() => undefined)
   delete dbOld[message_id].i
   delete dbOld[message_id].loc
+  delete dbOld[message_id].rx
+  delete dbOld[message_id].fw
   db.fileSet(chatkey, "room", dbOld)
 
   const chatData = { ...normalizeMessage(message_id, dbOld[message_id]) }
@@ -399,12 +433,12 @@ export function reactMessage(uid: string, room_id: string, room_type: TRoomTypeF
   return { code: 200, data: dataRep }
 }
 
-export function forwardMessage(uid: string, source_id: string, source_type: TRoomTypeF, message_id: string, target_id: string, target_type: TRoomTypeF): IRepTempB {
+export async function forwardMessage(uid: string, source_id: string, source_type: TRoomTypeF, message_id: string, target_id: string, target_type: TRoomTypeF): Promise<IRepTempB> {
   const sourceKey = resolveChatKey(uid, source_id, source_type)
   if (!sourceKey) return { code: 403, msg: "GRP_KICKED" }
   const sourceDb = (db.fileGet(sourceKey, "room") || {}) as IMessageKeyB
   const original = sourceDb[message_id]
-  if (!original || original.d || original.ty === "deleted" || original.ty === "call") return { code: 404, msg: "MSG_NOT_FOUND" }
+  if (!original || original.d || original.ty === "deleted" || original.ty === "call" || original.ty === "location") return { code: 404, msg: "MSG_NOT_FOUND" }
   let targetKey = resolveChatKey(uid, target_id, target_type)
   if (!targetKey) {
     if (target_type !== "user" || !db.ref.u[target_id]) return { code: 404, msg: "FIND_NOTFOUND" }
@@ -415,20 +449,16 @@ export function forwardMessage(uid: string, source_id: string, source_type: TRoo
   const targetDb = (db.fileGet(targetKey, "room") || {}) as IMessageKeyB
   const chat_id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
   const copied = { ...original, u: uid, ts: Date.now(), w: [], fw: true }
-  delete copied.r; delete copied.e; delete copied.rx; delete copied.cid; delete copied.h
+  delete copied.r; delete copied.e; delete copied.rx; delete copied.cid; delete copied.h; delete copied.loc
   if (copied.i) {
-    const from = `./dist/stg/room/${sourceKey}/${copied.i}`
+    const media = await loadRoomMedia(sourceKey, copied.i)
+    if (!media) return { code: 404, msg: "MSG_MEDIA_GONE" }
     const toDir = `./dist/stg/room/${targetKey}`
-    if (fs.existsSync(from)) {
-      fs.mkdirSync(toDir, { recursive: true })
-      const safeName = copied.i.replace(/[\\/]/g, "_")
-      copied.i = `fwd-${Date.now().toString(36)}-${safeName}`
-      fs.copyFileSync(from, `${toDir}/${copied.i}`)
-    } else if (!copied.txt) {
-      return { code: 404, msg: "MSG_NOT_FOUND" }
-    } else {
-      delete copied.i; delete copied.ty
-    }
+    fs.mkdirSync(toDir, { recursive: true })
+    const safeName = copied.i.replace(/[\\/]/g, "_")
+    copied.i = `fwd-${Date.now().toString(36)}-${safeName}`
+    fs.writeFileSync(`${toDir}/${copied.i}`, media.buffer)
+    await storeRoomMedia(targetKey, copied.i, media.buffer).catch((err) => console.error("simpan media teruskan gagal:", err))
   }
   targetDb[chat_id] = copied
   db.fileSet(targetKey, "room", targetDb)

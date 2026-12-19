@@ -36,12 +36,12 @@ router.post("/react/:chat_type/:chat_id/:message_id", express.json({ limit: "10K
   const result = rep(reactMessage(req.user?.id as string, chat_id, chat_type as "user" | "group", message_id, String(req.body?.emoji || "")))
   res.status(result.code).json(result)
 })
-router.post("/forward/:chat_type/:chat_id/:message_id", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
+router.post("/forward/:chat_type/:chat_id/:message_id", express.json({ limit: "10KB" }), async (req: Request, res: Response) => {
   const { chat_type, chat_id, message_id } = req.params as { [key: string]: string }
   const targetType = String(req.body?.target_type || "")
   const targetId = String(req.body?.target_id || "")
   if ((chat_type !== "user" && chat_type !== "group") || (targetType !== "user" && targetType !== "group") || !targetId) return res.status(404).json({ ok: false, msg: "ROOM_TYPE_NOT_FOUND" })
-  const result = rep(forwardMessage(req.user?.id as string, chat_id, chat_type as "user" | "group", message_id, targetId, targetType as "user" | "group"))
+  const result = rep(await forwardMessage(req.user?.id as string, chat_id, chat_type as "user" | "group", message_id, targetId, targetType as "user" | "group"))
   res.status(result.code).json(result)
 })
 router.post("/location/:chat_type/:chat_id/:message_id", express.json({ limit: "10KB" }), (req: Request, res: Response) => {

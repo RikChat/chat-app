@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from "express"
-import { groupFile, langFile, postFile, roomFile, userFile, userImageData } from "../controller/file.controller"
+import { groupFile, langFile, postFile, roomFile, roomFileData, userFile, userImageData } from "../controller/file.controller"
 import { storyFile, storyFileData } from "../controller/stories.controller"
 import { channelFile, channelFileData } from "../controller/channels.controller"
 import { isUser } from "../main/middlewares"
@@ -72,7 +72,7 @@ const MEDIA_TYPES: { [ext: string]: string } = {
   opus: "audio/ogg"
 }
 
-router.get("/media/:roomtype/:roomid/:filename", (req: Request, res: Response) => {
+router.get("/media/:roomtype/:roomid/:filename", async (req: Request, res: Response) => {
   const { roomid, roomtype, filename } = req.params as { [key: string]: string }
   if (roomtype !== "user" && roomtype !== "group") {
     res.sendStatus(404)
@@ -91,8 +91,32 @@ router.get("/media/:roomtype/:roomid/:filename", (req: Request, res: Response) =
     res.sendFile(file, { root: "./", headers, acceptRanges: true })
     return
   }
-  res.sendStatus(404)
-  return
+  const data = await roomFileData(<string>req.user?.id, roomtype as "user" | "group", roomid, filename)
+  if (!data) {
+    res.sendStatus(404)
+    return
+  }
+  const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
+  res.setHeader("Content-Type", data.mime)
+  res.setHeader("Cache-Control", "private, max-age=86400")
+  res.setHeader("Content-Disposition", "inline")
+  res.setHeader("Accept-Ranges", "bytes")
+  if (range) {
+    const start = range[1] ? Number(range[1]) : 0
+    const end = range[2] ? Math.min(Number(range[2]), data.buffer.length - 1) : data.buffer.length - 1
+    if (start > end || start >= data.buffer.length) {
+      res.setHeader("Content-Range", `bytes */${data.buffer.length}`)
+      res.sendStatus(416)
+      return
+    }
+    res.status(206)
+    res.setHeader("Content-Range", `bytes ${start}-${end}/${data.buffer.length}`)
+    res.setHeader("Content-Length", String(end - start + 1))
+    res.send(data.buffer.subarray(start, end + 1))
+    return
+  }
+  res.setHeader("Content-Length", String(data.buffer.length))
+  res.send(data.buffer)
 })
 router.get("/post/:postid/:postimg", (req: Request, res: Response) => {
   const { postid, postimg } = req.params as { [key: string]: string }

@@ -3677,3 +3677,40 @@ img { content-visibility:auto; }
   .visitors-ad-icon { width:72px; height:72px; font-size:32px; }
   .visitors-ad-title { font-size:23px; }
 }
+
+// Menu pesan 19 Des: melayang tetap di layar, reaction jelas, teruskan bisa dicari.
+.msg-menu-backdrop { position:fixed; inset:0; z-index:998; background:rgba(20,10,45,.18); }
+.msg-menu-backdrop.out { opacity:0; transition:opacity .16s ease; }
+.optmenu.msg-optmenu { position:fixed; z-index:999; width:min(320px,calc(100vw - 24px)); min-width:0; max-width:calc(100vw - 24px); max-height:min(78dvh,560px); overflow-y:auto; overscroll-behavior:contain; padding:8px; border-radius:22px; background:var(--glass-bg-strong); backdrop-filter:blur(16px) saturate(165%); -webkit-backdrop-filter:blur(16px) saturate(165%); border:.5px solid var(--glass-border,var(--ios-separator)); box-shadow:0 22px 54px rgba(43,22,110,.28); color:var(--ios-text); box-sizing:border-box; animation:msg_menu_in .16s ease; }
+.optmenu.msg-optmenu.out { opacity:0; transform:translateY(4px) scale(.98); transition:opacity .16s ease,transform .16s ease; }
+@keyframes msg_menu_in { from { opacity:0; transform:translateY(6px) scale(.98); } to { opacity:1; transform:none; } }
+.optmenu.msg-optmenu .reaction-row { display:grid; grid-template-columns:repeat(6,1fr); gap:4px; padding:4px 2px 8px; }
+.optmenu.msg-optmenu .reaction-pick { min-width:0; height:46px; border:0; border-radius:999px; background:var(--ios-fill,rgba(0,0,0,.05)); font-size:24px; line-height:1; cursor:pointer; transition:transform .12s ease,background .12s ease; }
+.optmenu.msg-optmenu .reaction-pick:active { transform:scale(1.18); }
+.optmenu.msg-optmenu .reaction-pick.active { background:var(--violet); box-shadow:0 6px 16px rgba(124,58,237,.35); }
+.optmenu.msg-optmenu .msg-menu-info { padding:2px 12px 8px; font-size:12px; line-height:1.35; color:var(--ios-secondary,#6b6478); border-bottom:.5px solid var(--ios-separator,rgba(0,0,0,.08)); margin-bottom:4px; overflow-wrap:anywhere; }
+.optmenu.msg-optmenu .btn { position:relative; display:flex; align-items:center; gap:12px; width:100%; min-height:50px; margin:0; padding:12px 14px; border-radius:14px; background:transparent; color:var(--ios-text); font-size:15.5px; font-weight:550; line-height:1.25; text-align:left; white-space:nowrap; box-sizing:border-box; cursor:pointer; }
+.optmenu.msg-optmenu .btn i { flex:0 0 22px; width:22px; text-align:center; color:var(--violet); }
+.optmenu.msg-optmenu .btn:hover,.optmenu.msg-optmenu .btn:active { background:var(--violet-soft); }
+.optmenu.msg-optmenu .btn.opt-delete { color:var(--ios-red,#ff3b30); }
+.optmenu.msg-optmenu .btn.opt-delete i { color:var(--ios-red,#ff3b30); }
+.Room .message-reactions { position:relative; z-index:2; margin-top:6px; }
+.Room .reaction-chip { min-height:28px; padding:3px 9px; box-shadow:0 3px 10px rgba(43,22,110,.12); }
+.Room .card.me .reaction-chip { background:rgba(255,255,255,.92); color:#3b1470; }
+.Room .card.me .reaction-chip.mine { background:#fff; color:var(--violet-deep,#5b21b6); outline:2px solid rgba(255,255,255,.65); }
+.forward-sheet { padding-bottom:calc(18px + env(safe-area-inset-bottom)); }
+.forward-preview { display:flex; align-items:center; gap:9px; margin:-2px 0 12px; padding:11px 13px; border-radius:16px; background:var(--violet-soft,rgba(124,58,237,.09)); color:var(--ios-text); font-size:13.5px; }
+.forward-preview i { color:var(--violet); }
+.forward-preview span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.forward-search { width:100%; box-sizing:border-box; border:0; outline:0; border-radius:999px; padding:12px 16px; margin-bottom:8px; background:var(--ios-fill,rgba(0,0,0,.06)); color:var(--ios-text); font:inherit; }
+.forward-list { max-height:48dvh; overflow-y:auto; overscroll-behavior:contain; }
+.forward-item { min-height:64px; }
+.forward-item.sending { opacity:.55; }
+.forward-who { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.forward-who b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.forward-who small { color:var(--ios-secondary,#6b6478); font-size:12px; }
+.forward-arrow { color:var(--ios-secondary,#6b6478); font-size:12px; }
+@media (max-width:380px) {
+  .optmenu.msg-optmenu { width:calc(100vw - 24px); }
+  .optmenu.msg-optmenu .reaction-pick { height:44px; font-size:22px; }
+}

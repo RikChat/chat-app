@@ -299,12 +299,12 @@ class ProcessClient {
     userState.tab?.update("chats")
   }
   private reactionmessage(s: IMessageUpdateF): void {
-    const dbchat = db.c.find((k) => k.r.id === s.roomdata.id)
+    const dbchat = db.c.find((k) => k.r.id === s.roomdata.id && k.r.type === s.roomdata.type)
     const oldDB = dbchat?.m.find((ch) => ch.id === s.chat.id)
     if (oldDB) oldDB.reactions = s.chat.reactions
     if (userState.content?.role === "room") {
       const room = userState.content as Room
-      if (room.data.id === s.roomdata.id) room.update(s)
+      if (room.data.id === s.roomdata.id && room.data.type === s.roomdata.type) room.update(s)
     }
   }
   private locationmessage(s: IMessageUpdateF): void {

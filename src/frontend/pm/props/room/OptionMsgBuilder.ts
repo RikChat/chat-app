@@ -83,9 +83,9 @@ export default class OptionMsgBuilder {
   }
   run() {
     this.createElement()
-    this.el.onclick = () => {
-      // this.msg.closeOptmenu()
-      this.clickHandler()
+    this.el.onclick = async () => {
+      await this.msg.closeOptmenu()
+      await this.clickHandler()
     }
     return this.el
   }

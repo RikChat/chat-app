@@ -67,6 +67,8 @@ export default class MessageBuilder {
   private textEdidted: HTMLSpanElement
   private sendStatus?: HTMLDivElement | null
   private optmenu: HTMLDivElement
+  private optBackdrop?: HTMLDivElement
+  private optCleanup?: () => void
   private reactionsEl?: HTMLDivElement
   private locationEl?: HTMLDivElement
   private locationTileKey?: string
@@ -408,6 +410,9 @@ export default class MessageBuilder {
     this.reactionsEl = kel("div", "message-reactions")
     entries.forEach(([emoji, users]) => {
       const chip = kel("button", users.includes(db.me.id) ? "reaction-chip mine" : "reaction-chip", { e: `${emoji} ${users.length}` }) as HTMLButtonElement
+      chip.type = "button"
+      chip.title = users.includes(db.me.id) ? "Ketuk untuk melepas reaksimu" : "Ketuk untuk ikut bereaksi"
+      chip.setAttribute("aria-label", `Reaksi ${emoji}, ${users.length} orang`)
       chip.onclick = (event) => { event.stopPropagation(); void this.react(emoji) }
       this.reactionsEl?.append(chip)
     })
@@ -423,29 +428,62 @@ export default class MessageBuilder {
     else await modal.alert("Reaksi gagal dikirim. Coba lagi ya.")
   }
   openForwardPicker(): void {
-    const targets = db.c.filter((chat) => chat.r.id !== this.room.data.id)
+    document.querySelector(".forward-overlay")?.remove()
+    const seen = new Set<string>()
+    const targets = db.c.filter((chat) => {
+      const key = `${chat.r.type}:${chat.r.id}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return !(chat.r.type === this.room.data.type && chat.r.id === this.room.data.id)
+    })
     const overlay = kel("div", "forward-overlay")
     const sheet = kel("div", "forward-sheet")
+    sheet.setAttribute("role", "dialog")
+    sheet.setAttribute("aria-label", "Teruskan pesan")
     const title = kel("div", "forward-title", { e: "Teruskan ke..." })
-    sheet.append(title)
-    if (!targets.length) sheet.append(kel("div", "forward-empty", { e: "Belum ada chat lain untuk tujuan teruskan." }))
-    targets.forEach((chat) => {
-      const item = kel("button", "forward-item") as HTMLButtonElement
-      const img = new Image(); img.src = chat.r.image ? `/file/${chat.r.type === "group" ? "group" : "user"}/${chat.r.image}` : `/assets/${chat.r.type === "group" ? "group" : "user"}.jpg`; img.onerror = () => (img.src = "/assets/user.jpg?v=2")
-      const name = kel("span", null, { e: escapeHTML(chat.r.long || chat.r.short) })
-      item.append(img, name)
-      item.onclick = async () => {
-        item.disabled = true
-        const result = await xhr.post(`/x/room/forward/${this.room.data.type}/${this.room.data.id}/${this.s.id}`, { target_type: chat.r.type, target_id: chat.r.id }).catch(() => null)
-        overlay.remove()
-        await modal.alert(result?.ok ? `Pesan diteruskan ke ${chat.r.long || chat.r.short}.` : "Pesan gagal diteruskan. Coba lagi ya.")
-      }
-      sheet.append(item)
-    })
+    const previewText = this.s.type === "image" ? "Foto" : this.s.type === "video" ? "Video" : this.s.type === "voice" ? "Pesan suara" : this.s.text || "Pesan"
+    const preview = kel("div", "forward-preview", { e: `<i class="fa-solid fa-share"></i><span></span>` })
+    ;(preview.querySelector("span") as HTMLSpanElement).innerText = previewText
+    const search = kel("input", "forward-search", { a: { type: "search", placeholder: "Cari nama atau grup...", "aria-label": "Cari tujuan teruskan" } }) as HTMLInputElement
+    const list = kel("div", "forward-list")
+    sheet.append(title, preview, search, list)
+    const renderList = (): void => {
+      list.innerHTML = ""
+      const q = search.value.trim().toLowerCase()
+      const shown = targets.filter((chat) => !q || `${chat.r.long || ""} ${chat.r.short || ""}`.toLowerCase().includes(q))
+      if (!shown.length) list.append(kel("div", "forward-empty", { e: targets.length ? "Tidak ada tujuan yang cocok." : "Belum ada chat lain untuk tujuan teruskan." }))
+      shown.forEach((chat) => {
+        const item = kel("button", "forward-item") as HTMLButtonElement
+        item.type = "button"
+        const img = new Image()
+        img.loading = "lazy"; img.decoding = "async"
+        img.src = chat.r.image ? `/file/${chat.r.type === "group" ? "group" : "user"}/${chat.r.image}` : `/assets/${chat.r.type === "group" ? "group" : "user"}.jpg`
+        img.onerror = () => (img.src = "/assets/user.jpg?v=2")
+        const who = kel("span", "forward-who")
+        const name = kel("b", null, { e: escapeHTML(chat.r.long || chat.r.short) })
+        const kind = kel("small", null, { e: chat.r.type === "group" ? "Grup" : "Pesan pribadi" })
+        who.append(name, kind)
+        item.append(img, who, kel("i", "fa-solid fa-chevron-right forward-arrow"))
+        item.onclick = async () => {
+          item.disabled = true
+          item.classList.add("sending")
+          const result = await xhr.post(`/x/room/forward/${this.room.data.type}/${this.room.data.id}/${this.s.id}`, { target_type: chat.r.type, target_id: chat.r.id }).catch(() => null)
+          close()
+          await modal.alert(result?.ok ? `Pesan diteruskan ke ${chat.r.long || chat.r.short}.` : result?.msg === "MSG_MEDIA_GONE" ? "Foto/file pesan ini sudah tidak tersedia di server, jadi tidak bisa diteruskan." : "Pesan gagal diteruskan. Coba lagi ya.")
+        }
+        list.append(item)
+      })
+    }
+    search.oninput = renderList
+    renderList()
     const cancel = kel("button", "forward-cancel", { e: "Batal" }) as HTMLButtonElement
-    cancel.onclick = () => overlay.remove()
+    cancel.type = "button"
+    const close = (): void => { overlay.remove(); document.removeEventListener("keydown", onKey) }
+    const onKey = (event: KeyboardEvent): void => { if (event.key === "Escape") close() }
+    cancel.onclick = close
     sheet.append(cancel); overlay.append(sheet)
-    overlay.onclick = (event) => { if (event.target === overlay) overlay.remove() }
+    overlay.onclick = (event) => { if (event.target === overlay) close() }
+    document.addEventListener("keydown", onKey)
     document.body.append(overlay)
   }
   private renderTime(): void {
@@ -465,6 +503,8 @@ export default class MessageBuilder {
       this.attach?.remove()
       this.locationEl?.remove()
       this.reply?.remove()
+      this.reactionsEl?.remove()
+      this.s.reactions = {}
       this.textMessage.parentElement?.classList.add("del")
       this.textMessage.innerHTML = `<i class="fa-solid fa-ban"></i> ${this.user.id === db.me.id ? lang.CONTENT_YOU_DELETED : lang.CONTENT_DELETED}`
       this.textEdidted.remove()
@@ -493,137 +533,152 @@ export default class MessageBuilder {
     if (this.s.type === "deleted") this.deleted = true
     this.clickListener()
   }
-  private fixElHeight(eoptmenu: HTMLDivElement): void {
-    eoptmenu.style.top = `-${eoptmenu.clientHeight}px`
-    const listViewTop = this.room.field.html.scrollTop
-    const listViewBottom = listViewTop + this.room.field.html.clientHeight
-
-    const cardTop = getOptOffsetToList(eoptmenu, this.room.field.html) - eoptmenu.clientHeight
-    const cardBottom = cardTop + eoptmenu.scrollHeight
-
-    const isVisible = cardBottom > listViewTop && cardTop < listViewBottom
-    if (cardBottom < 1) {
-      this.room.field.html.style.paddingTop = `${-1 * cardBottom + 20}px`
-    }
-    if (!isVisible) this.room.field.html.scrollTop = cardBottom - 10
+  private positionOptmenu(): void {
+    if (!this.optmenu) return
+    const rect = this.field.getBoundingClientRect()
+    const menu = this.optmenu
+    menu.style.visibility = "hidden"
+    menu.style.left = "12px"
+    menu.style.top = "12px"
+    const width = menu.offsetWidth
+    const height = menu.offsetHeight
+    const margin = 12
+    const mine = this.user.id === db.me.id
+    let left = mine ? rect.right - width : rect.left
+    left = Math.max(margin, Math.min(left, window.innerWidth - width - margin))
+    // Utamakan di atas bubble; bila tidak muat, di bawah bubble.
+    // Selalu dijepit di dalam layar, termasuk di atas composer.
+    let top = rect.top - height - 8
+    if (top < margin) top = rect.bottom + 8
+    top = Math.max(margin, Math.min(top, window.innerHeight - height - margin))
+    menu.style.left = `${left}px`
+    menu.style.top = `${top}px`
+    menu.style.visibility = ""
   }
   private renderOptmenu(...args: MessageOptionType[]): void {
-    if (this.room.opt) {
-      if (this.room.opt === this.optmenu) return
-      if (this.room.optRetrying) return
-      this.isRetry = true
-      this.room.optRetrying = this.optmenu
-      setTimeout(() => this.renderOptmenu(...args), 200)
-      return
-    }
-    if (!this.isRetry && this.room.optRetrying) return
     if (this.optLocked) return
-    this.optmenu = kel("div", "optmenu")
+    if (this.optmenu && document.body.contains(this.optmenu)) return
+    document.querySelectorAll(".msg-menu-backdrop,.optmenu.msg-optmenu").forEach((el) => el.remove())
+    this.optmenu = kel("div", "optmenu msg-optmenu")
+    this.optmenu.setAttribute("role", "menu")
     this.room.opt = this.optmenu
-    delete this.room.optRetrying
-    if (this.isRetry) {
-      window.addEventListener("click", () => this.closeOptmenu(), { once: true })
-      this.isRetry = false
-    } else {
-      window.addEventListener(
-        "click",
-        () => {
-          window.addEventListener("click", () => this.closeOptmenu(), { once: true })
-        },
-        { once: true }
-      )
+    this.optBackdrop = kel("div", "msg-menu-backdrop")
+    const onKey = (event: KeyboardEvent): void => { if (event.key === "Escape") void this.closeOptmenu() }
+    const onResize = (): void => void this.closeOptmenu()
+    this.optCleanup = () => {
+      document.removeEventListener("keydown", onKey)
+      window.removeEventListener("resize", onResize)
+      this.room.field.html.removeEventListener("scroll", onResize)
     }
+    document.addEventListener("keydown", onKey)
+    window.addEventListener("resize", onResize)
+    this.room.field.html.addEventListener("scroll", onResize, { passive: true })
+    this.optBackdrop.onclick = () => void this.closeOptmenu()
+
     const optConfig = { msg: this, room: this.room }
+    const addOpt = (optype: MessageOptionType): void => {
+      this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype }).run())
+    }
     if (args && args.length >= 1) {
-      args = args.sort((a, b) => {
-        if (msgoptIndex[a] > msgoptIndex[b]) return 1
-        if (msgoptIndex[a] < msgoptIndex[b]) return -1
-        return 0
-      })
-      args.forEach((k) => {
-        const btnMenu = new OptionMsgBuilder({ ...optConfig, optype: k })
-        this.optmenu.append(btnMenu.run())
-      })
-      this.el.prepend(this.optmenu)
-      this.fixElHeight(this.optmenu)
-      return
-    }
-    if (this.user.id !== db.me.id && this.user.id !== "-1") {
-      this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "profile" }).run())
-    }
-    if (["image", "video", "audio", "file"].find((ity) => ity === this.s.type)) {
-      this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "download" }).run())
-    }
-    if (this.s.text && this.s.text.length >= 1 && this.s.type !== "deleted") {
-      this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "copy" }).run())
-    }
-    if (this.s.type === "deleted" || this.s.type === "call") {
-      if (this.user.id === db.me.id || this.user.id === "-1") {
-        this.closeOptmenu()
-        return
+      args.sort((a, b) => msgoptIndex[a] - msgoptIndex[b]).forEach(addOpt)
+    } else {
+      const canReact = this.s.type !== "deleted" && this.s.type !== "call"
+      if (canReact) {
+        const reactionRow = kel("div", "reaction-row")
+        const mine = Object.entries(this.s.reactions || {}).find(([, users]) => users.includes(db.me.id))?.[0]
+        ;["❤️", "😂", "😮", "😢", "👍", "🙏"].forEach((emoji) => {
+          const btn = kel("button", emoji === mine ? "reaction-pick active" : "reaction-pick", { e: emoji }) as HTMLButtonElement
+          btn.type = "button"
+          btn.title = emoji === mine ? "Ketuk lagi untuk melepas reaksi" : `Beri reaksi ${emoji}`
+          btn.setAttribute("aria-label", btn.title)
+          btn.onclick = (event) => { event.stopPropagation(); void this.closeOptmenu(); void this.react(emoji) }
+          reactionRow.append(btn)
+        })
+        this.optmenu.append(reactionRow)
       }
-      this.el.prepend(this.optmenu)
-      this.fixElHeight(this.optmenu)
-      return
+      const info = kel("div", "msg-menu-info")
+      const who = this.user.id === db.me.id ? "Pesan kamu" : this.user.displayname || this.user.username
+      const status = this.user.id === db.me.id ? (this.lastStatus === "read" ? " · Dibaca" : this.lastStatus === "failed" ? " · Gagal terkirim" : " · Terkirim") : ""
+      info.innerText = `${who} · ${sdate.parseTime(this.s.timestamp)}${this.s.edited ? " · Diedit" : ""}${this.s.forwarded ? " · Diteruskan" : ""}${status}`
+      this.optmenu.append(info)
+      if (canReact) {
+        addOpt("reply")
+        if (this.s.type !== "location") addOpt("forward")
+      }
+      if (this.s.text && this.s.text.length >= 1 && this.s.type !== "deleted") addOpt("copy")
+      if (["image", "video", "audio", "file"].includes(this.s.type || "")) addOpt("download")
+      const canEdit = this.user.id === db.me.id && Boolean(this.s.text) && !["deleted", "call", "voice", "location"].includes(this.s.type || "") && Date.now() - this.s.timestamp < 15 * 60 * 1000
+      if (canEdit) addOpt("edit")
+      if (this.user.id !== db.me.id && this.user.id !== "-1") addOpt("profile")
+      if (this.user.id === db.me.id && this.s.type !== "deleted") addOpt("delete")
+      if (!this.optmenu.children.length) { this.optCleanup(); delete this.room.opt; return }
     }
-    const reactionRow = kel("div", "reaction-row")
-    ;["❤️", "😂", "😮", "😢", "👍", "🙏"].forEach((emoji) => {
-      const btn = kel("button", "reaction-pick", { e: emoji }) as HTMLButtonElement
-      btn.onclick = (event) => { event.stopPropagation(); void this.react(emoji); void this.closeOptmenu() }
-      reactionRow.append(btn)
-    })
-    this.optmenu.append(reactionRow)
-    this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "reply" }).run())
-    this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "forward" }).run())
-    if (this.s.type !== "voice" && this.s.type !== "location" && this.user.id === db.me.id) {
-      this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "edit" }).run())
-    }
-
-    if (this.user.id === db.me.id) {
-      this.optmenu.append(new OptionMsgBuilder({ ...optConfig, optype: "delete" }).run())
-    }
-
-    this.el.prepend(this.optmenu)
-    this.fixElHeight(this.optmenu)
+    document.body.append(this.optBackdrop, this.optmenu)
+    this.positionOptmenu()
   }
   async closeOptmenu(): Promise<void> {
+    if (this.optLocked) return
     this.optLocked = true
-    if (this.optmenu && this.el.contains(this.optmenu)) {
-      this.optmenu.classList.add("out")
-      await modal.waittime(200)
-      this.el.removeChild(this.optmenu)
-      this.el.removeAttribute("style")
-      this.room.field.html.removeAttribute("style")
-    }
+    this.optCleanup?.()
+    this.optCleanup = undefined
+    const menu = this.optmenu
+    const backdrop = this.optBackdrop
+    this.optBackdrop = undefined
+    if (menu && document.body.contains(menu)) {
+      menu.classList.add("out")
+      backdrop?.classList.add("out")
+      await modal.waittime(160)
+      menu.remove()
+      backdrop?.remove()
+    } else backdrop?.remove()
+    if (this.room.opt === menu) delete this.room.opt
     this.optLocked = false
-    delete this.room.opt
   }
   clickListener(...args: MessageOptionType[]): void {
     let startX = 0; let startY = 0; let swiping = false
-    this.el.ontouchstart = (e) => { const t = e.touches[0]; startX = t.clientX; startY = t.clientY; swiping = false }
+    let longTimer: number | undefined
+    let longPressed = false
+    const clearLong = (): void => { if (longTimer) window.clearTimeout(longTimer); longTimer = undefined }
+    this.el.ontouchstart = (e) => {
+      const t = e.touches[0]; startX = t.clientX; startY = t.clientY; swiping = false; longPressed = false
+      clearLong()
+      longTimer = window.setTimeout(() => {
+        if (swiping || this.lastStatus === "pending") return
+        longPressed = true
+        if (navigator.vibrate) navigator.vibrate(12)
+        this.renderOptmenu(...args)
+      }, 450)
+    }
     this.el.ontouchmove = (e) => {
       const t = e.touches[0]; const dx = t.clientX - startX; const dy = t.clientY - startY
+      if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearLong()
       if (dx > 12 && Math.abs(dx) > Math.abs(dy) * 1.4 && this.s.type !== "deleted" && this.s.type !== "call") {
         swiping = true; this.field.style.transform = `translateX(${Math.min(dx, 72)}px)`; this.field.style.transition = "none"
       }
     }
     this.el.ontouchend = (e) => {
+      clearLong()
       const dx = e.changedTouches[0].clientX - startX
       this.field.style.transition = "transform .18s ease"; this.field.style.transform = ""
       if (swiping && dx > 55) this.room.form.setReply(this.s.id)
       swiping = false
     }
+    this.el.ontouchcancel = () => { clearLong(); swiping = false; this.field.style.transform = "" }
+    this.el.oncontextmenu = (e) => {
+      e.preventDefault()
+      if (this.lastStatus !== "pending") this.renderOptmenu(...args)
+    }
     this.el.onclick = (e) => {
+      if (longPressed) { longPressed = false; return }
       if (this.room.data.id === RikAIRoom.id) return
       const { target } = e
       if (target instanceof Node) {
         if (this.optmenu?.contains(target)) return
-        if ((this.s.type === "video" || this.s.type === "voice" || this.s.type === "audio") && this.attach?.contains(target)) return
+        if ((target as HTMLElement).closest?.("a,button,video,audio,.reaction-chip")) return
         if (this.reply?.contains(target)) return
-        if (this.locationEl?.contains(target) && (target as HTMLElement).closest("a,button")) return
         if (this.lastStatus === "pending") return
       }
-      if (this.optmenu && this.el.contains(this.optmenu)) return
+      if (this.optmenu && document.body.contains(this.optmenu)) { void this.closeOptmenu(); return }
       this.renderOptmenu(...args)
     }
   }

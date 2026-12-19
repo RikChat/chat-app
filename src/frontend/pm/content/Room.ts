@@ -333,7 +333,7 @@ export default class Room implements PrimaryClass {
 
     if (msg) {
       if (s.chat.location) msg.setLocation(s.chat.location)
-      if (s.chat.reactions) msg.setReactions(s.chat.reactions)
+      if (s.chat.reactions !== undefined) msg.setReactions(s.chat.reactions)
       if (s.chat.type === "call" && msg.json.message.type === "call") {
         msg.call?.update(s.chat.duration ?? 0)
       } else if (s.chat.text) {

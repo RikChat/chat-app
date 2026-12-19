@@ -2,6 +2,7 @@ import fs from "fs"
 import path from "path"
 import db from "../main/db"
 import { TRoomTypeF } from "../../frontend/types/room.types"
+import { loadRoomMedia } from "./room.controller"
 
 export function userImageData(imgsrc: string): { type: string; buffer: Buffer } | null {
   const user = Object.values(db.ref.u).find((u) => u.img === imgsrc && u.imgData)
@@ -60,4 +61,14 @@ export function postFile(postid: string, filename: string): string | null {
   if (!fs.existsSync(filepath)) return null
 
   return filepath
+}
+
+export async function roomFileData(uid: string, roomtype: TRoomTypeF, roomid: string, filename: string): Promise<{ mime: string; buffer: Buffer } | null> {
+  const cdb = db.ref.c
+  const roomkey =
+    roomtype === "user"
+      ? Object.keys(cdb).find((k) => cdb[k].t === "user" && cdb[k].u.includes(uid) && cdb[k].u.includes(roomid))
+      : Object.keys(cdb).find((k) => roomid === "696969" || (cdb[k].t === "group" && k === roomid && cdb[k].u.includes(uid)))
+  if (!roomkey) return null
+  return loadRoomMedia(roomkey, filename)
 }
