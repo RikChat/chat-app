@@ -173,6 +173,34 @@ app.get("/core-api", (req: Request, res: Response) => {
   return
 })
 
+app.get("/tentang", (req: Request, res: Response) => {
+  res.render("tentang")
+  return
+})
+
+app.get("/robots.txt", (req: Request, res: Response) => {
+  res.type("text/plain").send(
+    ["User-agent: *", "Allow: /", "Disallow: /x/", "Disallow: /file/", "", "Sitemap: https://chat-app-sigma-pearl.vercel.app/sitemap.xml", ""].join("\n")
+  )
+  return
+})
+
+app.get("/sitemap.xml", (req: Request, res: Response) => {
+  const urls: Array<[string, string]> = [
+    ["https://chat-app-sigma-pearl.vercel.app/", "1.0"],
+    ["https://chat-app-sigma-pearl.vercel.app/tentang", "0.9"],
+    ["https://chat-app-sigma-pearl.vercel.app/app", "0.8"],
+    ["https://chat-app-sigma-pearl.vercel.app/privacy", "0.5"],
+    ["https://chat-app-sigma-pearl.vercel.app/terms", "0.4"]
+  ]
+  const body =
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map(([loc, pr]) => `  <url><loc>${loc}</loc><changefreq>weekly</changefreq><priority>${pr}</priority></url>`).join("\n") +
+    "\n</urlset>\n"
+  res.type("application/xml").send(body)
+  return
+})
+
 app.get("/", (req: Request, res: Response) => {
   res.render("home")
   return

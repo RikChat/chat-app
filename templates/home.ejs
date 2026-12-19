@@ -1,138 +1,207 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
-    <meta name="author" content="RIK FREE CHAT" />
-    <meta name="robots" content="notranslate" />
-    <meta name="google" content="notranslate" />
-    <meta name="description" content="Be friends with people from all over the world. Fast, minimalist, and secure." />
+    <title>Rik Free Chat — Aplikasi Chatting Indonesia oleh Thoriq Ichsani dari Temanggung</title>
+    <meta name="description" content="Rik Free Chat adalah aplikasi chatting Indonesia yang dikembangkan oleh Thoriq Ichsani dari Temanggung, Jawa Tengah. Chat, Story, Mode Anonim, Pengguna Sekitar, Channel Publik, panggilan suara dan video, serta sharelock." />
+    <meta name="keywords" content="Rik Free Chat, aplikasi chatting Indonesia, Thoriq Ichsani, Temanggung, aplikasi chat, mode anonim, pengguna sekitar" />
+    <meta name="author" content="Thoriq Ichsani" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://chat-app-sigma-pearl.vercel.app/" />
 
-    <meta property="og:title" content="RIK FREE CHAT" />
+    <meta property="og:title" content="Rik Free Chat — Aplikasi Chatting Indonesia oleh Thoriq Ichsani" />
     <meta property="og:type" content="website" />
-    <meta property="og:description" content="Be friends with people from all over the world. Fast, minimalist, and secure." />
-    <meta property="og:image" content="/assets/rik-free-chat-icon.png" />
-    <meta property="og:url" content="https://chat-app-sigma-pearl.vercel.app" />
+    <meta property="og:site_name" content="Rik Free Chat" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:description" content="Aplikasi chatting Indonesia dari Temanggung, Jawa Tengah. Chat, Story, Mode Anonim, Pengguna Sekitar, Channel Publik, dan panggilan suara/video." />
+    <meta property="og:image" content="https://chat-app-sigma-pearl.vercel.app/assets/rik-free-chat-icon.png" />
+    <meta property="og:url" content="https://chat-app-sigma-pearl.vercel.app/" />
 
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="RIK FREE CHAT" />
-    <meta name="twitter:description" content="Be friends with people from all over the world. Fast, minimalist, and secure." />
-    <meta name="twitter:alt" content="RIK FREE CHAT" />
-    <meta name="twitter:image" content="/assets/rik-free-chat-icon.png" />
-    <meta name="twitter:url" content="https://chat-app-sigma-pearl.vercel.app" />
+    <meta name="twitter:title" content="Rik Free Chat — Aplikasi Chatting Indonesia oleh Thoriq Ichsani" />
+    <meta name="twitter:description" content="Aplikasi chatting Indonesia dari Temanggung, Jawa Tengah. Dikembangkan oleh Thoriq Ichsani." />
+    <meta name="twitter:image" content="https://chat-app-sigma-pearl.vercel.app/assets/rik-free-chat-icon.png" />
+    <meta name="twitter:url" content="https://chat-app-sigma-pearl.vercel.app/" />
 
-    <link rel="apple-touch-icon" sizes="57x57" href="/apple-icon-57x57.png">
-    <link rel="apple-touch-icon" sizes="60x60" href="/apple-icon-60x60.png">
-    <link rel="apple-touch-icon" sizes="72x72" href="/apple-icon-72x72.png">
-    <link rel="apple-touch-icon" sizes="76x76" href="/apple-icon-76x76.png">
-    <link rel="apple-touch-icon" sizes="114x114" href="/apple-icon-114x114.png">
-    <link rel="apple-touch-icon" sizes="120x120" href="/apple-icon-120x120.png">
-    <link rel="apple-touch-icon" sizes="144x144" href="/apple-icon-144x144.png">
-    <link rel="apple-touch-icon" sizes="152x152" href="/apple-icon-152x152.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon-180x180.png">
-    <link rel="icon" type="image/png" sizes="192x192"  href="/android-icon-192x192.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-    <link rel="icon" type="image/png" href="/favicon-48x48.png" sizes="48x48" />
-
+    <link rel="icon" type="image/png" sizes="192x192" href="/android-icon-192x192.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-
-    <meta name="msapplication-TileColor" content="#6c3bff">
-    <meta name="msapplication-TileImage" content="/ms-icon-144x144.png">
-    <meta name="theme-color" content="#6c3bff">
-
+    <meta name="msapplication-TileColor" content="#6c3bff" />
+    <meta name="theme-color" content="#6c3bff" />
     <link rel="manifest" href="/manifest.json" />
 
-
-    <title>RIK FREE CHAT</title>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://chat-app-sigma-pearl.vercel.app/#website",
+          "url": "https://chat-app-sigma-pearl.vercel.app/",
+          "name": "Rik Free Chat",
+          "inLanguage": "id-ID",
+          "publisher": { "@id": "https://chat-app-sigma-pearl.vercel.app/#pengembang" }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://chat-app-sigma-pearl.vercel.app/#pengembang",
+          "name": "Thoriq Ichsani",
+          "jobTitle": "Pengembang Rik Free Chat",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Temanggung",
+            "addressRegion": "Jawa Tengah",
+            "addressCountry": "ID"
+          },
+          "url": "https://chat-app-sigma-pearl.vercel.app/tentang",
+          "sameAs": [
+            "https://github.com/RikChat",
+            "https://berita-terkini-rik.vercel.app/thoriq-ichsani-developer-muda-temanggung-rik-free-chat"
+          ]
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://chat-app-sigma-pearl.vercel.app/#aplikasi",
+          "name": "Rik Free Chat",
+          "url": "https://chat-app-sigma-pearl.vercel.app/",
+          "applicationCategory": "SocialNetworkingApplication",
+          "operatingSystem": "Android, Web",
+          "inLanguage": "id-ID",
+          "description": "Rik Free Chat adalah aplikasi chatting Indonesia dengan chat pribadi dan grup, Story foto/video/teks, Mode Anonim, Pengguna Sekitar, Channel Publik, panggilan suara dan video, stiker, dan sharelock.",
+          "image": "https://chat-app-sigma-pearl.vercel.app/assets/rik-free-chat-icon.png",
+          "author": { "@id": "https://chat-app-sigma-pearl.vercel.app/#pengembang" },
+          "creator": { "@id": "https://chat-app-sigma-pearl.vercel.app/#pengembang" },
+          "publisher": { "@id": "https://chat-app-sigma-pearl.vercel.app/#pengembang" },
+          "downloadUrl": "https://chat-app-sigma-pearl.vercel.app/rik-free-chat.apk",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" }
+        }
+      ]
+    }
+    </script>
+    <style>
+      *{box-sizing:border-box}
+      body{margin:0!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;color:#171321!important;background:#f6f4fc!important;line-height:1.6}
+      .rfc-wrap{width:min(1020px,100%);margin:0 auto;padding:0 18px}
+      .rfc-top{position:sticky;top:0;z-index:20;background:rgba(246,244,252,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(23,19,33,.08)}
+      .rfc-top-in{display:flex;align-items:center;gap:12px;padding:12px 0}
+      .rfc-brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap;flex-shrink:0;color:#171321;text-decoration:none}
+      .rfc-brand img{width:40px;height:40px;border-radius:12px}
+      .rfc-links{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+      .rfc-links a{color:#3d3358;text-decoration:none;font-weight:700;font-size:14px;padding:8px 10px;border-radius:10px}
+      .rfc-links a:hover{background:#ece5ff}
+      .rfc-hero{background:radial-gradient(700px 380px at 85% -10%,#c026d355,transparent 60%),radial-gradient(700px 420px at 0% 0%,#2563eb44,transparent 55%),linear-gradient(150deg,#2a1065,#6c3bff 60%,#9333ea);color:#fff;padding:56px 0 64px}
+      .rfc-hero-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:36px;align-items:center}
+      .rfc-badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:6px 14px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.04em}
+      .rfc-hero h1{font-size:clamp(36px,6vw,58px);line-height:1.08;margin:18px 0 14px}
+      .rfc-hero p{font-size:17px;color:#e9e2ff;max-width:560px;margin:0 0 26px}
+      .rfc-cta{display:flex;gap:12px;flex-wrap:wrap}
+      .rfc-btn{display:inline-block;padding:15px 26px;border-radius:16px;font-weight:900;text-decoration:none;font-size:16px}
+      .rfc-btn-main{background:#fff;color:#5b21b6;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+      .rfc-btn-ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.45)}
+      .rfc-phone{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:32px;padding:22px;backdrop-filter:blur(8px)}
+      .rfc-phone img{width:92px;height:92px;border-radius:26px;display:block;margin:0 auto 14px}
+      .rfc-bubble{background:#fff;color:#241a3d;border-radius:18px 18px 18px 6px;padding:12px 16px;margin:10px 0;font-size:15px}
+      .rfc-bubble.me{background:#ede9fe;border-radius:18px 18px 6px 18px;text-align:right}
+      .rfc-section{padding:56px 0 8px}
+      .rfc-section h2{font-size:clamp(26px,4vw,36px);margin:0 0 10px;line-height:1.2}
+      .rfc-sub{color:#655d73;max-width:680px;margin:0 0 28px}
+      .rfc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+      .rfc-card{background:#fff;border:1px solid rgba(23,19,33,.08);border-radius:22px;padding:22px;box-shadow:0 10px 28px rgba(43,22,110,.06)}
+      .rfc-card .rfc-ico{font-size:28px;margin-bottom:10px}
+      .rfc-card h3{margin:0 0 6px;font-size:18px}
+      .rfc-card p{margin:0;color:#655d73;font-size:15px}
+      .rfc-dev{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center;background:linear-gradient(140deg,#1e0f45,#4c1d95);color:#fff;border-radius:28px;padding:34px;margin-bottom:56px}
+      .rfc-dev img{width:104px;height:104px;border-radius:28px}
+      .rfc-dev h2{margin:0 0 8px}
+      .rfc-dev p{color:#ddd3ff;margin:0 0 16px;max-width:640px}
+      .rfc-dev a{color:#fff;font-weight:800}
+      .rfc-foot{border-top:1px solid rgba(23,19,33,.1);padding:30px 0 44px;color:#655d73;font-size:14px}
+      .rfc-foot a{color:#5b21b6;font-weight:700;text-decoration:none;margin-right:16px}
+      @media(max-width:760px){
+        .rfc-hero-grid{grid-template-columns:1fr}
+        .rfc-grid{grid-template-columns:1fr}
+        .rfc-dev{grid-template-columns:1fr;text-align:center;justify-items:center;padding:28px 22px}
+        .rfc-links a{padding:6px 5px;font-size:12.5px}.rfc-brand{font-size:16px}.rfc-brand img{width:34px;height:34px}
+        .rfc-hero{padding:40px 0 48px}
+      }
+    </style>
   </head>
   <body>
-    <nav class="nav">
-      <div class="btn btn-menu" data-menu="rikfreechat" role="button"><i class="fa-solid fa-bars"></i> Menu</div>
-      <div class="nav-list">
-        <a class="btn" href="#home"><i class="fa-solid fa-hashtag fa-fw"></i> Home</a>
-        <a class="btn" href="#credits"><i class="fa-solid fa-hashtag fa-fw"></i> Credits</a>
-
-        <a class="btn br" target="_blank" href="/terms" data-r="rikfreechat"><i class="fa-duotone fa-regular fa-up-right-from-square fa-fw"></i> Terms of Service</a>
-        <a class="btn" target="_blank" href="/privacy" data-r="rikfreechat"><i class="fa-duotone fa-regular fa-up-right-from-square fa-fw"></i> Privacy Policy</a>
-
-        <a class="btn br" target="_blank" href="/core-api" data-r="rikfreechat"><i class="fa-solid fa-code-simple fa-fw"></i> API - for developers</a>
+    <header class="rfc-top">
+      <div class="rfc-wrap rfc-top-in">
+        <a class="rfc-brand" href="/"><img src="/assets/rik-free-chat-icon.png" alt="Logo Rik Free Chat" /> Rik Free Chat</a>
+        <nav class="rfc-links" aria-label="Navigasi utama">
+          <a href="#fitur">Fitur</a>
+          <a href="/tentang">Tentang Pengembang</a>
+          <a href="/privacy">Privasi</a>
+          <a href="/app">Buka Aplikasi</a>
+        </nav>
       </div>
-    </nav>
-    <div class="app">
-      <div class="main" id="main">
-        <section class="sect" id="home">
-          <div class="card">
-            <div class="icon">
-              <img src="/assets/rik-free-chat-icon.png" alt="RIK FREE CHAT" />
-            </div>
-            <div class="title">
-              <h1>RIK FREE CHAT</h1>
-              <p>Fast - Minimalist - Secure</p>
-            </div>
-            <div class="actions">
-              <a href="/app" class="btn"><i class="fa-solid fa-right-to-bracket fa-fw"></i> OPEN NOW</a>
-              <a href="/rik-free-chat.apk" class="btn joined" id="btn-install" download><i class="fa-duotone fa-regular fa-mobile"></i> INSTALL</a>
-              <a href="/core-api" target="_blank" class="btn api"><i class="fa-solid fa-code-simple fa-fw"></i> API - FOR DEVELOPERS</a>
-            </div>
+    </header>
+
+    <section class="rfc-hero">
+      <div class="rfc-wrap rfc-hero-grid">
+        <div>
+          <span class="rfc-badge">APLIKASI CHATTING INDONESIA</span>
+          <h1>Rik Free Chat, aplikasi chatting dari Temanggung untuk Indonesia.</h1>
+          <p>Rik Free Chat dikembangkan oleh <strong>Thoriq Ichsani</strong> dari <strong>Temanggung, Jawa Tengah, Indonesia</strong>. Ngobrol, bikin Story, kenalan lewat Mode Anonim dan Pengguna Sekitar, ikuti Channel Publik, sampai panggilan suara dan video — semua dalam satu aplikasi berbahasa Indonesia.</p>
+          <div class="rfc-cta">
+            <a class="rfc-btn rfc-btn-main" href="/app">Buka Rik Free Chat</a>
+            <a class="rfc-btn rfc-btn-ghost" href="/rik-free-chat.apk" download>Unduh APK Android</a>
           </div>
-          <div class="author">
-            <p>RIK FREE CHAT v3.1.20</p>
-            <p>Dikembangkan oleh Thoriq Ichsani — Temanggung, Jawa Tengah, Indonesia</p>
-          </div>
-        </section>
-        <section class="sect" id="credits">
-          <div class="box">
-            <div class="mock-chat">
-              <div class="mock-row you">
-                <div class="mock-bubble">
-                  <p>What is this webapp built for? What technologies and frameworks did you use?</p>
-                  <span class="mock-time">06:14 AM</span>
-                </div>
-                <div class="mock-avatar"><img src="/assets/user.jpg?v=2" alt="You" /></div>
-              </div>
-              <div class="mock-name you-name">You</div>
-              <div class="mock-row bot">
-                <div class="mock-avatar"><img src="/assets/rik-free-chat-icon.png" alt="RIK FREE CHAT" /></div>
-                <div class="mock-bubble">
-                  <div class="mock-name">RIK FREE CHAT</div>
-                  <p>This webapp was made for educational purposes only. Written in <a href="https://www.typescriptlang.org" target="_blank">TypeScript</a> and uses <a href="https://nodejs.org" target="_blank">Node.js</a>, <a href="https://expressjs.com" target="_blank">Express</a>, <a href="https://github.com/coturn/coturn" target="_blank">Corturn</a>, <a href="https://nodemailer.com" target="_blank">Nodemailer</a>, <a href="https://sass-lang.com" target="_blank">SASS</a>, and <a href="https://webpack.js.org" target="_blank">Webpack</a>. Running on <a href="https://ubuntu.com/server" target="_blank">Ubuntu</a> and uses <a href="https://git-scm.com" target="_blank">Git</a> to control its version. All problems can be reported via <a href="https://github.com/RikChat/chat-app/issues" target="_blank">GitHub</a>.</p>
-                  <span class="mock-time">06:16 AM</span>
-                </div>
-              </div>
-            </div>
-            <div class="packages">
-              <h2>Production Packages</h2>
-              <p>@google/genai @vercel/blob dotenv ejs express express-session fluent-ffmpeg marked nodemailer session-file-store webrtc-adapter ws</p>
-              <h2>Development Packages</h2>
-              <p>@babel/core @babel/preset-env @babel/preset-typescript @eslint/js @types/express @types/express-session @types/fluent-ffmpeg @types/node @types/nodemailer @types/session-file-store @types/ws babel-loader clean-webpack-plugin css-loader eslint globals html-webpack-plugin mini-css-extract-plugin prettier raw-loader sass sass-loader style-loader ts-loader ts-node tsx typescript typescript-eslint webpack webpack-cli webpack-node-externals</p>
-              <h2>System-level Packages</h2>
-              <p>certbot coturn ffmpeg</p>
-            </div>
-          </div>
-        </section>
-        <section class="sect" id="footer">
-          <div class="links">
-            <a href="https://github.com/RikChat" target="_blank"><i class="fa-brands fa-github"></i> RikChat</a>
-            <a href="https://github.com/RikChat/chat-app" target="_blank"><i class="fa-brands fa-github"></i> RIK FREE CHAT</a>
-            <a href="/terms" target="_blank"><i class="fa-solid fa-file-lines"></i> Terms of Service</a>
-            <a href="/privacy" target="_blank"><i class="fa-solid fa-shield-halved"></i> Privacy Policy</a>
-            <a href="/core-api" target="_blank"><i class="fa-solid fa-code-simple"></i> API - for developers</a>
-          </div>
-          <div class="author">
-            <p><i class="fa-duotone fa-copyright"></i> 2026 RIK FREE CHAT</p>
-            <p>RIK FREE CHAT</p>
-            <p>Licensed Under</p>
-            <p>The GNU General Public License v3.0</p>
-            <br/>
-            <p>Dikembangkan oleh Thoriq Ichsani<br/>Temanggung, Jawa Tengah, Indonesia</p>
-          </div>
-        </section>
+        </div>
+        <div class="rfc-phone" aria-hidden="true">
+          <img src="/assets/rik-free-chat-icon.png" alt="" />
+          <div class="rfc-bubble">Halo! Sudah coba Rik Free Chat?</div>
+          <div class="rfc-bubble me">Sudah dong, ada Story, Mode Anonim, dan Pengguna Sekitar 😍</div>
+          <div class="rfc-bubble">Buatan anak Temanggung, Jawa Tengah 🇮🇩</div>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <main class="rfc-wrap">
+      <section class="rfc-section" id="fitur">
+        <h2>Fitur utama Rik Free Chat</h2>
+        <p class="rfc-sub">Dibuat dan terus dikembangkan secara mandiri oleh Thoriq Ichsani, pengembang asal Temanggung, Jawa Tengah, Indonesia.</p>
+        <div class="rfc-grid">
+          <div class="rfc-card"><div class="rfc-ico">💬</div><h3>Chat Pribadi &amp; Grup</h3><p>Balas pesan, reaksi, teruskan pesan, stiker dan GIF bergerak, centang biru, status mengetik, kunci chat dengan PIN, dan antrean pesan offline.</p></div>
+          <div class="rfc-card"><div class="rfc-ico">🎭</div><h3>Mode Anonim</h3><p>Ngobrol dengan orang asing tanpa menampilkan nama dan foto. Lewati, blokir, dan laporkan bila tidak nyaman.</p></div>
+          <div class="rfc-card"><div class="rfc-ico">📍</div><h3>Pengguna Sekitar &amp; Sharelock</h3><p>Temukan pengguna di sekitarmu dengan jarak perkiraan, dan bagikan lokasi saat ini atau lokasi langsung di dalam chat.</p></div>
+          <div class="rfc-card"><div class="rfc-ico">📸</div><h3>Story Foto, Video &amp; Teks</h3><p>Bagikan momen 24 jam, balas Story teman, dan beri reaksi hati langsung dari Story.</p></div>
+          <div class="rfc-card"><div class="rfc-ico">📣</div><h3>Channel Publik</h3><p>Ikuti channel favorit, baca postingan, beri reaksi, dan berkomentar. Buat channelmu sendiri juga bisa.</p></div>
+          <div class="rfc-card"><div class="rfc-ico">📞</div><h3>Panggilan Suara &amp; Video</h3><p>Telepon dan video call langsung dari ruang chat, lengkap dengan kontrol panggilan yang rapi.</p></div>
+        </div>
+      </section>
+
+      <section class="rfc-section" id="pengembang">
+        <div class="rfc-dev">
+          <img src="/assets/rik-free-chat-icon.png" alt="Ikon Rik Free Chat" />
+          <div>
+            <h2>Dikembangkan oleh Thoriq Ichsani</h2>
+            <p><strong>Pengembang resmi Rik Free Chat adalah Thoriq Ichsani</strong>, pengembang mandiri asal <strong>Temanggung, Jawa Tengah, Indonesia</strong>. Halaman ini adalah website resmi Rik Free Chat; aplikasi chatnya sendiri dibuka lewat tombol Buka Aplikasi.</p>
+            <p><a href="/tentang">Baca profil pengembang →</a> &nbsp;·&nbsp; <a href="https://berita-terkini-rik.vercel.app/thoriq-ichsani-developer-muda-temanggung-rik-free-chat" target="_blank" rel="noopener">Berita tentang pengembang →</a></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="rfc-foot">
+      <div class="rfc-wrap">
+        <p>
+          <a href="/app">Buka Aplikasi</a>
+          <a href="/tentang">Tentang Pengembang</a>
+          <a href="/privacy">Kebijakan Privasi</a>
+          <a href="/terms">Syarat Layanan</a>
+          <a href="https://github.com/RikChat/chat-app" target="_blank" rel="noopener">GitHub RikChat</a>
+          <a href="https://berita-terkini-rik.vercel.app/" target="_blank" rel="noopener">Berita Terkini</a>
+        </p>
+        <p>© 2026 Rik Free Chat — dikembangkan oleh Thoriq Ichsani, Temanggung, Jawa Tengah, Indonesia. Kontak resmi pengembang melalui GitHub RikChat.</p>
+      </div>
+    </footer>
   </body>
 </html>

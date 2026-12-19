@@ -9,6 +9,7 @@ const appConfig = {
     home: "./src/frontend/home.ts",
     invite: "./src/frontend/invite.ts",
     privacy: "./src/frontend/legal.ts",
+    tentang: "./src/frontend/legal.ts",
     terms: "./src/frontend/legal.ts",
     404: "./src/frontend/404.ts"
   },
@@ -30,6 +31,12 @@ const appConfig = {
       filename: "invite.ejs",
       template: "invite.ejs",
       chunks: ["invite"]
+    },
+    tentang: {
+      title: "tentang",
+      filename: "tentang.ejs",
+      template: "tentang.ejs",
+      chunks: ["tentang"]
     },
     privacy: {
       title: "privacy",
