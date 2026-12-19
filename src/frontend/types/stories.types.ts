@@ -5,6 +5,7 @@ export interface IStoryF {
   type: "image" | "text" | "video"
   image?: string
   video?: string
+  poster?: string
   duration?: number
   text?: string
   caption?: string

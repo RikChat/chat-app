@@ -145,11 +145,14 @@ router.get("/story/:storyid/:filename", async (req: Request, res: Response) => {
   }
   const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
   res.setHeader("Content-Type", data.type)
-  res.setHeader("Cache-Control", "private, max-age=3600")
+  res.setHeader("Cache-Control", filename === "poster.jpg" ? "private, max-age=86400" : "private, max-age=3600")
+  res.setHeader("Content-Disposition", "inline")
   res.setHeader("Accept-Ranges", "bytes")
-  if (range) {
-    const start = range[1] ? Number(range[1]) : 0
-    const end = range[2] ? Math.min(Number(range[2]), data.buffer.length - 1) : data.buffer.length - 1
+  if (range && (range[1] || range[2])) {
+    // Range suffix "bytes=-500" berarti 500 byte terakhir (browser
+    // memakainya untuk membaca moov di akhir file MP4 dari HP).
+    const start = range[1] ? Number(range[1]) : Math.max(0, data.buffer.length - Number(range[2]))
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), data.buffer.length - 1) : data.buffer.length - 1
     if (start > end || start >= data.buffer.length) {
       res.setHeader("Content-Range", `bytes */${data.buffer.length}`)
       res.sendStatus(416)

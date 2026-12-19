@@ -24,7 +24,8 @@ router.post("/new", cdUser, express.json({ limit: "70MB" }), async (req: Request
 })
 
 // Unggah video bertahap: tiap request kecil, tidak menabrak batas body Vercel.
-router.post("/upload/init", cdUser, express.json({ limit: "10KB" }), async (req: Request, res: Response) => {
+// Init ikut membawa poster frame JPEG kecil, jadi batasnya lebih besar.
+router.post("/upload/init", cdUser, express.json({ limit: "600KB" }), async (req: Request, res: Response) => {
   const result = rep(await initStoryVideoUpload(req.user?.id as string, req.body))
   res.status(result.code).json(result)
 })

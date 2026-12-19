@@ -304,5 +304,12 @@
   "STORY_UPLOADING_VIDEO": "Uploading video...",
   "STORY_VIDEO_COMPRESS_FAILED": "This video is too large and this phone cannot compress it. Try a shorter or smaller video.",
   "STORY_VIDEO_UPLOAD_FAILED": "Video upload failed. Check your internet connection and try again.",
-  "STORY_VIDEO_INCOMPLETE": "Video upload is incomplete, please try again"
+  "STORY_VIDEO_INCOMPLETE": "Video upload is incomplete, please try again",
+  "STORY_CHANGE_VIDEO": "Change Video",
+  "STORY_VIDEO_LOADING": "Loading video...",
+  "STORY_TAP_SOUND": "Tap for sound",
+  "STORY_VIDEO_LOAD_FAILED": "Video failed to load",
+  "STORY_VIDEO_LOAD_FAILED_HINT": "Check your internet connection, then try again. Older video formats may also be unsupported on this phone.",
+  "STORY_VIDEO_RETRY": "Try Again",
+  "STORY_VIDEO_CODEC": "This video format (e.g. HEVC/H.265 or MOV) cannot play in the app and this phone cannot convert it. Convert it to MP4 H.264 first, or record with the standard video format, then try again."
 }

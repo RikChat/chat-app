@@ -58,27 +58,99 @@ async function compressStoryImage(file: File): Promise<{ src: string; name: stri
   return { src, name: `${base}.jpg` }
 }
 
-type StoryVideo = { blob: Blob; name: string; duration: number; mime: string }
+type StoryVideo = { blob: Blob; name: string; duration: number; mime: string; poster?: string }
+
+// Coba putar/decode video di HP ini dan ambil satu frame sebagai poster.
+// Video HP sering memakai codec HEVC/H.265 atau MOV yang tidak bisa
+// diputar WebView: metadata terbaca, tetapi frame tidak pernah tampil
+// dan yang muncul hanya ikon play bawaan raksasa. Probe ini membedakan
+// video yang benar-benar bisa diputar dari yang harus dikonversi/ditolak
+// dengan pesan jelas sebelum diunggah.
+async function probeStoryVideo(objectUrl: string): Promise<{ duration: number; poster?: string; decodable: boolean }> {
+  const video = document.createElement("video")
+  video.muted = true
+  video.playsInline = true
+  video.preload = "auto"
+  video.src = objectUrl
+  const duration = await new Promise<number>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error("metadata")), 10000)
+    video.onloadedmetadata = () => {
+      window.clearTimeout(timer)
+      resolve(video.duration)
+    }
+    video.onerror = () => {
+      window.clearTimeout(timer)
+      reject(new Error("metadata"))
+    }
+  })
+  let decodable = false
+  let poster: string | undefined
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error("frame")), 6000)
+      const done = () => {
+        window.clearTimeout(timer)
+        resolve()
+      }
+      video.onseeked = done
+      video.oncanplay = () => {
+        if (video.readyState >= 2 && video.videoWidth > 0) done()
+      }
+      video.onerror = () => {
+        window.clearTimeout(timer)
+        reject(new Error("frame"))
+      }
+      const target = Math.min(0.15, Math.max(0, duration / 2))
+      try {
+        video.currentTime = target
+      } catch {
+        /* lanjut menunggu canplay */
+      }
+      if (video.readyState >= 2 && video.videoWidth > 0) done()
+    })
+    if (video.videoWidth > 0 && video.videoHeight > 0) {
+      const maxSide = 540
+      const scale = Math.min(1, maxSide / Math.max(video.videoWidth, video.videoHeight))
+      const canvas = document.createElement("canvas")
+      canvas.width = Math.max(2, Math.round(video.videoWidth * scale))
+      canvas.height = Math.max(2, Math.round(video.videoHeight * scale))
+      const ctx = canvas.getContext("2d")
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+        poster = canvas.toDataURL("image/jpeg", 0.72)
+        if (poster.length > 380000) poster = canvas.toDataURL("image/jpeg", 0.55)
+        if (poster.length > 380000) poster = undefined
+        decodable = true
+      }
+    }
+  } catch {
+    decodable = false
+  }
+  video.removeAttribute("src")
+  video.load()
+  return { duration, poster, decodable }
+}
 
 async function readStoryVideo(file: File, onProgress: (text: string) => void): Promise<StoryVideo> {
   if (file.size > 50000000) throw new Error("size")
   const objectUrl = URL.createObjectURL(file)
   try {
-    const duration = await new Promise<number>((resolve, reject) => {
-      const video = document.createElement("video")
-      video.preload = "metadata"
-      video.onloadedmetadata = () => resolve(video.duration)
-      video.onerror = () => reject(new Error("metadata"))
-      video.src = objectUrl
-    })
+    const probe = await probeStoryVideo(objectUrl)
+    const duration = probe.duration
     if (!Number.isFinite(duration) || duration <= 0) throw new Error("duration")
     if (duration > 60.5) throw new Error("long")
     const mime = (file.type || "video/mp4").split(";")[0].toLowerCase()
-    // Video yang sudah kecil dikirim apa adanya (suara utuh). Unggahan
-    // bertahap membuat ukuran ini tidak lagi menabrak batas server.
-    if (file.size <= 3800000) return { blob: file, name: file.name, duration, mime }
-    // Video besar dikompres di HP. Bila hasil pertama masih besar, ulangi
-    // lebih agresif (resolusi dan bitrate turun) sampai aman disimpan.
+    // MOV dan video yang frame-nya tidak bisa di-decode HP ini (mis.
+    // HEVC/H.265) tidak boleh diunggah apa adanya: di Story nanti hanya
+    // muncul ikon play raksasa. Konversi dulu ke MP4/WebM yang bisa
+    // diputar; bila HP ini juga tidak bisa mengonversinya, beri pesan
+    // jelas, jangan unggah video yang pasti tidak tampil.
+    const mustConvert = mime === "video/quicktime" || !probe.decodable
+    // Video kecil yang terbukti bisa diputar dikirim apa adanya (suara
+    // utuh) lengkap dengan poster frame-nya.
+    if (!mustConvert && file.size <= 3800000) return { blob: file, name: file.name, duration, mime, poster: probe.poster }
+    // Video besar / wajib konversi dikompres di HP. Bila hasil pertama
+    // masih besar, ulangi lebih agresif sampai aman disimpan.
     if (typeof MediaRecorder !== "undefined") {
       const attempts = [
         { maxSide: 720, targetBytes: 2600000 },
@@ -89,14 +161,16 @@ async function readStoryVideo(file: File, onProgress: (text: string) => void): P
       for (const attempt of attempts) {
         const compressed = await compressStoryVideo(objectUrl, duration, attempt.maxSide, attempt.targetBytes, onProgress).catch(() => null)
         if (!compressed) continue
+        if (!compressed.poster) compressed.poster = probe.poster
         if (!smallest || compressed.blob.size < smallest.blob.size) smallest = compressed
         if (compressed.blob.size <= 4200000) return compressed
       }
       if (smallest && smallest.blob.size <= 8000000) return smallest
     }
-    // Browser/WebView tidak bisa mengompres: video menengah tetap bisa
-    // naik bertahap apa adanya. Yang sangat besar diberi pesan jelas.
-    if (file.size <= 12000000) return { blob: file, name: file.name, duration, mime }
+    if (mustConvert) throw new Error("codec")
+    // Browser/WebView tidak bisa mengompres: video menengah yang bisa
+    // diputar tetap bisa naik bertahap apa adanya.
+    if (file.size <= 12000000) return { blob: file, name: file.name, duration, mime, poster: probe.poster }
     throw new Error("compress")
   } finally {
     URL.revokeObjectURL(objectUrl)
@@ -194,7 +268,8 @@ async function uploadStoryVideo(video: StoryVideo, caption: string, onProgress: 
     mime: video.mime,
     size: video.blob.size,
     duration: video.duration,
-    caption
+    caption,
+    poster: video.poster
   }, 30000).catch(() => null)
   if (!init?.ok || !init.data?.uploadId) return false
   const uploadId = String(init.data.uploadId)
@@ -377,7 +452,8 @@ export default class Stories {
             <span>${escapeHTML(lang.STORY_CHOOSE_VIDEO || "Pilih Video")}</span>
             <small>${escapeHTML(lang.STORY_VIDEO_HINT || "Maksimal 60 detik dan 50 MB, video besar dikompres otomatis")}</small>
           </button>
-          <video class="story-photo-preview story-video-preview" controls playsinline preload="metadata" hidden></video>
+          <video class="story-photo-preview story-video-preview" muted playsinline preload="auto" disablepictureinpicture hidden></video>
+          <button type="button" class="story-video-change" hidden>${escapeHTML(lang.STORY_CHANGE_VIDEO || "Ganti Video")}</button>
           <input class="story-caption story-video-caption" type="text" maxlength="140" placeholder="${escapeHTML(lang.STORY_CAPTION || "Tambahkan keterangan...")}" autocomplete="off" />
           <input class="story-file story-video-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mov" hidden />
         </div>
@@ -455,8 +531,14 @@ export default class Stories {
         syncPublish()
       }
     }
+    const videoChange = overlay.querySelector(".story-video-change") as HTMLButtonElement
     videoPick.onclick = () => videoInput.click()
-    videoPreview.onclick = () => videoInput.click()
+    videoChange.onclick = () => videoInput.click()
+    // Ketuk pratinjau = putar/jeda, bukan membuka pemilih file lagi.
+    videoPreview.onclick = () => {
+      if (videoPreview.paused) void videoPreview.play().catch(() => null)
+      else videoPreview.pause()
+    }
     videoInput.onchange = async () => {
       const file = videoInput.files?.[0]
       if (!file) return
@@ -466,8 +548,11 @@ export default class Stories {
       try {
         video = await readStoryVideo(file, (text) => { publish.textContent = text })
         videoPreview.src = URL.createObjectURL(video.blob)
+        if (video.poster) videoPreview.poster = video.poster
         videoPreview.hidden = false
+        videoChange.hidden = false
         videoPick.hidden = true
+        void videoPreview.play().catch(() => null)
       } catch (err) {
         video = null
         const reason = err instanceof Error ? err.message : ""
@@ -478,7 +563,9 @@ export default class Stories {
               ? lang.STORY_VIDEO_DURATION || "Video maksimal 60 detik"
               : reason === "compress"
                 ? lang.STORY_VIDEO_COMPRESS_FAILED || "Video terlalu besar dan HP ini tidak bisa mengompresnya. Coba video yang lebih pendek atau lebih kecil."
-                : lang.STORY_VIDEO_INVALID || "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV."
+                : reason === "codec"
+                  ? lang.STORY_VIDEO_CODEC || "Format video ini (mis. HEVC/H.265 atau MOV) tidak bisa diputar di aplikasi dan HP ini tidak bisa mengonversinya. Ubah dulu ke MP4 H.264, atau rekam dengan format video biasa, lalu coba lagi."
+                  : lang.STORY_VIDEO_INVALID || "Video tidak bisa diproses. Gunakan MP4, WebM, atau MOV."
         )
       } finally {
         busy = false
@@ -551,6 +638,7 @@ class StoryViewer {
   private holdTimer: number | null = null
   private held = false
   private durationMs = STORY_DURATION
+  private videoFailed = false
 
   constructor(groups: IStoryGroupF[], groupIndex: number, storyIndex: number, callbacks: ViewerCallbacks) {
     this.groups = groups
@@ -570,9 +658,18 @@ class StoryViewer {
     if (this.closed) return
     this.closed = true
     this.stopTimer()
+    this.disposeVideo()
     document.removeEventListener("keydown", this.onKeyDown)
     this.el.remove()
     this.callbacks.onClose()
+  }
+
+  private disposeVideo(): void {
+    const videoEl = this.el.querySelector<HTMLVideoElement>(".story-video-media")
+    if (!videoEl) return
+    videoEl.pause()
+    videoEl.removeAttribute("src")
+    videoEl.load()
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
@@ -601,6 +698,16 @@ class StoryViewer {
     const fill = this.el.querySelector<HTMLElement>(".story-progress .segment.current i")
     this.timer = window.setInterval(() => {
       if (this.paused || this.closed) return
+      const videoEl = this.el.querySelector<HTMLVideoElement>(".story-video-media")
+      if (videoEl) {
+        // Progress Story video mengikuti posisi video yang sebenarnya.
+        // Selama video masih memuat/buffering/error, progress berhenti
+        // dan Story tidak loncat sendiri sebelum video sempat tampil.
+        if (this.videoFailed || videoEl.readyState < 2) return
+        const total = Number.isFinite(videoEl.duration) && videoEl.duration > 0 ? videoEl.duration : this.durationMs / 1000
+        if (fill) fill.style.width = `${Math.min(100, (videoEl.currentTime / total) * 100)}%`
+        return
+      }
       const elapsed = this.elapsedBeforePause + (Date.now() - this.startedAt)
       if (fill) fill.style.width = `${Math.min(100, (elapsed / this.durationMs) * 100)}%`
       if (elapsed >= this.durationMs) this.next()
@@ -630,13 +737,30 @@ class StoryViewer {
       this.close()
       return
     }
+    this.disposeVideo()
+    this.videoFailed = false
+    this.paused = false
     this.elapsedBeforePause = 0
     this.durationMs = story.type === "video" ? Math.min(30000, Math.max(3000, (story.duration || 15) * 1000)) : STORY_DURATION
     const viewerNames = (story.viewers || []).map((viewer) => viewer.displayname || viewer.username).join(", ")
     this.el.innerHTML = `
       <div class="story-stage ${story.type === "text" ? "is-text" : story.type === "video" ? "is-video" : "is-image"}" ${story.type === "text" ? `style="background:${escapeHTML(story.bg || STORY_COLORS[0])}"` : ""}>
         ${story.type === "image" && story.image ? `<img class="story-media" decoding="async" src="${escapeHTML(story.image)}" alt="" />` : ""}
-        ${story.type === "video" && story.video ? `<video class="story-media story-video-media" src="${escapeHTML(story.video)}" autoplay playsinline preload="auto"></video>` : ""}
+        ${
+          story.type === "video" && story.video
+            ? `${story.poster ? `<img class="story-video-backdrop" decoding="async" src="${escapeHTML(story.poster)}" alt="" />` : ""}
+               <video class="story-media story-video-media" src="${escapeHTML(story.video)}" ${story.poster ? `poster="${escapeHTML(story.poster)}"` : ""} autoplay muted playsinline preload="auto" disablepictureinpicture controlslist="nodownload noplaybackrate"></video>
+               <div class="story-video-loading"><span class="story-video-spinner"></span><span>${escapeHTML(lang.STORY_VIDEO_LOADING || "Memuat video...")}</span></div>
+               <button type="button" class="story-video-playbtn" aria-label="Putar video" hidden><i class="fa-solid fa-play"></i></button>
+               <button type="button" class="story-video-sound" hidden><i class="fa-solid fa-volume-xmark"></i> ${escapeHTML(lang.STORY_TAP_SOUND || "Ketuk untuk suara")}</button>
+               <div class="story-video-error" hidden>
+                 <i class="fa-solid fa-triangle-exclamation"></i>
+                 <strong>${escapeHTML(lang.STORY_VIDEO_LOAD_FAILED || "Video gagal dimuat")}</strong>
+                 <span>${escapeHTML(lang.STORY_VIDEO_LOAD_FAILED_HINT || "Periksa koneksi internet, lalu coba lagi. Format video lama juga bisa tidak didukung HP ini.")}</span>
+                 <button type="button" class="story-video-retry">${escapeHTML(lang.STORY_VIDEO_RETRY || "Coba Lagi")}</button>
+               </div>`
+            : ""
+        }
         ${story.type === "text" ? `<div class="story-text-content">${escapeHTML(story.text || "")}</div>` : ""}
         <div class="story-shade"></div>
         <div class="story-progress">
@@ -676,6 +800,7 @@ class StoryViewer {
               </div>`
         }
         <button type="button" class="story-tap story-tap-prev" aria-label="${escapeHTML(lang.STORY_PREVIOUS || "Story sebelumnya")}"></button>
+        ${story.type === "video" ? `<button type="button" class="story-tap story-tap-center" aria-label="Putar, jeda, atau suara video"></button>` : ""}
         <button type="button" class="story-tap story-tap-next" aria-label="${escapeHTML(lang.STORY_NEXT || "Story berikutnya")}"></button>
       </div>`
 
@@ -723,7 +848,7 @@ class StoryViewer {
 
     const stage = this.el.querySelector(".story-stage") as HTMLDivElement
     stage.onpointerdown = (event) => {
-      if ((event.target as HTMLElement).closest(".story-viewer-head, .story-reply")) return
+      if ((event.target as HTMLElement).closest(".story-viewer-head, .story-reply, .story-video-error, .story-video-sound")) return
       this.held = false
       this.holdTimer = window.setTimeout(() => {
         this.held = true
@@ -773,17 +898,110 @@ class StoryViewer {
       ;(this.el.querySelector(".story-reply-heart") as HTMLButtonElement).onclick = () => void sendReply("❤️")
     }
     const videoEl = this.el.querySelector<HTMLVideoElement>(".story-video-media")
-    if (videoEl) {
+    if (videoEl && story.video) {
+      const loadingEl = this.el.querySelector<HTMLElement>(".story-video-loading")
+      const errorEl = this.el.querySelector<HTMLElement>(".story-video-error")
+      const playBtn = this.el.querySelector<HTMLButtonElement>(".story-video-playbtn")
+      const soundBtn = this.el.querySelector<HTMLButtonElement>(".story-video-sound")
+      const retryBtn = this.el.querySelector<HTMLButtonElement>(".story-video-retry")
+      const centerTap = this.el.querySelector<HTMLButtonElement>(".story-tap-center")
+      let loadWatchdog = 0
+      const armWatchdog = () => {
+        window.clearTimeout(loadWatchdog)
+        loadWatchdog = window.setTimeout(() => {
+          if (this.closed || !videoEl.isConnected) return
+          if (videoEl.readyState < 2 && !videoEl.ended) showError()
+        }, 20000)
+      }
+      const showError = () => {
+        this.videoFailed = true
+        if (loadingEl) loadingEl.hidden = true
+        if (playBtn) playBtn.hidden = true
+        if (soundBtn) soundBtn.hidden = true
+        if (errorEl) errorEl.hidden = false
+      }
+      const tryPlay = () => {
+        // Autoplay selalu mulai muted (syarat browser/WebView); suara
+        // dibuka dengan ketukan pengguna di tengah layar / tombol suara.
+        videoEl.muted = videoEl.muted || videoEl.currentTime === 0
+        void videoEl.play().catch(() => {
+          videoEl.muted = true
+          void videoEl.play().catch(() => {
+            if (playBtn && !this.videoFailed) playBtn.hidden = false
+            if (loadingEl) loadingEl.hidden = true
+          })
+        })
+      }
       videoEl.onloadedmetadata = () => {
         if (Number.isFinite(videoEl.duration) && videoEl.duration > 0) {
           this.durationMs = Math.min(30000, Math.max(3000, videoEl.duration * 1000))
         }
       }
+      videoEl.oncanplay = () => {
+        window.clearTimeout(loadWatchdog)
+        if (loadingEl) loadingEl.hidden = true
+      }
+      videoEl.onplaying = () => {
+        this.videoFailed = false
+        window.clearTimeout(loadWatchdog)
+        if (loadingEl) loadingEl.hidden = true
+        if (errorEl) errorEl.hidden = true
+        if (playBtn) playBtn.hidden = true
+        if (soundBtn) soundBtn.hidden = !videoEl.muted
+      }
+      videoEl.onwaiting = () => {
+        if (!this.videoFailed && loadingEl) loadingEl.hidden = false
+        armWatchdog()
+      }
+      videoEl.onpause = () => {
+        if (videoEl.ended || this.videoFailed || this.closed) return
+        if (playBtn) playBtn.hidden = false
+        if (soundBtn) soundBtn.hidden = true
+      }
+      videoEl.onerror = () => showError()
       videoEl.onended = () => this.next()
-      void videoEl.play().catch(() => {
-        videoEl.muted = true
-        void videoEl.play().catch(() => null)
-      })
+      if (retryBtn) {
+        retryBtn.onclick = (event) => {
+          event.stopPropagation()
+          this.videoFailed = false
+          if (errorEl) errorEl.hidden = true
+          if (loadingEl) loadingEl.hidden = false
+          videoEl.src = `${story.video}${story.video.includes("?") ? "&" : "?"}r=${Date.now()}`
+          videoEl.load()
+          armWatchdog()
+          tryPlay()
+        }
+      }
+      const toggleCenter = () => {
+        if (this.held) {
+          this.held = false
+          return
+        }
+        if (this.videoFailed) return
+        if (videoEl.paused) {
+          this.paused = false
+          this.el.classList.remove("paused")
+          tryPlay()
+          return
+        }
+        if (videoEl.muted) {
+          videoEl.muted = false
+          if (soundBtn) soundBtn.hidden = true
+          return
+        }
+        this.pause()
+      }
+      if (centerTap) centerTap.onclick = toggleCenter
+      if (soundBtn) {
+        soundBtn.onclick = (event) => {
+          event.stopPropagation()
+          videoEl.muted = false
+          soundBtn.hidden = true
+          if (videoEl.paused) tryPlay()
+        }
+      }
+      armWatchdog()
+      tryPlay()
     }
 
     if (!group.mine && !story.seen) {

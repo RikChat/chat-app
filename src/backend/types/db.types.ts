@@ -126,6 +126,7 @@ export interface Story {
   ty: "image" | "text" | "video"
   img?: string
   vid?: string
+  pst?: 1
   dur?: number
   txt?: string
   cap?: string

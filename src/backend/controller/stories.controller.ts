@@ -11,6 +11,63 @@ export const STORY_TTL_MS = 24 * 60 * 60 * 1000
 const STORY_DIR = "./dist/stg/story"
 const STORY_BG = ["#6c3bff", "#1b0a6b", "#d6336c", "#f08c00", "#0ca678", "#17141f"]
 
+// Poster = satu frame JPEG kecil dari video, dibuat di HP saat unggah.
+// Tanpa poster, browser/WebView menampilkan ikon play bawaan raksasa
+// selama video belum termuat; dengan poster Story langsung terlihat
+// sebagai gambar video sejak dibuka.
+export function cleanStoryPoster(input: unknown): string | undefined {
+  if (typeof input !== "string") return undefined
+  if (input.length > 400000) return undefined
+  return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(input) ? input : undefined
+}
+
+// Cache file Story yang sudah dirakit dari potongan-potongan Redis.
+// Browser meminta video lewat banyak Range request; tanpa cache tiap
+// request mengunduh ulang SEMUA potongan dari penyimpanan, sehingga
+// video lama sekali mulai berputar dan terlihat seperti ikon play saja.
+const storyFileCache = new Map<string, { buffer: Buffer; type: string; ts: number }>()
+let storyFileCacheBytes = 0
+const STORY_CACHE_MAX_BYTES = 96 * 1024 * 1024
+const STORY_CACHE_TTL_MS = 15 * 60 * 1000
+
+function cacheGet(key: string): { buffer: Buffer; type: string } | null {
+  const hit = storyFileCache.get(key)
+  if (!hit) return null
+  if (Date.now() - hit.ts > STORY_CACHE_TTL_MS) {
+    storyFileCache.delete(key)
+    storyFileCacheBytes -= hit.buffer.length
+    return null
+  }
+  // Segarkan urutan LRU.
+  storyFileCache.delete(key)
+  storyFileCache.set(key, hit)
+  return hit
+}
+
+function cacheDropStory(storyId: string): void {
+  for (const key of [...storyFileCache.keys()]) {
+    if (!key.startsWith(`${storyId}/`)) continue
+    const entry = storyFileCache.get(key)
+    if (entry) storyFileCacheBytes -= entry.buffer.length
+    storyFileCache.delete(key)
+  }
+}
+
+function cacheSet(key: string, buffer: Buffer, type: string): void {
+  if (buffer.length > STORY_CACHE_MAX_BYTES) return
+  const old = storyFileCache.get(key)
+  if (old) storyFileCacheBytes -= old.buffer.length
+  storyFileCache.set(key, { buffer, type, ts: Date.now() })
+  storyFileCacheBytes += buffer.length
+  while (storyFileCacheBytes > STORY_CACHE_MAX_BYTES) {
+    const oldest = storyFileCache.keys().next().value as string | undefined
+    if (!oldest || oldest === key) break
+    const entry = storyFileCache.get(oldest)
+    if (entry) storyFileCacheBytes -= entry.buffer.length
+    storyFileCache.delete(oldest)
+  }
+}
+
 type StoryInput = {
   type?: unknown
   file?: unknown
@@ -19,6 +76,7 @@ type StoryInput = {
   caption?: unknown
   bg?: unknown
   duration?: unknown
+  poster?: unknown
 }
 
 export function friendIds(uid: string): string[] {
@@ -52,6 +110,7 @@ export function pruneExpiredStories(now = Date.now()): boolean {
         if (fs.existsSync(filepath)) fs.rmSync(filepath)
       }
       if (story?.ty === "video" || story?.ty === "image") void cleanupStoryMedia(id)
+      cacheDropStory(id)
       delete db.ref.s[id]
       changed = true
     }
@@ -67,6 +126,7 @@ function serializeStory(uid: string, id: string, story: Story) {
     type: story.ty,
     image: story.img ? `/file/story/${id}/${story.img}` : undefined,
     video: story.vid ? `/file/story/${id}/${story.vid}` : undefined,
+    poster: story.pst ? `/file/story/${id}/poster.jpg` : undefined,
     duration: story.dur,
     text: story.txt,
     caption: story.cap,
@@ -165,6 +225,8 @@ export async function createStory(uid: string, input: StoryInput): Promise<IRepT
     if (caption) story.cap = caption
   }
 
+  const poster = story.ty === "video" ? cleanStoryPoster(input.poster) : undefined
+  if (poster) story.pst = 1
   const id = `story${genhex()}`
   if (story.ty === "video" || story.ty === "image") {
     // Foto/video tidak boleh hanya ada di file lokal satu instance Vercel
@@ -172,7 +234,7 @@ export async function createStory(uid: string, input: StoryInput): Promise<IRepT
     // Simpan permanen (terpecah otomatis) sebelum story diumumkan.
     try {
       if (!storageEnabled()) throw new Error("storage off")
-      await kvSet(`story/${id}`, JSON.stringify({ file: story.vid || story.img, data: input.file, ts: now }))
+      await kvSet(`story/${id}`, JSON.stringify({ file: story.vid || story.img, data: input.file, poster, ts: now }))
     } catch (err) {
       console.error("simpan story video gagal:", err instanceof Error ? err.message : err)
       return { code: 500, msg: story.ty === "video" ? "STORY_VIDEO_SAVE_FAILED" : "STORY_SAVE_FAILED" }
@@ -219,6 +281,7 @@ export function deleteStory(uid: string, storyId: string): IRepTempB {
     if (fs.existsSync(filepath)) fs.rmSync(filepath)
   }
   if (story.ty === "video" || story.ty === "image") void cleanupStoryMedia(storyId)
+  cacheDropStory(storyId)
   delete db.ref.s[storyId]
   db.save("s")
   notifyFriends(uid)
@@ -236,15 +299,30 @@ export function storyFile(uid: string, storyId: string, filename: string): strin
 export async function storyFileData(uid: string, storyId: string, filename: string): Promise<{ buffer: Buffer; type: string } | null> {
   pruneExpiredStories()
   const story = db.ref.s[storyId]
-  if (!story || (story.ty !== "video" && story.ty !== "image") || (story.vid !== filename && story.img !== filename) || !isFriend(uid, story.u)) return null
+  const isPoster = filename === "poster.jpg" && story?.ty === "video" && Boolean(story?.pst)
+  if (!story || (story.ty !== "video" && story.ty !== "image") || (!isPoster && story.vid !== filename && story.img !== filename) || !isFriend(uid, story.u)) return null
+  const cacheKey = `${storyId}/${filename}`
+  const cached = cacheGet(cacheKey)
+  if (cached) return cached
   const filepath = storyPath(filename)
   const types: { [ext: string]: string } = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" }
   const type = types[filename.split(".").pop()?.toLowerCase() || ""] || "video/mp4"
-  if (fs.existsSync(filepath)) return { buffer: fs.readFileSync(filepath), type }
+  if (!isPoster && fs.existsSync(filepath)) {
+    const buffer = fs.readFileSync(filepath)
+    cacheSet(cacheKey, buffer, type)
+    return { buffer, type }
+  }
   try {
     const text = await kvGet(`story/${storyId}`)
     if (!text) return null
-    const stored = JSON.parse(text) as { file?: string; data?: string; mime?: string; upload?: string; chunks?: number }
+    const stored = JSON.parse(text) as { file?: string; data?: string; mime?: string; upload?: string; chunks?: number; poster?: string }
+    if (isPoster) {
+      const match = typeof stored.poster === "string" ? stored.poster.match(/^data:image\/jpeg;base64,(.+)$/) : null
+      if (!match) return null
+      const buffer = Buffer.from(match[1], "base64")
+      cacheSet(cacheKey, buffer, "image/jpeg")
+      return { buffer, type: "image/jpeg" }
+    }
     if (stored.file !== filename) return null
     if (stored.upload && stored.chunks) {
       const parts: string[] = new Array(stored.chunks)
@@ -260,12 +338,17 @@ export async function storyFileData(uid: string, storyId: string, filename: stri
       })
       await Promise.all(workers)
       if (missing) return null
-      return { buffer: Buffer.from(parts.join(""), "base64"), type: stored.mime || type }
+      const buffer = Buffer.from(parts.join(""), "base64")
+      const mime = stored.mime || type
+      cacheSet(cacheKey, buffer, mime)
+      return { buffer, type: mime }
     }
     if (typeof stored.data !== "string") return null
     const match = stored.data.match(/^data:([^;]+);base64,(.+)$/)
     if (!match) return null
-    return { buffer: Buffer.from(match[2], "base64"), type: match[1] }
+    const buffer = Buffer.from(match[2], "base64")
+    cacheSet(cacheKey, buffer, match[1])
+    return { buffer, type: match[1] }
   } catch {
     return null
   }
@@ -292,6 +375,7 @@ type UploadMeta = {
   chunks: number
   duration: number
   caption: string
+  poster?: string
   ts: number
 }
 
@@ -305,7 +389,7 @@ async function readUploadMeta(uploadId: string): Promise<UploadMeta | null> {
   }
 }
 
-export async function initStoryVideoUpload(uid: string, input: { mime?: unknown; size?: unknown; duration?: unknown; caption?: unknown }): Promise<IRepTempB> {
+export async function initStoryVideoUpload(uid: string, input: { mime?: unknown; size?: unknown; duration?: unknown; caption?: unknown; poster?: unknown }): Promise<IRepTempB> {
   pruneExpiredStories()
   const mime = typeof input?.mime === "string" ? input.mime.split(";")[0].trim().toLowerCase() : ""
   const ext = UPLOAD_MIME[mime]
@@ -326,6 +410,7 @@ export async function initStoryVideoUpload(uid: string, input: { mime?: unknown;
     chunks: Math.ceil(size / STORY_CHUNK_BYTES),
     duration: Math.min(60, Math.max(1, Math.round(duration || 15))),
     caption,
+    poster: cleanStoryPoster(input.poster),
     ts: Date.now()
   }
   try {
@@ -383,9 +468,10 @@ export async function finishStoryVideoUpload(uid: string, input: { uploadId?: un
     dur: meta.duration
   }
   if (meta.caption) story.cap = meta.caption
+  if (meta.poster) story.pst = 1
   const id = `story${genhex()}`
   try {
-    await kvSet(`story/${id}`, JSON.stringify({ file: filename, mime: meta.mime, upload: uploadId, chunks: meta.chunks, size: meta.size, ts: now }))
+    await kvSet(`story/${id}`, JSON.stringify({ file: filename, mime: meta.mime, upload: uploadId, chunks: meta.chunks, size: meta.size, poster: meta.poster, ts: now }))
     await kvDel(`storyup/${uploadId}/meta`).catch(() => null)
   } catch (err) {
     console.error("finish story video gagal:", err instanceof Error ? err.message : err)

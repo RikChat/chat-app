@@ -306,5 +306,12 @@
   "STORY_UPLOADING_VIDEO": "Mengunggah video...",
   "STORY_VIDEO_COMPRESS_FAILED": "Video terlalu besar dan HP ini tidak bisa mengompresnya. Coba video yang lebih pendek atau lebih kecil.",
   "STORY_VIDEO_UPLOAD_FAILED": "Video gagal diunggah. Periksa koneksi internet, lalu coba lagi.",
-  "STORY_VIDEO_INCOMPLETE": "Unggahan video belum lengkap, coba lagi"
+  "STORY_VIDEO_INCOMPLETE": "Unggahan video belum lengkap, coba lagi",
+  "STORY_CHANGE_VIDEO": "Ganti Video",
+  "STORY_VIDEO_LOADING": "Memuat video...",
+  "STORY_TAP_SOUND": "Ketuk untuk suara",
+  "STORY_VIDEO_LOAD_FAILED": "Video gagal dimuat",
+  "STORY_VIDEO_LOAD_FAILED_HINT": "Periksa koneksi internet, lalu coba lagi. Format video lama juga bisa tidak didukung HP ini.",
+  "STORY_VIDEO_RETRY": "Coba Lagi",
+  "STORY_VIDEO_CODEC": "Format video ini (mis. HEVC/H.265 atau MOV) tidak bisa diputar di aplikasi dan HP ini tidak bisa mengonversinya. Ubah dulu ke MP4 H.264, atau rekam dengan format video biasa, lalu coba lagi."
 }
