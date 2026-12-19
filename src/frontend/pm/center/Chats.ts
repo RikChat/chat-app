@@ -15,6 +15,7 @@ import AnonChat from "../parts/chats/AnonChat"
 import NearbyUsers from "../parts/chats/NearbyUsers"
 import { refreshNearbyIfEnabled } from "../../manager/nearby"
 import { chatPref, saveChatPref, ChatPrefAction } from "../../manager/chatPrefs"
+import { hasChatPin, isChatLocked, lockChatRoom, promptCreateChatPin, promptVerifyChatPin, unlockChatRoom } from "../../manager/chatLock"
 import notip from "../../helper/notip"
 import FolderAPI from "../props/chats/FolderAPI"
 import noMessage from "../../helper/noMessage"
@@ -264,6 +265,7 @@ export default class Chats implements PrimaryClass {
       <div class="chat-action-head"><div><h2></h2><p>Pilih tindakan untuk chat ini.</p></div><button type="button" class="chat-action-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
       <button type="button" class="chat-action-btn" data-action="${pref.pin ? "unpin" : "pin"}"><span class="chat-action-icon tone-violet"><i class="fa-solid fa-thumbtack"></i></span><span><b>${pref.pin ? "Lepas Sematan" : "Sematkan"}</b><small>${pref.pin ? "Kembalikan ke urutan biasa" : "Selalu tampil di urutan atas"}</small></span></button>
       <button type="button" class="chat-action-btn" data-action="${pref.archive ? "unarchive" : "archive"}"><span class="chat-action-icon tone-green"><i class="fa-solid fa-box-archive"></i></span><span><b>${pref.archive ? "Buka Arsip" : "Arsipkan"}</b><small>${pref.archive ? "Kembalikan ke daftar utama" : "Sembunyikan dari daftar utama"}</small></span></button>
+      <button type="button" class="chat-action-btn" data-action="chatlock"><span class="chat-action-icon tone-amber"><i class="fa-solid ${isChatLocked(card.id) ? "fa-lock-open" : "fa-lock"}"></i></span><span><b>${isChatLocked(card.id) ? "Buka Kunci Chat" : "Kunci Chat"}</b><small>${isChatLocked(card.id) ? "Hapus kunci PIN dari chat ini" : "Wajib PIN untuk membuka chat ini"}</small></span></button>
       <button type="button" class="chat-action-btn danger" data-action="delete"><span class="chat-action-icon tone-red"><i class="fa-solid fa-trash"></i></span><span><b>Hapus Chat</b><small>Hanya hilang dari daftar kamu</small></span></button>
     </div>`
     const title = overlay.querySelector("h2") as HTMLHeadingElement
@@ -272,8 +274,27 @@ export default class Chats implements PrimaryClass {
     overlay.onclick = (event) => { if (event.target === overlay) overlay.remove() }
     overlay.querySelectorAll<HTMLButtonElement>(".chat-action-btn").forEach((button) => {
       button.onclick = async () => {
-        const action = button.dataset.action as ChatPrefAction
+        const rawAction = button.dataset.action
         document.querySelectorAll(".chat-action-picker").forEach((el) => el.remove())
+        if (rawAction === "chatlock") {
+          if (isChatLocked(card.id)) {
+            const ok = await promptVerifyChatPin(card.data.long || card.data.short, card.data.image, card.data.type === "group" ? "group" : "user")
+            if (!ok) return
+            unlockChatRoom(card.id)
+            card.refreshLock()
+            notip({ ic: "lock-open", a: "Kunci chat dibuka", b: card.data.long || card.data.short, c: "5" })
+          } else {
+            if (!hasChatPin()) {
+              const created = await promptCreateChatPin()
+              if (!created) return
+            }
+            lockChatRoom(card.id)
+            card.refreshLock()
+            notip({ ic: "lock", a: "Chat terkunci", b: "Masukkan PIN untuk membukanya lagi.", c: "5" })
+          }
+          return
+        }
+        const action = rawAction as ChatPrefAction
         if (action === "delete") {
           const yes = await modal.confirm({
             ic: "trash",

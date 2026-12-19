@@ -22,7 +22,8 @@ export default class OptionRoomTabBuilder {
   async writeOptions(): Promise<void> {
     optionlist.forEach((btn) => {
       const elnav = kel("div", `btn btn-${btn.id}`)
-      elnav.append(kel("i", btn.c), kel("span", null, { e: " " + lang[btn.txt] }))
+      const label = (btn as { label?: (room: unknown) => string }).label
+      elnav.append(kel("i", typeof btn.c === "function" ? (btn.c as (room: unknown) => string)(this.tab.room) : btn.c), kel("span", null, { e: " " + (label ? label(this.tab.room) : lang[btn.txt]) }))
       this.el.append(elnav)
       elnav.onclick = async () => {
         if (this.isLocked) return

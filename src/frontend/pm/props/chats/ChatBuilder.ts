@@ -9,6 +9,7 @@ import Room from "../../../pm/content/Room"
 import { IMessageF, IRoomDataF, IUserF } from "../../../types/db.types"
 import { applyPresence, presenceDot } from "../../../manager/presence"
 import { openPhotoViewer } from "../../../helper/photoViewer"
+import { isChatLocked, promptVerifyChatPin } from "../../../manager/chatLock"
 
 export default class ChatBuilder {
   private el: HTMLDivElement
@@ -26,6 +27,7 @@ export default class ChatBuilder {
   pinned = false
   lastTimestamp = 0
   private pinIcon: HTMLDivElement
+  private lockIcon: HTMLDivElement
   private parent?: Chats
   constructor(s: { data: IRoomDataF; users: IUserF[]; chat: IMessageF; parent?: Chats }) {
     this.data = s.data
@@ -79,7 +81,8 @@ export default class ChatBuilder {
 
     const lastUser = this.data.type === "group" ? this.users.find((usr) => usr.id === this.chat.userid) : undefined
 
-    this.lastchat = kel("div", "last", { e: transpileChat(this.chat, lastUser) })
+    this.lastchat = kel("div", "last")
+    this.paintPreview(lastUser)
 
     const edetail = kel("div", "detail")
     edetail.append(this.username, this.lastchat)
@@ -92,9 +95,12 @@ export default class ChatBuilder {
 
     this.pinIcon = kel("div", "chat-pin", { e: '<i class="fa-solid fa-thumbtack"></i>' })
     this.pinIcon.title = "Disematkan"
+    this.lockIcon = kel("div", "chat-lock", { e: '<i class="fa-solid fa-lock"></i>' })
+    this.lockIcon.title = "Chat terkunci"
     this.eright = kel("div", "right")
     this.eright.append(this.timestamp)
     if (this.pinned) this.eright.append(this.pinIcon)
+    this.refreshLock()
     if (this.unread >= 1) this.eright.append(this.eunread)
 
     this.el.append(eleft, this.eright)
@@ -143,6 +149,24 @@ export default class ChatBuilder {
     if (pinned && !this.eright.contains(this.pinIcon)) this.eright.append(this.pinIcon)
     if (!pinned && this.eright.contains(this.pinIcon)) this.pinIcon.remove()
   }
+  // Chat terkunci: pratinjau isi pesan disembunyikan, tampil ikon gembok.
+  private paintPreview(lastUser?: IUserF): void {
+    if (isChatLocked(this.data.id)) {
+      this.lastchat.innerHTML = '<i class="fa-solid fa-lock"></i>Chat terkunci'
+    } else {
+      this.lastchat.innerHTML = transpileChat(this.chat, lastUser)
+    }
+  }
+  refreshLock(): void {
+    const locked = isChatLocked(this.data.id)
+    this.el.classList.toggle("locked-chat", locked)
+    if (this.eright && this.lockIcon) {
+      if (locked && !this.eright.contains(this.lockIcon)) this.eright.append(this.lockIcon)
+      if (!locked && this.eright.contains(this.lockIcon)) this.lockIcon.remove()
+    }
+    const lastUser = this.data.type === "group" ? this.users.find((usr) => usr.id === this.chat.userid) : undefined
+    if (this.lastchat) this.paintPreview(lastUser)
+  }
   private clickListener(): void {
     let pressTimer = 0
     let longPressed = false
@@ -165,10 +189,15 @@ export default class ChatBuilder {
       longPressed = true
       this.parent?.openChatActions(this)
     })
-    this.el.onclick = () => {
+    this.el.onclick = async () => {
       if (longPressed) {
         longPressed = false
         return
+      }
+      let pinVerified = false
+      if (isChatLocked(this.data.id)) {
+        pinVerified = await promptVerifyChatPin(this.data.long || this.data.short, this.data.image, this.data.type === "group" ? "group" : "user")
+        if (!pinVerified) return
       }
       if (userState.content?.role === "room") {
         if (userState.content.isLocked) return
@@ -178,7 +207,7 @@ export default class ChatBuilder {
       const roomDetail: IRoomDataF = this.data
       if (this.data.badges) roomDetail.badges = this.data.badges
       if (this.data.image) roomDetail.image = this.data.image
-      adap.swipe(new Room({ data: roomDetail, users: this.users, classBefore: this.parent }))
+      adap.swipe(new Room({ data: roomDetail, users: this.users, classBefore: this.parent, pinVerified }))
     }
   }
   private init(): void {
@@ -192,7 +221,7 @@ export default class ChatBuilder {
     if (roomdata.image && roomdata.image !== this.data.image) {
       this.data.image = roomdata.image
     }
-    this.lastchat.innerHTML = transpileChat(chat, lastUser)
+    this.paintPreview(lastUser)
     this.timestamp.innerHTML = sdate.dateOrTime(chat.timestamp)
   }
   hide(): void {

@@ -23,6 +23,7 @@ import socketClient from "../../manager/socketClient"
 import adap from "../../main/adaptiveState"
 import sdate from "../../helper/sdate"
 import { dequeueMessage, enqueueMessage, isNetworkFailure } from "../../helper/offlineQueue"
+import { isChatLocked, promptVerifyChatPin } from "../../manager/chatLock"
 
 export default class Room implements PrimaryClass {
   readonly role: string
@@ -47,7 +48,9 @@ export default class Room implements PrimaryClass {
   private btnBack: HTMLDivElement
   classBefore?: PrimaryClass
   private gotolast: HTMLDivElement
-  constructor(s: { data: IRoomDataF; users: IUserF[]; chats?: IChatsF; card?: FriendBuilder; classBefore?: PrimaryClass }) {
+  pinVerified = false
+  private pinGatePending = false
+  constructor(s: { data: IRoomDataF; users: IUserF[]; chats?: IChatsF; card?: FriendBuilder; classBefore?: PrimaryClass; pinVerified?: boolean }) {
     this.king = "content"
     this.role = "room"
     this.isLocked = false
@@ -57,6 +60,7 @@ export default class Room implements PrimaryClass {
     this.card = s.card
     this.id = s.data.id
     this.classBefore = s.classBefore
+    this.pinVerified = Boolean(s.pinVerified)
     this.form = new RoomForm({ room: this })
     this.field = new RoomField({ room: this })
     this.tab = new RoomTab({ data: s.data, room: this, users: s.users, card: s.card, classBefore: s.classBefore })
@@ -309,6 +313,7 @@ export default class Room implements PrimaryClass {
     message.deleted = true
   }
   update(s: IMessageUpdateF): void | Promise<void> {
+    if (this.pinGatePending) return
     const ch = s.chat
     const msg = this.field.list.get(ch.id)
     if (msg && ch.type === "deleted") {
@@ -394,6 +399,23 @@ export default class Room implements PrimaryClass {
     userState.content = this
     this.createElement()
     epm().append(this.el)
+    // Chat terkunci wajib PIN dulu, dari jalur mana pun chat dibuka
+    // (daftar chat, profil, notifikasi, undangan grup). Isi chat belum
+    // dirender dan belum ditandai terbaca sebelum PIN benar.
+    if (isChatLocked(this.data.id) && !this.pinVerified) {
+      this.pinGatePending = true
+      void promptVerifyChatPin(this.data.long || this.data.short, this.data.image, this.data.type === "group" ? "group" : "user").then((ok) => {
+        this.pinGatePending = false
+        if (userState.content !== this) return
+        if (!ok) {
+          adap.swipe(this.classBefore)
+          return
+        }
+        this.pinVerified = true
+        this.writeData()
+      })
+      return
+    }
     this.writeData()
   }
 }

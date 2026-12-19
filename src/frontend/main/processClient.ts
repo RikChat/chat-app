@@ -21,6 +21,7 @@ import { IRoomDataF, IUserF } from "../types/db.types"
 import { IMessageUpdateF } from "../types/message.types"
 import { ICallUpdateF } from "../types/peer.types"
 import userState from "./userState"
+import { isChatLocked } from "../manager/chatLock"
 import adap from "./adaptiveState"
 
 class ProcessClient {
@@ -249,9 +250,10 @@ class ProcessClient {
 
     if (!isVisible) {
       const sender = s.users.find((usr) => usr.id === s.chat.userid)
-      const preview = s.chat.type === "text" && s.chat.text ? s.chat.text : lang.NOTIP_RECEIVE_MSG
+      const locked = isChatLocked(s.roomdata.id)
+      const preview = locked ? "Chat terkunci" : s.chat.type === "text" && s.chat.text ? s.chat.text : lang.NOTIP_RECEIVE_MSG
       notip({
-        ic: "message",
+        ic: locked ? "lock" : "message",
         img: this.avatarOf(s.roomdata.image || sender?.image),
         a: s.roomdata.long || sender?.displayname || s.roomdata.short,
         b: preview,

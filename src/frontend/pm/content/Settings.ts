@@ -9,6 +9,7 @@ import { disableNotifications, enableNotifications, nativeBridge, notificationSt
 import notip from "../../helper/notip"
 import { WALLPAPER_PRESETS, currentWallpaper, setWallpaper, wallpaperFromFile } from "../../manager/wallpaper"
 import ProfileVisitors from "./ProfileVisitors"
+import { hasChatPin, lockedChatCount, promptCreateChatPin, promptVerifyOldPin, resetChatLock } from "../../manager/chatLock"
 
 function SelectLang() {
   return {
@@ -102,6 +103,12 @@ export default class Settings implements PrimaryClass {
           <span class="set-ic tone-green"><i class="fa-solid fa-shield-halved"></i></span>
           <span class="set-label">Privasi & Keamanan</span>
           <span class="set-value">Izin & data</span>
+          <i class="fa-solid fa-chevron-right set-chev"></i>
+        </button>
+        <button type="button" class="set-row btn-chatlock">
+          <span class="set-ic tone-violet"><i class="fa-solid fa-lock"></i></span>
+          <span class="set-label">Kunci Chat (PIN)</span>
+          <span class="set-value val-chatlock"></span>
           <i class="fa-solid fa-chevron-right set-chev"></i>
         </button>
         <button type="button" class="set-row btn-visitors">
@@ -217,8 +224,12 @@ export default class Settings implements PrimaryClass {
     }
     const btnVisitors = qutor(".btn-visitors", this.el)
     if (btnVisitors) btnVisitors.onclick = () => adap.swipe(new ProfileVisitors({ classBefore: this }))
-    const btnPrivacy = qutor(".btn-privacy", this.el)
-    if (btnPrivacy) btnPrivacy.onclick = () => {
+    const paintChatLockValue = () => {
+      const val = qutor(".val-chatlock", this.el)
+      if (val) val.textContent = hasChatPin() ? `${lockedChatCount()} chat terkunci` : "Belum aktif"
+    }
+    paintChatLockValue()
+    const openPrivacy = () => {
       const overlay = kel("div", "privacy-picker")
       overlay.innerHTML = `<div class="privacy-sheet">
         <div class="privacy-head"><div><h2>Privasi & Keamanan</h2><p>Izin hanya dipakai sesuai fitur yang kamu gunakan.</p></div><button type="button" class="privacy-close" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>
@@ -229,14 +240,70 @@ export default class Settings implements PrimaryClass {
           <section><h3><i class="fa-solid fa-image"></i> Foto & media</h3><p>Untuk foto profil, Story, serta gambar atau video yang kamu kirim.</p></section>
           <section><h3><i class="fa-solid fa-bell"></i> Notifikasi</h3><p>Untuk memberi tahu pesan, permintaan teman, komentar, dan panggilan masuk.</p></section>
           <section><h3><i class="fa-solid fa-lock"></i> Akun & data</h3><p>Koneksi memakai HTTPS dan password disimpan dalam bentuk hash, bukan teks biasa. Jangan membagikan password atau kode verifikasi kepada siapa pun, termasuk orang yang mengaku admin.</p></section>
+          <section><h3><i class="fa-solid fa-lock"></i> Kunci Chat dengan PIN</h3><p class="chatlock-status"></p><p>Kunci chat adalah kunci tampilan di <b>perangkat ini saja</b>: chat terkunci wajib PIN untuk dibuka dan isi pratinjaunya disembunyikan. Ini bukan enkripsi server dan bukan enkripsi end-to-end, pesan tetap tersimpan di server seperti biasa. PIN tidak disimpan mentah, hanya hash-nya di perangkat ini.</p>
+          <div class="privacy-lock-actions">
+            <button type="button" class="privacy-lock-btn btn-lock-create"><i class="fa-solid fa-lock"></i> Buat PIN Kunci Chat</button>
+            <button type="button" class="privacy-lock-btn btn-lock-change"><i class="fa-solid fa-key"></i> Ganti PIN</button>
+            <button type="button" class="privacy-lock-btn btn-lock-remove"><i class="fa-solid fa-lock-open"></i> Hapus PIN & Semua Kunci Chat</button>
+            <button type="button" class="privacy-lock-btn danger btn-lock-reset"><i class="fa-solid fa-triangle-exclamation"></i> Lupa PIN? Reset Kunci Chat</button>
+          </div></section>
           <section><h3><i class="fa-solid fa-download"></i> Link resmi</h3><p>Unduh aplikasi hanya dari <b>chat-app-sigma-pearl.vercel.app</b>. Android dapat menampilkan pemeriksaan keamanan untuk aplikasi dari luar Play Store.</p></section>
         </div>
         <a class="privacy-full" href="/privacy" target="_blank" rel="noopener">Baca Kebijakan Privasi Lengkap</a>
       </div>`
       ;(overlay.querySelector(".privacy-close") as HTMLButtonElement).onclick = () => overlay.remove()
       overlay.onclick = (event) => { if (event.target === overlay) overlay.remove() }
+      const paintLock = () => {
+        const status = overlay.querySelector(".chatlock-status") as HTMLParagraphElement
+        const has = hasChatPin()
+        status.textContent = has
+          ? `PIN aktif. ${lockedChatCount()} chat terkunci di perangkat ini. Kunci atau buka kunci chat dari tekan lama di daftar chat, atau menu titik tiga di dalam chat.`
+          : "PIN belum dibuat. Buat PIN dulu, lalu kunci chat dari tekan lama di daftar chat atau menu titik tiga di dalam chat."
+        ;(overlay.querySelector(".btn-lock-create") as HTMLButtonElement).style.display = has ? "none" : ""
+        ;(overlay.querySelector(".btn-lock-change") as HTMLButtonElement).style.display = has ? "" : "none"
+        ;(overlay.querySelector(".btn-lock-remove") as HTMLButtonElement).style.display = has ? "" : "none"
+        ;(overlay.querySelector(".btn-lock-reset") as HTMLButtonElement).style.display = has ? "" : "none"
+        paintChatLockValue()
+      }
+      paintLock()
+      ;(overlay.querySelector(".btn-lock-create") as HTMLButtonElement).onclick = async () => {
+        if (await promptCreateChatPin()) {
+          notip({ ic: "lock", a: "PIN kunci chat dibuat", b: "Sekarang kunci chat dari daftar chat atau menu titik tiga.", c: "5" })
+          paintLock()
+        }
+      }
+      ;(overlay.querySelector(".btn-lock-change") as HTMLButtonElement).onclick = async () => {
+        if (!(await promptVerifyOldPin("Ganti PIN"))) return
+        if (await promptCreateChatPin()) {
+          notip({ ic: "key", a: "PIN diganti", b: "Chat terkunci sekarang memakai PIN baru.", c: "5" })
+          paintLock()
+        }
+      }
+      ;(overlay.querySelector(".btn-lock-remove") as HTMLButtonElement).onclick = async () => {
+        if (!(await promptVerifyOldPin("Hapus PIN"))) return
+        const yes = await modal.confirm({ ic: "lock-open", msg: "Hapus PIN dan buka semua kunci chat di perangkat ini?", okx: "Hapus" })
+        if (!yes) return
+        resetChatLock()
+        notip({ ic: "lock-open", a: "PIN dihapus", b: "Semua chat tidak terkunci lagi di perangkat ini.", c: "5" })
+        paintLock()
+      }
+      ;(overlay.querySelector(".btn-lock-reset") as HTMLButtonElement).onclick = async () => {
+        const yes = await modal.confirm({
+          ic: "triangle-exclamation",
+          msg: "Reset akan menghapus PIN dan membuka semua kunci chat di perangkat ini saja, karena kunci ini hanya kunci tampilan perangkat. Chat dan pesanmu tidak terhapus. Lanjutkan reset?",
+          okx: "Reset"
+        })
+        if (!yes) return
+        resetChatLock()
+        notip({ ic: "lock-open", a: "Kunci chat direset", b: "Buat PIN baru bila ingin mengunci chat lagi.", c: "5" })
+        paintLock()
+      }
       document.body.append(overlay)
     }
+    const btnPrivacy = qutor(".btn-privacy", this.el)
+    if (btnPrivacy) btnPrivacy.onclick = openPrivacy
+    const btnChatLock = qutor(".btn-chatlock", this.el)
+    if (btnChatLock) btnChatLock.onclick = openPrivacy
     const pushInput = this.el.querySelector("#push-notif") as HTMLInputElement | null
     const pushCaption = qutor(".push-caption", this.el)
     const paintPush = (status: NotificationStatus) => {
