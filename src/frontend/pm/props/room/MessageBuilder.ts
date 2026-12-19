@@ -68,6 +68,7 @@ export default class MessageBuilder {
   private sendStatus?: HTMLDivElement | null
   private optmenu: HTMLDivElement
   private optBackdrop?: HTMLDivElement
+  private optShield?: HTMLDivElement
   private optStage?: HTMLDivElement
   private optPrevOverflow?: string
   private optCleanup?: () => void
@@ -535,6 +536,17 @@ export default class MessageBuilder {
     if (this.s.type === "deleted") this.deleted = true
     this.clickListener()
   }
+  // Header ruang chat (.Room > .top: foto, nama kontak/grup, status,
+  // tombol kembali/telepon/video) wajib tetap terlihat tajam saat menu
+  // tekan lama terbuka (perintah Tuan Thoriq 19 Des 11:23). Blur hanya
+  // di area isi chat di bawah header, stage tidak boleh menimpanya.
+  private roomHeaderRect(): DOMRect | null {
+    const roomEl = this.el.closest(".Room")
+    const top = roomEl?.querySelector(":scope > .top") as HTMLDivElement | null
+    if (!top) return null
+    const r = top.getBoundingClientRect()
+    return r.height > 0 ? r : null
+  }
   private positionOptmenu(): void {
     if (!this.optStage) return
     const stage = this.optStage
@@ -542,6 +554,8 @@ export default class MessageBuilder {
     const fieldRect = this.field.getBoundingClientRect()
     const margin = 12
     const gap = 8
+    const headerRect = this.roomHeaderRect()
+    const minTop = headerRect ? headerRect.bottom + margin : margin
     const mine = this.user.id === db.me.id
     // Lebar stage mengikuti bubble asli (bukan card selebar chatlist),
     // minimal cukup untuk bar reaction + kartu menu.
@@ -564,7 +578,7 @@ export default class MessageBuilder {
     if (cloneCard) cloneCard.style.transform = ""
     const menuNaturalH = menu ? menu.scrollHeight : 0
     const cloneNaturalH = cloneRoom ? cloneRoom.offsetHeight : 0
-    const availH = window.innerHeight - margin * 2 - reactionH - gap
+    const availH = window.innerHeight - minTop - margin - reactionH - gap
     let menuH = menuNaturalH
     let cloneH = cloneNaturalH
     if (cloneNaturalH + menuNaturalH > availH) {
@@ -584,9 +598,10 @@ export default class MessageBuilder {
     let left = mine ? fieldRect.right - stageWidth : rect.left
     left = Math.max(margin, Math.min(left, window.innerWidth - stageWidth - margin))
     // Kloning pesan diusahakan sejajar posisi aslinya; reaction di atasnya.
-    // Dekat tepi atas/bawah stage digeser utuh, tidak ada yang terpotong.
+    // Dekat tepi atas stage digeser turun secukupnya agar header nama
+    // kontak tetap bebas terlihat; dekat bawah digeser naik utuh.
     let top = fieldRect.top - reactionH
-    top = Math.max(margin, Math.min(top, window.innerHeight - stageHeight - margin))
+    top = Math.max(minTop, Math.min(top, window.innerHeight - stageHeight - margin))
     stage.style.left = `${left}px`
     stage.style.top = `${top}px`
     stage.style.transformOrigin = mine ? "88% 30%" : "12% 30%"
@@ -595,7 +610,7 @@ export default class MessageBuilder {
   private renderOptmenu(...args: MessageOptionType[]): void {
     if (this.optLocked) return
     if (this.optmenu && document.body.contains(this.optmenu)) return
-    document.querySelectorAll(".msg-menu-backdrop,.msg-ios-stage,.optmenu.msg-optmenu").forEach((el) => el.remove())
+    document.querySelectorAll(".msg-menu-backdrop,.msg-ios-header-shield,.msg-ios-stage,.optmenu.msg-optmenu").forEach((el) => el.remove())
     this.optmenu = kel("div", "optmenu msg-optmenu msg-ios-menu")
     this.optmenu.setAttribute("role", "menu")
     this.room.opt = this.optmenu
@@ -617,6 +632,29 @@ export default class MessageBuilder {
     window.addEventListener("resize", onResize)
     this.optBackdrop.onclick = () => void this.closeOptmenu()
     this.optBackdrop.ontouchmove = (event) => event.preventDefault()
+    // Blur hanya area isi chat di bawah header, bukan full screen:
+    // backdrop dimulai tepat di bawah header ruang chat. Di atas header
+    // dipasang pelindung transparan: header tetap terlihat tajam, tapi
+    // ketuk di sana menutup menu dulu, tidak membuka profil/menelepon.
+    const headerRect = this.roomHeaderRect()
+    const roomRect = this.el.closest(".Room")?.getBoundingClientRect()
+    if (headerRect) {
+      const left = roomRect ? Math.max(0, roomRect.left) : 0
+      const width = roomRect ? Math.min(roomRect.width, window.innerWidth - left) : window.innerWidth
+      this.optBackdrop.style.left = `${left}px`
+      this.optBackdrop.style.width = `${width}px`
+      this.optBackdrop.style.top = `${headerRect.bottom}px`
+      this.optBackdrop.style.height = `${Math.max(0, window.innerHeight - headerRect.bottom)}px`
+      this.optBackdrop.style.right = "auto"
+      this.optBackdrop.style.bottom = "auto"
+      this.optShield = kel("div", "msg-ios-header-shield")
+      this.optShield.style.left = `${left}px`
+      this.optShield.style.width = `${width}px`
+      this.optShield.style.top = `${Math.max(0, headerRect.top)}px`
+      this.optShield.style.height = `${headerRect.height}px`
+      this.optShield.onclick = () => void this.closeOptmenu()
+      this.optShield.ontouchmove = (event) => event.preventDefault()
+    }
 
     const optConfig = { msg: this, room: this.room }
     const addOpt = (optype: MessageOptionType): void => {
@@ -698,6 +736,7 @@ export default class MessageBuilder {
     this.optStage.onclick = (event) => {
       if (event.target === this.optStage || cloneRoom.contains(event.target as Node)) void this.closeOptmenu()
     }
+    if (this.optShield) document.body.append(this.optShield)
     document.body.append(this.optBackdrop, this.optStage)
     this.positionOptmenu()
   }
@@ -708,8 +747,10 @@ export default class MessageBuilder {
     this.optCleanup = undefined
     const menu = this.optmenu
     const backdrop = this.optBackdrop
+    const shield = this.optShield
     const stage = this.optStage
     this.optBackdrop = undefined
+    this.optShield = undefined
     this.optStage = undefined
     if (stage && document.body.contains(stage)) {
       stage.classList.add("out")
@@ -717,7 +758,8 @@ export default class MessageBuilder {
       await modal.waittime(180)
       stage.remove()
       backdrop?.remove()
-    } else { menu?.remove(); backdrop?.remove() }
+      shield?.remove()
+    } else { menu?.remove(); backdrop?.remove(); shield?.remove() }
     if (this.room.opt === menu) delete this.room.opt
     this.optLocked = false
   }

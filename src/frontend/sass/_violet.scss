@@ -3717,7 +3717,11 @@ img { content-visibility:auto; }
 
 // Tekan lama gaya WhatsApp iOS 19 Des: latar blur, pesan terangkat,
 // bar reaction melayang, menu kartu membulat. Blur hanya saat menu terbuka.
+// Blur TIDAK full screen (19 Des 11:23): backdrop dimulai di bawah header
+// ruang chat (diatur inline dari JS) agar nama kontak tetap terlihat tajam.
+// Pelindung transparan di atas header: ketuk di sana menutup menu dulu.
 .msg-ios-backdrop { background:rgba(24,12,52,.34); backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%); animation:msg_ios_fade .2s ease; }
+.msg-ios-header-shield { position:fixed; z-index:998; background:transparent; }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .msg-ios-backdrop { background:rgba(24,12,52,.62); }
 }
