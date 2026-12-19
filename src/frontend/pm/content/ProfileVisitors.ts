@@ -263,12 +263,10 @@ export default class ProfileVisitors implements PrimaryClass {
     const adContainer = document.createElement("div")
     adContainer.id = ADSTERRA_CONTAINER
     adContainer.className = "visitors-ad-container"
-    const adScript = document.createElement("script")
-    adScript.async = true
-    adScript.dataset.cfasync = "false"
-    adScript.src = ADSTERRA_SCRIPT
     // Urutan persis kode resmi Adsterra: script lalu container.
-    adWrap.append(adLoading, adScript, adContainer)
+    // Script dibuat oleh loadAdScript di bawah supaya bisa dicoba
+    // sekali lagi bila jaringan HP menggagalkan muatan pertama.
+    adWrap.append(adLoading, adContainer)
     const fallbackNote = kel("div", "visitors-ad-fallback-note")
     fallbackNote.hidden = true
     const slideBox = kel("div", "visitors-ad-slide")
@@ -284,13 +282,25 @@ export default class ProfileVisitors implements PrimaryClass {
 
     let adFilled = false
     let fallbackShown = false
+    let fallbackTimer = 0
+    let retryTimer = 0
+    const adScripts: HTMLScriptElement[] = []
     const showFallback = () => {
       if (adFilled || fallbackShown) return
       fallbackShown = true
-      adWrap.hidden = true
+      // Jangan pakai hidden: container yang display:none tingginya
+      // nol, sehingga iklan yang datang terlambat tidak pernah
+      // terdeteksi dan fallback terkunci selamanya. Kelas collapsed
+      // menyembunyikan wadah secara visual tetapi container tetap
+      // punya tinggi layout untuk dideteksi checkFilled.
+      adWrap.classList.add("collapsed")
       slideBox.hidden = false
       fallbackNote.hidden = false
       fallbackNote.textContent = "Iklan tidak termuat. Tunggu hitung mundur selesai untuk melihat pengunjung."
+    }
+    const scheduleFallback = (ms: number) => {
+      window.clearTimeout(fallbackTimer)
+      fallbackTimer = window.setTimeout(showFallback, ms)
     }
     const checkFilled = () => {
       if (adFilled) return
@@ -299,12 +309,12 @@ export default class ProfileVisitors implements PrimaryClass {
         adContainer.querySelector("img, iframe, video, a") ||
           (adContainer.textContent || "").trim().length > 0
       )
-      if (adContainer.childElementCount === 0 || !hasCreative || rect.height < 20) return
+      if (adContainer.childElementCount === 0 || !hasCreative || rect.height < 10) return
       adFilled = true
       adLoading.hidden = true
       if (fallbackShown) {
         fallbackShown = false
-        adWrap.hidden = false
+        adWrap.classList.remove("collapsed")
         slideBox.hidden = true
         fallbackNote.hidden = true
       }
@@ -312,13 +322,31 @@ export default class ProfileVisitors implements PrimaryClass {
     const observer = new MutationObserver(checkFilled)
     observer.observe(adContainer, { childList: true, subtree: true, attributes: true })
     const pollTimer = window.setInterval(checkFilled, 500)
-    const fallbackTimer = window.setTimeout(showFallback, 10000)
-    adScript.onerror = showFallback
+    scheduleFallback(10000)
+    const loadAdScript = (attempt: number) => {
+      const adScript = document.createElement("script")
+      adScript.async = true
+      adScript.dataset.cfasync = "false"
+      // Percobaan pertama memakai URL resmi persis. Bila gagal
+      // dimuat (jaringan/DNS HP), coba sekali lagi dengan penanda
+      // waktu supaya script benar-benar dieksekusi ulang dan tidak
+      // berhenti di cache/guard muatan sebelumnya.
+      adScript.src = attempt === 0 ? ADSTERRA_SCRIPT : `${ADSTERRA_SCRIPT}?rik_retry=${Date.now()}`
+      adScript.onerror = () => {
+        if (adFilled || attempt > 0) return
+        scheduleFallback(10000)
+        retryTimer = window.setTimeout(() => loadAdScript(1), 700)
+      }
+      adScripts.push(adScript)
+      adWrap.insertBefore(adScript, adContainer)
+    }
+    loadAdScript(0)
     this.adCleanup = () => {
       observer.disconnect()
       window.clearInterval(pollTimer)
       window.clearTimeout(fallbackTimer)
-      adScript.remove()
+      window.clearTimeout(retryTimer)
+      adScripts.forEach((script) => script.remove())
       adContainer.remove()
     }
 
