@@ -3720,10 +3720,12 @@ img { content-visibility:auto; }
 // Blur TIDAK full screen (19 Des 11:23): backdrop dimulai di bawah header
 // ruang chat (diatur inline dari JS) agar nama kontak tetap terlihat tajam.
 // Pelindung transparan di atas header: ketuk di sana menutup menu dulu.
-.msg-ios-backdrop { background:rgba(24,12,52,.34); backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%); animation:msg_ios_fade .2s ease; }
+/* Blur dikurangi sedikit (19 Des 12:04): 16px -> 11px, gelap .34 -> .28,
+   bentuk chat di belakang lebih kelihatan tapi tetap terasa blur. */
+.msg-ios-backdrop { background:rgba(24,12,52,.28); backdrop-filter:blur(11px) saturate(135%); -webkit-backdrop-filter:blur(11px) saturate(135%); animation:msg_ios_fade .2s ease; }
 .msg-ios-header-shield { position:fixed; z-index:998; background:transparent; }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .msg-ios-backdrop { background:rgba(24,12,52,.62); }
+  .msg-ios-backdrop { background:rgba(24,12,52,.52); }
 }
 .msg-ios-stage { position:fixed; z-index:999; display:flex; flex-direction:column; gap:8px; box-sizing:border-box; animation:msg_ios_in .22s cubic-bezier(.2,.9,.25,1.15); }
 .msg-ios-stage.out { opacity:0; transform:scale(.94) translateY(6px); transition:opacity .18s ease,transform .18s ease; }
