@@ -198,9 +198,15 @@ export function showPinScreen(opts: PinScreenOptions): Promise<string | null> {
       ? `<img class="pin-avatar" src="/file/${folder}/${opts.image}" alt="" onerror="this.src='/assets/${folder}.jpg'" />`
       : `<div class="pin-avatar pin-avatar-icon"><i class="fa-solid fa-lock"></i></div>`
     overlay.innerHTML = `
+      <div class="pin-aurora pin-aurora-a" aria-hidden="true"></div>
+      <div class="pin-aurora pin-aurora-b" aria-hidden="true"></div>
+      <div class="pin-aurora pin-aurora-c" aria-hidden="true"></div>
       <div class="pin-card">
         <button type="button" class="pin-cancel" aria-label="Batal"><i class="fa-solid fa-xmark"></i></button>
-        ${avatar}
+        <div class="pin-avatar-wrap">
+          ${avatar}
+          <span class="pin-lock-badge" aria-hidden="true"><i class="fa-solid fa-lock"></i></span>
+        </div>
         ${opts.name ? `<div class="pin-name"></div>` : ""}
         <h2></h2>
         <p class="pin-subtitle"></p>
@@ -221,8 +227,12 @@ export function showPinScreen(opts: PinScreenOptions): Promise<string | null> {
 
     const paint = () => {
       const total = Math.max(4, pin.length)
-      dotsEl.innerHTML = Array.from({ length: total }, (_, i) => `<span class="pin-dot${i < pin.length ? " filled" : ""}"></span>`).join("")
+      dotsEl.innerHTML = Array.from(
+        { length: total },
+        (_, i) => `<span class="pin-dot${i < pin.length ? " filled" : ""}${i === pin.length - 1 ? " pin-dot-pop" : ""}"></span>`
+      ).join("")
       submitBtn.disabled = busy || pin.length < 4
+      submitBtn.classList.toggle("pin-submit-ready", !busy && pin.length >= 4)
     }
 
     const close = (result: string | null) => {
@@ -236,8 +246,10 @@ export function showPinScreen(opts: PinScreenOptions): Promise<string | null> {
       errorEl.textContent = message
       const card = overlay.querySelector(".pin-card") as HTMLDivElement
       card.classList.remove("pin-shake")
+      dotsEl.classList.remove("pin-shake")
       void card.offsetWidth
       card.classList.add("pin-shake")
+      dotsEl.classList.add("pin-shake")
       navigator.vibrate?.(60)
     }
 
