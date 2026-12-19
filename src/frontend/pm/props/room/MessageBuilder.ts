@@ -543,27 +543,48 @@ export default class MessageBuilder {
     const margin = 12
     const gap = 8
     const mine = this.user.id === db.me.id
-    const stageWidth = Math.min(window.innerWidth - margin * 2, Math.max(268, rect.width))
+    // Lebar stage mengikuti bubble asli (bukan card selebar chatlist),
+    // minimal cukup untuk bar reaction + kartu menu.
+    const avatarW = Math.max(0, fieldRect.left - rect.left)
+    const stageWidth = Math.min(window.innerWidth - margin * 2, Math.max(300, fieldRect.width + avatarW))
     stage.style.width = `${stageWidth}px`
     stage.style.visibility = "hidden"
     stage.style.left = `${margin}px`
     stage.style.top = `${margin}px`
     const reaction = stage.querySelector(".msg-ios-reactions") as HTMLDivElement | null
     const menu = stage.querySelector(".msg-ios-menu") as HTMLDivElement | null
-    // Menu tidak boleh mendorong stage keluar layar: batasi tingginya,
-    // sisanya bisa digulir di dalam kartu menu.
-    if (menu) {
-      const cloneH = (stage.querySelector(".msg-ios-clone") as HTMLDivElement | null)?.offsetHeight || 0
-      const reactionH = reaction ? reaction.offsetHeight + gap : 0
-      const roomForMenu = window.innerHeight - margin * 2 - reactionH - cloneH - gap
-      menu.style.maxHeight = `${Math.max(132, Math.min(420, roomForMenu))}px`
+    const cloneRoom = stage.querySelector(".msg-ios-clone") as HTMLDivElement | null
+    const cloneCard = stage.querySelector(".card.msg-ios-lifted") as HTMLDivElement | null
+    const reactionH = reaction ? reaction.offsetHeight + gap : 0
+    // Ukur tinggi alami menu dan clone, lalu pastikan keseluruhan stage
+    // muat di layar: clone yang sangat tinggi (pesan panjang/foto)
+    // diskalakan utuh, menu hanya digulir bila memang tidak muat.
+    if (menu) menu.style.maxHeight = ""
+    if (cloneRoom) cloneRoom.style.height = ""
+    if (cloneCard) cloneCard.style.transform = ""
+    const menuNaturalH = menu ? menu.scrollHeight : 0
+    const cloneNaturalH = cloneRoom ? cloneRoom.offsetHeight : 0
+    const availH = window.innerHeight - margin * 2 - reactionH - gap
+    let menuH = menuNaturalH
+    let cloneH = cloneNaturalH
+    if (cloneNaturalH + menuNaturalH > availH) {
+      const minCloneH = Math.min(cloneNaturalH, 120)
+      cloneH = Math.max(minCloneH, availH - menuNaturalH)
+      menuH = Math.max(0, availH - cloneH)
+      if (cloneRoom && cloneCard && cloneNaturalH > 0 && cloneH < cloneNaturalH) {
+        const scale = cloneH / cloneNaturalH
+        cloneRoom.style.height = `${cloneH}px`
+        cloneCard.style.transformOrigin = mine ? "100% 0" : "0 0"
+        cloneCard.style.transform = `scale(${scale * 1.02})`
+      }
+      if (menu && menuH < menuNaturalH) menu.style.maxHeight = `${menuH}px`
     }
+    if (menu) menu.classList.toggle("msg-ios-menu-scroll", menu.scrollHeight > menu.clientHeight + 2)
     const stageHeight = stage.offsetHeight
-    let left = mine ? rect.right - stageWidth : rect.left
+    let left = mine ? fieldRect.right - stageWidth : rect.left
     left = Math.max(margin, Math.min(left, window.innerWidth - stageWidth - margin))
     // Kloning pesan diusahakan sejajar posisi aslinya; reaction di atasnya.
     // Dekat tepi atas/bawah stage digeser utuh, tidak ada yang terpotong.
-    const reactionH = reaction ? reaction.offsetHeight + gap : 0
     let top = fieldRect.top - reactionH
     top = Math.max(margin, Math.min(top, window.innerHeight - stageHeight - margin))
     stage.style.left = `${left}px`
@@ -642,6 +663,27 @@ export default class MessageBuilder {
     const cloneList = kel("div", "chatlist")
     const clone = this.el.cloneNode(true) as HTMLDivElement
     clone.classList.add("msg-ios-lifted")
+    // Kunci lebar bubble clone persis ukuran aslinya (px eksplisit).
+    // Tanpa ini clone .Room mewarisi width desktop calc(100% - 450px)
+    // yang negatif di HP, bubble terperas satu huruf per baris.
+    const fieldRect = this.field.getBoundingClientRect()
+    const cloneField = clone.querySelector(".field") as HTMLDivElement | null
+    if (cloneField && fieldRect.width > 0) {
+      cloneField.style.width = `${fieldRect.width}px`
+      cloneField.style.maxWidth = "none"
+      cloneField.style.flex = "0 0 auto"
+      cloneField.style.boxSizing = "border-box"
+    }
+    // Kunci juga ukuran foto/video clone agar stage tidak tumbuh
+    // setelah media termuat dan mendorong menu keluar layar.
+    const origMedia = this.el.querySelectorAll("img,video")
+    clone.querySelectorAll("img,video").forEach((media, i) => {
+      const orig = origMedia[i] as HTMLElement | undefined
+      if (!orig) return
+      const r = orig.getBoundingClientRect()
+      const m = media as HTMLElement
+      if (r.width > 0 && r.height > 0) { m.style.width = `${r.width}px`; m.style.height = `${r.height}px`; m.style.maxWidth = "100%" }
+    })
     clone.querySelectorAll("video,audio").forEach((media) => {
       const m = media as HTMLMediaElement
       m.removeAttribute("controls"); m.pause()
