@@ -3760,3 +3760,44 @@ img { content-visibility:auto; }
   .msg-ios-stage.out { transition:none; }
   .msg-ios-clone .card.msg-ios-lifted { transform:none; }
 }
+
+/* Header ruang chat rapi (19 Des 14:18): kartu header dulu width:100%
+   ditambah margin kiri-kanan 10px, jadi sisi kanan keluar layar dan
+   sudut membulat kanan hilang (screenshot Tuan Thoriq). Sekarang pola
+   sama seperti composer: left/right 10px, width auto, margin hanya atas.
+   Berlaku chat pribadi dan grup (komponen .Room sama). Buat Postingan
+   kena pola lama yang sama, ikut dibetulkan. */
+.Room .top {
+  left: 10px;
+  right: 10px;
+  width: auto;
+  margin: 8px 0 0;
+  box-sizing: border-box;
+}
+.Room .top .left { flex: 1 1 auto; min-width: 0; padding: 0 2px 0 6px; gap: 6px; }
+.Room .top .left .btn-back { flex: 0 0 34px; width: 34px; display: grid; place-items: center; }
+.Room .top .left .user { flex: 1 1 auto; min-width: 0; gap: 9px; }
+.Room .top .left .user .img { flex: 0 0 auto; }
+.Room .top .left .user .names { flex: 1 1 auto; min-width: 0; }
+.Room .top .left .user .names .uname,
+.Room .top .left .user .names .dname {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.Room .top .right { flex: 0 0 auto; padding: 0 8px 0 0; gap: 2px; }
+.Room .top .right .btn { flex: 0 0 36px; width: 36px; height: 38px; display: grid; place-items: center; }
+.Room .top .options { right: 8px; }
+.CreatePost .top {
+  left: 12px;
+  right: 12px;
+  width: auto;
+  margin: 10px 0 0;
+  box-sizing: border-box;
+}
+@media (max-width: 400px) {
+  .Room .top .left .user .img { width: 40px; height: 40px; }
+  .Room .top .right .btn { flex-basis: 34px; width: 34px; font-size: 17px; }
+  .Room .top .left .user .names .uname { font-size: 15.5px; }
+}
