@@ -3801,3 +3801,48 @@ img { content-visibility:auto; }
   .Room .top .right .btn { flex-basis: 34px; width: 34px; font-size: 17px; }
   .Room .top .left .user .names .uname { font-size: 15.5px; }
 }
+
+/* Header ruang chat lebih rapi/premium (19 Des 14:24): Tuan Thoriq bilang
+   header masih kurang rapi setelah perbaikan terpotong kanan. Kritik render
+   360/390px: status terpotong dini oleh max-width 34vw padahal ruang ada,
+   margin header 10px tidak sama dengan composer 12px, ikon titik tiga
+   terlihat kekecilan, jarak antar ikon tidak rata, padding kiri-kanan
+   asimetris. Sekarang: tinggi 62 + margin atas 10 (total tetap 72, .mid
+   tidak berubah), margin kiri-kanan 12 sama dengan composer, radius 22,
+   avatar 42, nama/status satu kolom tengah tanpa batas 34vw, empat ikon
+   area sentuh seragam 36x40 dengan ukuran optik diseimbangkan. Fungsi
+   tidak diubah. Berlaku chat pribadi dan grup (.Room sama). */
+.Room .top {
+  left: 12px;
+  right: 12px;
+  height: 62px;
+  margin: 10px 0 0;
+  border-radius: 22px;
+  border: 0.5px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-highlight, rgba(255,255,255,.5)), 0 6px 20px rgba(43, 22, 110, 0.07);
+  align-items: center;
+}
+.Room .top .left { padding: 0 0 0 6px; gap: 2px; height: 100%; align-items: center; background: transparent; }
+.Room .top .left .btn-back { flex: 0 0 36px; width: 36px; height: 40px; font-size: 18px; border-radius: 50%; }
+.Room .top .left .user { gap: 10px; align-items: center; height: 100%; }
+.Room .top .left .user .img { width: 42px; height: 42px; line-height: 0; }
+.Room .top .left .user .img img { width: 42px; height: 42px; display: block; }
+.Room .top .left .user .img .presence-dot { right: 0; bottom: 0; width: 11px; height: 11px; border-width: 2.5px; box-sizing: border-box; }
+.Room .top .left .user .names { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; }
+.Room .top .left .user .names .uname { font-size: 16px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
+.Room .top .left .user .names .dname { font-size: 12.5px; line-height: 1.2; margin: 0; max-width: none; }
+.Room .top .right { padding: 0 6px 0 2px; gap: 0; height: 100%; align-items: center; background: transparent; }
+.Room .top .right .btn { flex: 0 0 36px; width: 36px; height: 40px; border-radius: 50%; }
+.Room .top .right .btn-search { font-size: 17px; }
+.Room .top .right .btn-video { font-size: 16.5px; }
+.Room .top .right .btn-call { font-size: 17px; }
+.Room .top .right .btn-more { font-size: 18px; }
+.Room .top .options { top: 70px; right: 6px; border-radius: 18px; }
+@media (max-width: 400px) {
+  .Room .top .left .user .img, .Room .top .left .user .img img { width: 40px; height: 40px; }
+  .Room .top .left .user { gap: 9px; }
+  .Room .top .left .user .names .uname { font-size: 15.5px; }
+  .Room .top .left .user .names .dname { font-size: 12px; }
+  .Room .top .right .btn { flex-basis: 34px; width: 34px; }
+  .Room .top .left .btn-back { flex-basis: 34px; width: 34px; }
+}
