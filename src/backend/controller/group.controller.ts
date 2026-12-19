@@ -219,10 +219,12 @@ export function getGlobalChats(uid: string): IRepTempB {
   const data: IChatsF = {
     u: users,
     r: convertGroup("696969"),
-    m: Object.keys(chatsdb).map((msgkey) => {
-      const rawData = chatsdb[msgkey]
-      return normalizeMessage(msgkey, rawData)
-    })
+    m: Object.keys(chatsdb)
+      .filter((msgkey) => !(chatsdb[msgkey].h || []).includes(uid))
+      .map((msgkey) => {
+        const rawData = chatsdb[msgkey]
+        return normalizeMessage(msgkey, rawData)
+      })
   }
 
   return { code: 200, data }

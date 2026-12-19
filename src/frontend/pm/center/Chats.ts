@@ -16,6 +16,7 @@ import NearbyUsers from "../parts/chats/NearbyUsers"
 import { refreshNearbyIfEnabled } from "../../manager/nearby"
 import { chatPref, saveChatPref, ChatPrefAction } from "../../manager/chatPrefs"
 import { hasChatPin, isChatLocked, lockChatRoom, promptCreateChatPin, promptVerifyChatPin, unlockChatRoom } from "../../manager/chatLock"
+import { confirmAndClearChat } from "../../manager/clearChat"
 import notip from "../../helper/notip"
 import FolderAPI from "../props/chats/FolderAPI"
 import noMessage from "../../helper/noMessage"
@@ -266,6 +267,7 @@ export default class Chats implements PrimaryClass {
       <button type="button" class="chat-action-btn" data-action="${pref.pin ? "unpin" : "pin"}"><span class="chat-action-icon tone-violet"><i class="fa-solid fa-thumbtack"></i></span><span><b>${pref.pin ? "Lepas Sematan" : "Sematkan"}</b><small>${pref.pin ? "Kembalikan ke urutan biasa" : "Selalu tampil di urutan atas"}</small></span></button>
       <button type="button" class="chat-action-btn" data-action="${pref.archive ? "unarchive" : "archive"}"><span class="chat-action-icon tone-green"><i class="fa-solid fa-box-archive"></i></span><span><b>${pref.archive ? "Buka Arsip" : "Arsipkan"}</b><small>${pref.archive ? "Kembalikan ke daftar utama" : "Sembunyikan dari daftar utama"}</small></span></button>
       <button type="button" class="chat-action-btn" data-action="chatlock"><span class="chat-action-icon tone-amber"><i class="fa-solid ${isChatLocked(card.id) ? "fa-lock-open" : "fa-lock"}"></i></span><span><b>${isChatLocked(card.id) ? "Buka Kunci Chat" : "Kunci Chat"}</b><small>${isChatLocked(card.id) ? "Hapus kunci PIN dari chat ini" : "Wajib PIN untuk membuka chat ini"}</small></span></button>
+      <button type="button" class="chat-action-btn" data-action="clear"><span class="chat-action-icon tone-violet"><i class="fa-solid fa-broom"></i></span><span><b>Bersihkan Chat</b><small>Semua pesan hilang dari tampilan kamu</small></span></button>
       <button type="button" class="chat-action-btn danger" data-action="delete"><span class="chat-action-icon tone-red"><i class="fa-solid fa-trash"></i></span><span><b>Hapus Chat</b><small>Hanya hilang dari daftar kamu</small></span></button>
     </div>`
     const title = overlay.querySelector("h2") as HTMLHeadingElement
@@ -291,6 +293,26 @@ export default class Chats implements PrimaryClass {
             lockChatRoom(card.id)
             card.refreshLock()
             notip({ ic: "lock", a: "Chat terkunci", b: "Masukkan PIN untuk membukanya lagi.", c: "5" })
+          }
+          return
+        }
+        if (rawAction === "clear") {
+          // Chat terkunci wajib PIN dulu sebelum bisa dibersihkan.
+          if (isChatLocked(card.id)) {
+            const ok = await promptVerifyChatPin(card.data.long || card.data.short, card.data.image, card.data.type === "group" ? "group" : "user")
+            if (!ok) return
+          }
+          const cleared = await confirmAndClearChat({
+            roomId: card.id,
+            roomType: card.data.type === "group" ? "group" : "user",
+            roomdata: card.data,
+            users: card.users
+          })
+          if (cleared) {
+            card.refreshLock()
+            this.sortCards()
+            this.applyChatFilter()
+            this.folders.entries.forEach((folder) => folder.updateUnread())
           }
           return
         }

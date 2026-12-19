@@ -317,6 +317,14 @@ function getAllOnlineUsers(): string[] {
   return usr
 }
 
+// Bersihkan Chat: sederhana, satu konfirmasi di frontend, lalu semua
+// pesan hilang dari tampilan pengguna yang membersihkan saja. Setiap
+// pesan ditandai h=[uid] (mekanisme yang sama dengan hapus log
+// panggilan) sehingga server tidak lagi mengirimnya ke pengguna ini —
+// tetap bersih setelah relog/ganti perangkat — sementara lawan bicara
+// dan anggota grup lain tetap punya pesannya. Pengguna tetap berada di
+// chat/grup; pesan baru setelah ini masuk normal. Berlaku chat
+// pribadi, grup (semua anggota, bukan hanya pemilik), dan Global.
 export function clearHistory(uid: string, room_type: string, room_id: string): IRepTempB {
   if (room_id === RikAIRoom.id) return clearAIChat(uid)
   const cdb = db.ref.c
@@ -329,31 +337,23 @@ export function clearHistory(uid: string, room_type: string, room_id: string): I
 
   if (!ckey) return { code: 400 }
 
-  if (room_type === "group" && cdb[ckey].o !== uid) return { code: 403, msg: "GRPS_OWNER_FEATURE" }
-  if (room_id === "696969") return { code: 403, msg: "GRPS_OWNER_FEATURE" }
-  if (!cdb[ckey].c) return { code: 200 }
-
-  const roompath = "./dist/stg/room"
-  const mediapath = `${roompath}/${cdb[ckey].c}`
-  const dbpath = "./dist/db/room"
-  const chatpath = `./dist/db/room/${cdb[ckey].c}.json`
-
-  if (fs.existsSync(roompath) || cdb[ckey].c || fs.existsSync(mediapath)) {
-    fs.rmSync(mediapath, { recursive: true, force: true })
-  }
-
-  if (fs.existsSync(dbpath) && cdb[ckey].c && fs.existsSync(chatpath)) {
-    fs.rmSync(chatpath, { recursive: true, force: true })
-  }
-
-  cdb[ckey].u.forEach((usr) => {
-    zender(uid, usr, "clearhistory", { roomid: cdb[ckey].t === "user" ? uid : ckey })
+  const filekey = cdb[ckey].c || ckey
+  const dbOld = (db.fileGet(filekey, "room") || {}) as IMessageKeyB
+  let cleared = 0
+  Object.keys(dbOld).forEach((mid) => {
+    const msg = dbOld[mid]
+    if (!msg.h) msg.h = []
+    if (!msg.h.includes(uid)) {
+      msg.h.push(uid)
+      cleared++
+    }
   })
+  if (cleared) db.fileSet(filekey, "room", dbOld)
 
-  db.fileSet(cdb[ckey].c, "room", {})
-  db.save("c")
+  // Sesi lain milik pengguna yang sama ikut bersih saat itu juga.
+  zender(uid, uid, "clearhistory", { roomid: cdb[ckey].t === "user" ? room_id : ckey, force: true })
 
-  return { code: 200 }
+  return { code: 200, data: { cleared } }
 }
 
 // Hapus log panggilan untuk user ini saja: pesan call ditandai h=[uid]
