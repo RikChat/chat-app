@@ -61,7 +61,8 @@ a{-webkit-tap-highlight-color:transparent}
 .rfc-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);padding:7px 15px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.14em;color:#e9d5ff;backdrop-filter:blur(10px)}
 .rfc-badge i{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 12px #4ade80;animation:rfcPulse 1.8s infinite}
 @keyframes rfcPulse{0%,100%{opacity:1}50%{opacity:.35}}
-.rfc-hero h1{font-size:clamp(44px,7.2vw,78px);line-height:.98;letter-spacing:-.035em;margin:22px 0 20px;font-weight:900}
+.rfc-hero h1{font-size:clamp(44px,7.2vw,78px);}
+.rfc-hero h1.rfc-name{font-size:clamp(30px,10vw,68px);white-space:nowrap;line-height:.98;letter-spacing:-.035em;margin:22px 0 20px;font-weight:900}
 .rfc-grad{background:linear-gradient(94deg,#c4b5fd 0%,#e879f9 46%,#60a5fa 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .rfc-hero p.rfc-lead{font-size:18px;color:#cfc6f5;max-width:560px;margin:0 0 30px}
 .rfc-hero p.rfc-lead strong{color:#fff}
@@ -155,6 +156,7 @@ a{-webkit-tap-highlight-color:transparent}
  .rfc-dev{grid-template-columns:1fr;text-align:center;justify-items:center;padding:34px 24px;gap:24px}
  .rfc-dev-links{justify-content:center}
  .rfc-hero h1{font-size:42px}
+ .rfc-hero h1.rfc-name{font-size:min(10vw,42px)}
  .rfc-cta{flex-direction:column}
  .rfc-cta .rfc-btn{width:100%}
  .rfc-cta .rfc-btn{flex:1;justify-content:center;padding:16px 14px}
@@ -182,7 +184,7 @@ a{-webkit-tap-highlight-color:transparent}
 <section class="rfc-hero"><div class="rfc-wrap rfc-hero-grid">
 <div>
 <span class="rfc-badge rfc-reveal"><i></i>TENTANG PENGEMBANG</span>
-<h1 class="rfc-reveal rfc-d1">Thoriq<br/><span class="rfc-grad">Ichsani</span></h1>
+<h1 class="rfc-reveal rfc-d1 rfc-name">Thoriq <span class="rfc-grad">Ichsani</span></h1>
 <p class="rfc-lead rfc-reveal rfc-d2">Pengembang resmi <strong>Rik Free Chat</strong>, aplikasi chatting Indonesia yang dibuat dan dikembangkan secara mandiri dari <strong>Temanggung, Jawa Tengah, Indonesia</strong>.</p>
 <div class="rfc-cta rfc-reveal rfc-d3">
 <a class="rfc-btn rfc-btn-main" href="/app">Buka Rik Free Chat →</a>
