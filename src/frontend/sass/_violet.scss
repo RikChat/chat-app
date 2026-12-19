@@ -3714,3 +3714,35 @@ img { content-visibility:auto; }
   .optmenu.msg-optmenu { width:calc(100vw - 24px); }
   .optmenu.msg-optmenu .reaction-pick { height:44px; font-size:22px; }
 }
+
+// Tekan lama gaya WhatsApp iOS 19 Des: latar blur, pesan terangkat,
+// bar reaction melayang, menu kartu membulat. Blur hanya saat menu terbuka.
+.msg-ios-backdrop { background:rgba(24,12,52,.34); backdrop-filter:blur(16px) saturate(150%); -webkit-backdrop-filter:blur(16px) saturate(150%); animation:msg_ios_fade .2s ease; }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  .msg-ios-backdrop { background:rgba(24,12,52,.62); }
+}
+.msg-ios-stage { position:fixed; z-index:999; display:flex; flex-direction:column; gap:8px; box-sizing:border-box; animation:msg_ios_in .22s cubic-bezier(.2,.9,.25,1.15); }
+.msg-ios-stage.out { opacity:0; transform:scale(.94) translateY(6px); transition:opacity .18s ease,transform .18s ease; }
+@keyframes msg_ios_fade { from { opacity:0; } to { opacity:1; } }
+@keyframes msg_ios_in { from { opacity:0; transform:scale(.92) translateY(10px); } to { opacity:1; transform:none; } }
+.msg-ios-reactions { align-self:flex-start; display:flex; gap:2px; padding:6px 8px; border-radius:999px; background:var(--glass-bg-strong,rgba(255,255,255,.92)); backdrop-filter:blur(18px) saturate(170%); -webkit-backdrop-filter:blur(18px) saturate(170%); border:.5px solid var(--glass-border,rgba(0,0,0,.08)); box-shadow:0 16px 38px rgba(43,22,110,.30); }
+.msg-ios-stage.mine .msg-ios-reactions { align-self:flex-end; }
+.msg-ios-reactions .reaction-pick { width:42px; height:42px; border:0; border-radius:999px; background:transparent; font-size:25px; line-height:1; cursor:pointer; transition:transform .14s ease,background .14s ease; }
+.msg-ios-reactions .reaction-pick:hover { transform:scale(1.16) translateY(-2px); }
+.msg-ios-reactions .reaction-pick:active { transform:scale(1.28); }
+.msg-ios-reactions .reaction-pick.active { background:var(--violet); box-shadow:0 6px 16px rgba(124,58,237,.40); }
+.msg-ios-clone { position:static !important; height:auto !important; min-height:0 !important; background:none !important; pointer-events:none; }
+.msg-ios-clone .mid,.msg-ios-clone .chatlist { position:static !important; height:auto !important; overflow:visible !important; padding:0 !important; margin:0 !important; background:none !important; }
+.msg-ios-clone .card.msg-ios-lifted { margin:0 !important; content-visibility:visible !important; transform:scale(1.02); filter:drop-shadow(0 18px 28px rgba(24,8,64,.38)); }
+.msg-ios-clone .card.msg-ios-lifted .field { box-shadow:0 14px 34px rgba(43,22,110,.32); }
+.msg-ios-menu { position:static !important; align-self:flex-start; width:min(300px,100%); max-width:100%; overflow-y:auto; animation:none; }
+.msg-ios-stage.mine .msg-ios-menu { align-self:flex-end; }
+@media (max-width:380px) {
+  .msg-ios-reactions { padding:5px 6px; }
+  .msg-ios-reactions .reaction-pick { width:39px; height:39px; font-size:23px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .msg-ios-backdrop,.msg-ios-stage { animation:none; }
+  .msg-ios-stage.out { transition:none; }
+  .msg-ios-clone .card.msg-ios-lifted { transform:none; }
+}

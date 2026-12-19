@@ -68,6 +68,8 @@ export default class MessageBuilder {
   private sendStatus?: HTMLDivElement | null
   private optmenu: HTMLDivElement
   private optBackdrop?: HTMLDivElement
+  private optStage?: HTMLDivElement
+  private optPrevOverflow?: string
   private optCleanup?: () => void
   private reactionsEl?: HTMLDivElement
   private locationEl?: HTMLDivElement
@@ -534,46 +536,66 @@ export default class MessageBuilder {
     this.clickListener()
   }
   private positionOptmenu(): void {
-    if (!this.optmenu) return
-    const rect = this.field.getBoundingClientRect()
-    const menu = this.optmenu
-    menu.style.visibility = "hidden"
-    menu.style.left = "12px"
-    menu.style.top = "12px"
-    const width = menu.offsetWidth
-    const height = menu.offsetHeight
+    if (!this.optStage) return
+    const stage = this.optStage
+    const rect = this.el.getBoundingClientRect()
+    const fieldRect = this.field.getBoundingClientRect()
     const margin = 12
+    const gap = 8
     const mine = this.user.id === db.me.id
-    let left = mine ? rect.right - width : rect.left
-    left = Math.max(margin, Math.min(left, window.innerWidth - width - margin))
-    // Utamakan di atas bubble; bila tidak muat, di bawah bubble.
-    // Selalu dijepit di dalam layar, termasuk di atas composer.
-    let top = rect.top - height - 8
-    if (top < margin) top = rect.bottom + 8
-    top = Math.max(margin, Math.min(top, window.innerHeight - height - margin))
-    menu.style.left = `${left}px`
-    menu.style.top = `${top}px`
-    menu.style.visibility = ""
+    const stageWidth = Math.min(window.innerWidth - margin * 2, Math.max(268, rect.width))
+    stage.style.width = `${stageWidth}px`
+    stage.style.visibility = "hidden"
+    stage.style.left = `${margin}px`
+    stage.style.top = `${margin}px`
+    const reaction = stage.querySelector(".msg-ios-reactions") as HTMLDivElement | null
+    const menu = stage.querySelector(".msg-ios-menu") as HTMLDivElement | null
+    // Menu tidak boleh mendorong stage keluar layar: batasi tingginya,
+    // sisanya bisa digulir di dalam kartu menu.
+    if (menu) {
+      const cloneH = (stage.querySelector(".msg-ios-clone") as HTMLDivElement | null)?.offsetHeight || 0
+      const reactionH = reaction ? reaction.offsetHeight + gap : 0
+      const roomForMenu = window.innerHeight - margin * 2 - reactionH - cloneH - gap
+      menu.style.maxHeight = `${Math.max(132, Math.min(420, roomForMenu))}px`
+    }
+    const stageHeight = stage.offsetHeight
+    let left = mine ? rect.right - stageWidth : rect.left
+    left = Math.max(margin, Math.min(left, window.innerWidth - stageWidth - margin))
+    // Kloning pesan diusahakan sejajar posisi aslinya; reaction di atasnya.
+    // Dekat tepi atas/bawah stage digeser utuh, tidak ada yang terpotong.
+    const reactionH = reaction ? reaction.offsetHeight + gap : 0
+    let top = fieldRect.top - reactionH
+    top = Math.max(margin, Math.min(top, window.innerHeight - stageHeight - margin))
+    stage.style.left = `${left}px`
+    stage.style.top = `${top}px`
+    stage.style.transformOrigin = mine ? "88% 30%" : "12% 30%"
+    stage.style.visibility = ""
   }
   private renderOptmenu(...args: MessageOptionType[]): void {
     if (this.optLocked) return
     if (this.optmenu && document.body.contains(this.optmenu)) return
-    document.querySelectorAll(".msg-menu-backdrop,.optmenu.msg-optmenu").forEach((el) => el.remove())
-    this.optmenu = kel("div", "optmenu msg-optmenu")
+    document.querySelectorAll(".msg-menu-backdrop,.msg-ios-stage,.optmenu.msg-optmenu").forEach((el) => el.remove())
+    this.optmenu = kel("div", "optmenu msg-optmenu msg-ios-menu")
     this.optmenu.setAttribute("role", "menu")
     this.room.opt = this.optmenu
-    this.optBackdrop = kel("div", "msg-menu-backdrop")
+    const mine = this.user.id === db.me.id
+    this.optStage = kel("div", mine ? "msg-ios-stage mine" : "msg-ios-stage")
+    this.optBackdrop = kel("div", "msg-menu-backdrop msg-ios-backdrop")
     const onKey = (event: KeyboardEvent): void => { if (event.key === "Escape") void this.closeOptmenu() }
     const onResize = (): void => void this.closeOptmenu()
+    // Kunci gulir chat selama overlay terbuka, seperti WhatsApp iOS.
+    this.optPrevOverflow = this.room.field.html.style.overflow
+    this.room.field.html.style.overflow = "hidden"
     this.optCleanup = () => {
       document.removeEventListener("keydown", onKey)
       window.removeEventListener("resize", onResize)
-      this.room.field.html.removeEventListener("scroll", onResize)
+      this.room.field.html.style.overflow = this.optPrevOverflow || ""
+      this.optPrevOverflow = undefined
     }
     document.addEventListener("keydown", onKey)
     window.addEventListener("resize", onResize)
-    this.room.field.html.addEventListener("scroll", onResize, { passive: true })
     this.optBackdrop.onclick = () => void this.closeOptmenu()
+    this.optBackdrop.ontouchmove = (event) => event.preventDefault()
 
     const optConfig = { msg: this, room: this.room }
     const addOpt = (optype: MessageOptionType): void => {
@@ -584,7 +606,7 @@ export default class MessageBuilder {
     } else {
       const canReact = this.s.type !== "deleted" && this.s.type !== "call"
       if (canReact) {
-        const reactionRow = kel("div", "reaction-row")
+        const reactionRow = kel("div", "reaction-row msg-ios-reactions")
         const mine = Object.entries(this.s.reactions || {}).find(([, users]) => users.includes(db.me.id))?.[0]
         ;["❤️", "😂", "😮", "😢", "👍", "🙏"].forEach((emoji) => {
           const btn = kel("button", emoji === mine ? "reaction-pick active" : "reaction-pick", { e: emoji }) as HTMLButtonElement
@@ -594,7 +616,7 @@ export default class MessageBuilder {
           btn.onclick = (event) => { event.stopPropagation(); void this.closeOptmenu(); void this.react(emoji) }
           reactionRow.append(btn)
         })
-        this.optmenu.append(reactionRow)
+        this.optStage?.append(reactionRow)
       }
       const info = kel("div", "msg-menu-info")
       const who = this.user.id === db.me.id ? "Pesan kamu" : this.user.displayname || this.user.username
@@ -613,7 +635,28 @@ export default class MessageBuilder {
       if (this.user.id === db.me.id && this.s.type !== "deleted") addOpt("delete")
       if (!this.optmenu.children.length) { this.optCleanup(); delete this.room.opt; return }
     }
-    document.body.append(this.optBackdrop, this.optmenu)
+    // Kloning pesan terangkat di atas blur. Konteks Room/mid/chatlist
+    // dipertahankan agar gaya bubble persis sama; interaksi dimatikan.
+    const cloneRoom = kel("div", "Room msg-ios-clone")
+    const cloneMid = kel("div", "mid")
+    const cloneList = kel("div", "chatlist")
+    const clone = this.el.cloneNode(true) as HTMLDivElement
+    clone.classList.add("msg-ios-lifted")
+    clone.querySelectorAll("video,audio").forEach((media) => {
+      const m = media as HTMLMediaElement
+      m.removeAttribute("controls"); m.pause()
+    })
+    clone.querySelectorAll("button,a,input").forEach((node) => node.setAttribute("tabindex", "-1"))
+    cloneList.append(clone); cloneMid.append(cloneList); cloneRoom.append(cloneMid)
+    // Urutan iOS: bar reaction, pesan terangkat, kartu menu.
+    const reactionEl = this.optStage.querySelector(".msg-ios-reactions")
+    if (reactionEl) reactionEl.after(cloneRoom)
+    else this.optStage.append(cloneRoom)
+    this.optStage.append(this.optmenu)
+    this.optStage.onclick = (event) => {
+      if (event.target === this.optStage || cloneRoom.contains(event.target as Node)) void this.closeOptmenu()
+    }
+    document.body.append(this.optBackdrop, this.optStage)
     this.positionOptmenu()
   }
   async closeOptmenu(): Promise<void> {
@@ -623,14 +666,16 @@ export default class MessageBuilder {
     this.optCleanup = undefined
     const menu = this.optmenu
     const backdrop = this.optBackdrop
+    const stage = this.optStage
     this.optBackdrop = undefined
-    if (menu && document.body.contains(menu)) {
-      menu.classList.add("out")
+    this.optStage = undefined
+    if (stage && document.body.contains(stage)) {
+      stage.classList.add("out")
       backdrop?.classList.add("out")
-      await modal.waittime(160)
-      menu.remove()
+      await modal.waittime(180)
+      stage.remove()
       backdrop?.remove()
-    } else backdrop?.remove()
+    } else { menu?.remove(); backdrop?.remove() }
     if (this.room.opt === menu) delete this.room.opt
     this.optLocked = false
   }
