@@ -92,6 +92,51 @@ export async function getMe(uid: string): Promise<IRepTempB> {
   return { code: 200, data: data }
 }
 
+
+// State untuk klien polling (SapaRik): me + daftar chat TANPA membuat
+// sesi socket baru, supaya tidak menutup sesi Rik Free Chat pengguna
+// yang sama (isUser memicu ForceClose di tab lain).
+export async function getState(uid: string): Promise<IRepTempB> {
+  const udb = db.ref.u[uid]
+  if (!udb) return { code: 400 }
+  const stored = await loadProfilePhoto(uid)
+  if (stored && stored.img !== udb.img) {
+    udb.img = stored.img
+    udb.imgData = stored.imgData
+    db.save("u")
+  }
+  const meData: MeDB = {
+    id: udb.id,
+    username: udb.uname as string,
+    displayname: udb.dname as string,
+    image: udb.img,
+    bio: udb.bio,
+    mood: udb.mood,
+    badges: udb.b,
+    admin: Boolean(udb.admin),
+    chatPrefs: udb.chatPrefs || {}
+  }
+  if (udb.req && udb.req.length >= 1) {
+    meData.req = udb.req.map((userid) => getUser(uid, userid))
+  }
+  const cdb = db.ref.c
+  const chats: IChatsF[] = Object.keys(cdb)
+    .filter((k) => cdb[k].u.find((usr) => usr === uid) && (cdb[k].c || cdb[k].f === 1))
+    .map((k) => {
+      const chatFile = db.fileGet(cdb[k].c as string, "room") || {}
+      const isUser = cdb[k].t === "user"
+      const rdb: IRoomDataF = isUser ? convertUser(cdb[k].u.find((usr) => usr !== uid) as string) : convertGroup(k)
+      return {
+        u: cdb[k].u.map((usr) => getUser(uid, usr)),
+        m: Object.keys(chatFile)
+          .filter((msgkey) => !(chatFile[msgkey].h || []).includes(uid))
+          .map((msgkey) => normalizeMessage(msgkey, chatFile[msgkey])),
+        r: rdb
+      }
+    })
+  return { code: 200, data: { me: meData, c: chats } }
+}
+
 export function setUsername(uid: string, s: { uname: string }): IRepTempB {
   const udb = db.ref.u[uid]
   if (udb.lu && udb.lu > Date.now()) return { code: 429, msg: "ACC_FAIL_UNAME_COOLDOWN", data: { timestamp: udb.lu } }

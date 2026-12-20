@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from "express"
-import { clearHistory, delCallLog, delMessage, forwardMessage, reactMessage, sendMessage, updateLiveLocation } from "../controller/room.controller"
+import { clearHistory, delCallLog, delMessage, forwardMessage, markRoomRead, reactMessage, sendMessage, updateLiveLocation } from "../controller/room.controller"
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 import {} from "../../frontend/types/room.types"
@@ -19,6 +19,12 @@ router.post("/sendMessage/:chat_type/:chat_id", express.json({ limit: "10mb" }),
   const setroom = rep(await sendMessage(req.user?.id as string, chat_id, chat_type as "user" | "group", req.body))
   res.status(setroom.code).json(setroom)
   return
+})
+router.post("/read/:chat_type/:chat_id", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
+  const { chat_type, chat_id } = req.params as { [key: string]: string }
+  if (chat_type !== "user" && chat_type !== "group") return res.status(404).json({ ok: false, msg: "ROOM_TYPE_NOT_FOUND" })
+  const result = rep(markRoomRead(req.user?.id as string, chat_id, chat_type as "user" | "group"))
+  res.status(result.code).json(result)
 })
 router.post("/delMessage/:chat_type/:chat_id/:message_id", express.json({ limit: "100KB" }), (req: Request, res: Response) => {
   if (req.params.chat_type !== "user" && req.params.chat_type !== "group") {

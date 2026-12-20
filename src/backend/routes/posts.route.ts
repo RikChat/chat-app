@@ -1,15 +1,22 @@
 import express, { Router, Request, Response } from "express"
 import { rep } from "../main/helper"
-import { deleteComment, deletePost, getAllComments, getPosts, setNewComment, uploadPost } from "../controller/posts.controller"
+import { deleteComment, deletePost, getAllComments, getPosts, setNewComment, togglePostLike, uploadPost } from "../controller/posts.controller"
 import { cdUser, isUser } from "../main/middlewares"
 
 const router: Router = express.Router()
 
 router.use(isUser, cdUser)
 
-router.post("/new-post", express.json({ limit: "10MB" }), (req: Request, res: Response) => {
-  const newPost = rep(uploadPost(req.user?.id as string, req.body))
+router.post("/new-post", express.json({ limit: "10MB" }), async (req: Request, res: Response) => {
+  const newPost = rep(await uploadPost(req.user?.id as string, req.body))
   res.status(newPost.code).json(newPost)
+  return
+})
+
+router.post("/like/:postid", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
+  const { postid } = req.params as { [key: string]: string }
+  const result = rep(togglePostLike(req.user?.id as string, postid))
+  res.status(result.code).json(result)
   return
 })
 

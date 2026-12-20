@@ -74,6 +74,8 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
         (req.path === "/x/auth/isUser" ||
           req.path === "/x/room/get-global" ||
           req.path === "/x/stories" ||
+          req.path === "/x/posts" ||
+          req.path === "/x/account/state" ||
           req.path.startsWith("/x/channels") ||
           req.path === "/x/notifications/events" ||
           req.path.startsWith("/file/story/"))) ||
@@ -156,6 +158,14 @@ app.get("/x/version", (_req: Request, res: Response) => {
 
 app.get("/app", (req: Request, res: Response) => {
   res.render("app")
+  return
+})
+
+// SapaRik: aplikasi chat kedua (feed momen) di server/akun yang sama
+// dengan Rik Free Chat, permukaan dan paket Android terpisah.
+app.get("/saparik", (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate")
+  res.sendFile(path.join(projectRoot, "public", "saparik.html"))
   return
 })
 

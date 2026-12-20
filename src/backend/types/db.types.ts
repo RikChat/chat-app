@@ -113,7 +113,7 @@ export interface PostCommentKeyObject {
 export interface Post {
   u: string
   ts: number
-  img: string
+  img?: string
   l?: string[]
   txt?: string
   c?: PostCommentKeyObject

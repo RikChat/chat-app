@@ -503,3 +503,28 @@ export function updateLiveLocation(uid: string, room_id: string, room_type: TRoo
   onlineUsers.forEach((usr) => zender(uid, usr, "locationmessage", dataZender))
   return { code: 200, data: dataRep }
 }
+
+// Tandai semua pesan masuk di room sebagai dibaca (versi HTTP dari
+// event socket readAllMessages, untuk klien polling seperti SapaRik).
+export function markRoomRead(uid: string, room_id: string, room_type: "user" | "group"): IRepTempB {
+  const cdb = db.ref.c
+  const chatkey =
+    room_type === "user"
+      ? Object.keys(cdb).find((k) => cdb[k].t === "user" && cdb[k].u.includes(uid) && cdb[k].u.includes(room_id))
+      : Object.keys(cdb).find((k) => cdb[k].t === "group" && k === room_id && cdb[k].u.includes(uid))
+  if (!chatkey) return { code: 200, data: { ok: true } }
+  const dbOld = (db.fileGet(chatkey, "room") || {}) as IMessageKeyB
+  let changed = false
+  Object.keys(dbOld).forEach((k) => {
+    if (dbOld[k].u !== uid && !(dbOld[k].w || []).includes(uid)) {
+      if (!dbOld[k].w) dbOld[k].w = []
+      dbOld[k].w!.push(uid)
+      changed = true
+    }
+  })
+  if (changed) {
+    db.fileSet(chatkey, "room", dbOld)
+    cdb[chatkey].u.forEach((usr) => zender(uid, usr, "readAllMessages", { roomid: room_type === "user" ? uid : room_id }))
+  }
+  return { code: 200, data: { ok: true } }
+}

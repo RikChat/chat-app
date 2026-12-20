@@ -113,7 +113,7 @@ const socketMessage: TSocketHandlerB = {
     if (!db.ref.p[postid].l) {
       db.ref.p[postid].l = []
     }
-    db.ref.p[postid].l.push(uid)
+    if (!db.ref.p[postid].l.includes(uid)) db.ref.p[postid].l.push(uid)
     db.save("p")
     zenderGlobal(uid, "postupdate", { postid })
   },

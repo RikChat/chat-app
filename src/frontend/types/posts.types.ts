@@ -11,7 +11,7 @@ export interface IPostF {
   id: string
   user: IUserF
   ts: number
-  img: string
+  img?: string
   text?: string
   likes: number
   comments: number
@@ -22,8 +22,8 @@ export type TPostsF = IPostF[]
 export type TCommentsF = ICommentF[]
 
 export interface IPostB {
-  file: string
-  name: string
+  file?: string
+  name?: string
   text?: string | null
 }
 

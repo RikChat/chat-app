@@ -59,6 +59,8 @@ export default class PostCard {
     this.el.append(euser)
   }
   private async renMedia(): Promise<void> {
+    // Momen teks saja (dari SapaRik) tidak punya foto.
+    if (!this.post.img) return
     const media = kel("div", "media")
     this.el.append(media)
     const mediaPreloader = kel("div", "preloader")

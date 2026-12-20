@@ -43,8 +43,9 @@ router.post("/verify", (req: Request, res: Response) => {
 })
 
 router.get("/logout", (req: Request, res: Response) => {
+  const target = req.query.redirect === "/saparik" ? "/saparik" : "/app"
   req.session.destroy(() => {
-    res.redirect("/app")
+    res.redirect(target)
     return
   })
 })

@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from "express"
-import { hideNearby, nearbyUsers, setBio, setChatPref, setDisplayname, setImg, setMood, setUsername } from "../controller/account.controller"
+import { getState, hideNearby, nearbyUsers, setBio, setChatPref, setDisplayname, setImg, setMood, setUsername } from "../controller/account.controller"
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 import validate from "../main/validate"
@@ -52,6 +52,11 @@ router.post("/set-img", express.json({ limit: "10MB" }), async (req: Request, re
     res.status(500).json(rep({ code: 500, msg: "ERROR" }))
   }
   return
+})
+
+router.get("/state", async (req: Request, res: Response) => {
+  const result = rep(await getState(<string>req.user?.id))
+  res.status(result.code).json(result)
 })
 
 // Presence: heartbeat frontend tiap 20 detik + polling status teman.

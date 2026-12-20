@@ -2,6 +2,7 @@ import express, { Request, Response, Router } from "express"
 import { groupFile, langFile, postFile, roomFile, roomFileData, userFile, userImageData } from "../controller/file.controller"
 import { storyFile, storyFileData } from "../controller/stories.controller"
 import { channelFile, channelFileData } from "../controller/channels.controller"
+import { loadPostMedia } from "../controller/posts.controller"
 import { isUser } from "../main/middlewares"
 import { loadProfilePhoto } from "../main/profileStore"
 
@@ -118,11 +119,19 @@ router.get("/media/:roomtype/:roomid/:filename", async (req: Request, res: Respo
   res.setHeader("Content-Length", String(data.buffer.length))
   res.send(data.buffer)
 })
-router.get("/post/:postid/:postimg", (req: Request, res: Response) => {
+router.get("/post/:postid/:postimg", async (req: Request, res: Response) => {
   const { postid, postimg } = req.params as { [key: string]: string }
   const file = postFile(postid, postimg)
   if (file) {
     res.sendFile(file, { root: "./" })
+    return
+  }
+  // Foto momen permanen dari kv (file lokal hilang saat instance berganti).
+  const data = await loadPostMedia(postid, postimg)
+  if (data) {
+    res.setHeader("Content-Type", data.mime)
+    res.setHeader("Cache-Control", "private, max-age=86400")
+    res.send(data.buffer)
     return
   }
   res.sendStatus(404)
