@@ -39,6 +39,7 @@ function pub(u, me) {
   return {
     id: u.id, username: u.username, name: u.name, gender: u.gender, city: u.city || "",
     bio: u.bio || "", hue: u.hue, online: now() - (u.lastSeen || 0) < 300000,
+    photo: u.photoV ? "https://chat-app-sigma-pearl.vercel.app/api/nearby-photo?id=" + u.id + "&v=" + u.photoV : null,
     lastSeen: u.lastSeen || 0, distanceKm,
   };
 }
@@ -54,6 +55,28 @@ async function auth(body) {
   return getJSON(U(s.userId));
 }
 async function touch(u) { u.lastSeen = now(); await setJSON(U(u.id), u); }
+
+const APP_VERSION = "1.2.0";
+const ANNOUNCEMENTS = [{
+  version: APP_VERSION, ts: 1797741600000,
+  title: "Fitur baru di RikChat Nearby " + APP_VERSION,
+  items: [
+    "Tampilan clear baru: bening putih tanpa warna gradien.",
+    "Foto profil: pasang, ganti, atau hapus foto profilmu.",
+    "Notifikasi: pesan baru, suka, dan komentar momen masuk ke tab Notifikasi.",
+    "Pemberitahuan update: info fitur terbaru muncul di sini setiap ada versi baru.",
+  ],
+}];
+async function pushNotif(toId, type, from, text, ref) {
+  if (!toId || toId === from.id) return;
+  const key = "nearby:notifs:" + toId;
+  const list = (await getJSON(key)) || [];
+  list.unshift({ id: rid(6), type, fromId: from.id, fromName: from.name,
+    fromPhoto: from.photoV ? "https://chat-app-sigma-pearl.vercel.app/api/nearby-photo?id=" + from.id + "&v=" + from.photoV : null,
+    fromHue: from.hue, text: String(text || "").slice(0, 140), ref: ref || null, ts: now(), read: false });
+  await setJSON(key, list.slice(0, 100));
+}
+const meOut = (u) => ({ ...pub(u), email: u.email, showNearby: u.showNearby, seenUpdate: u.seenUpdate || "", version: APP_VERSION });
 
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -91,7 +114,7 @@ module.exports = async (req, res) => {
       const idx = (await getJSON("nearby:index")) || [];
       if (!idx.includes(u.id)) { idx.push(u.id); await setJSON("nearby:index", idx); }
       const token = await makeSession(u.id);
-      return send(200, { ok: true, token, me: { ...pub(u), email: u.email, showNearby: u.showNearby } });
+      return send(200, { ok: true, token, me: meOut(u) });
     }
 
     if (op === "login") {
@@ -104,7 +127,7 @@ module.exports = async (req, res) => {
         return send(401, { error: "Username/Gmail atau kata sandi salah." });
       await touch(u);
       const token = await makeSession(u.id);
-      return send(200, { ok: true, token, me: { ...pub(u), email: u.email, showNearby: u.showNearby } });
+      return send(200, { ok: true, token, me: meOut(u) });
     }
 
     const me = await auth(body);
@@ -121,7 +144,7 @@ module.exports = async (req, res) => {
         if (body.city) me.city = String(body.city).slice(0, 40);
       }
       await touch(me);
-      return send(200, { ok: true, me: { ...pub(me), email: me.email, showNearby: me.showNearby } });
+      return send(200, { ok: true, me: meOut(me) });
     }
 
     if (op === "updateProfile") {
@@ -130,8 +153,18 @@ module.exports = async (req, res) => {
       if (body.bio !== undefined) me.bio = String(body.bio).trim().slice(0, 160);
       if (["pria", "wanita"].includes(body.gender)) me.gender = body.gender;
       if (typeof body.showNearby === "boolean") me.showNearby = body.showNearby;
+      if (body.photo !== undefined) {
+        if (body.photo === null) { await delKey("nearby:photo:" + me.id); me.photoV = 0; }
+        else {
+          const photo = String(body.photo);
+          if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo) || photo.length > 220000)
+            return send(400, { error: "Foto tidak valid atau terlalu besar, coba foto lain." });
+          await store("set", "nearby:photo:" + me.id, photo);
+          me.photoV = now();
+        }
+      }
       await touch(me);
-      return send(200, { ok: true, me: { ...pub(me), email: me.email, showNearby: me.showNearby } });
+      return send(200, { ok: true, me: meOut(me) });
     }
 
     if (op === "nearby") {
@@ -161,6 +194,7 @@ module.exports = async (req, res) => {
         row.last = text.slice(0, 80); row.ts = msg.ts; row.unread = (row.unread || 0) + unreadInc;
         await setJSON(ck, [row, ...list.filter((r) => r.peer !== other.id)].slice(0, 100));
       }
+      await pushNotif(peer.id, "message", me, text.slice(0, 100), me.id);
       await touch(me);
       return send(200, { ok: true, msg });
     }
@@ -212,7 +246,9 @@ module.exports = async (req, res) => {
     if (op === "momentLike" || op === "momentComment") {
       const m = await getJSON("nearby:moment:" + String(body.id || ""));
       if (!m) return send(404, { error: "Momen tidak ditemukan." });
+      let likedNow = false;
       if (op === "momentLike") {
+        likedNow = !m.likes.includes(me.id);
         m.likes = m.likes.includes(me.id) ? m.likes.filter((x) => x !== me.id) : [...m.likes, me.id];
       } else {
         const text = String(body.text || "").trim().slice(0, 300);
@@ -221,7 +257,29 @@ module.exports = async (req, res) => {
         m.comments = m.comments.slice(-100);
       }
       await setJSON("nearby:moment:" + m.id, m);
+      if (op === "momentLike" && likedNow) await pushNotif(m.author, "like", me, "menyukai momenmu", m.id);
+      if (op === "momentComment") await pushNotif(m.author, "comment", me, "mengomentari momenmu: " + String(body.text || "").slice(0, 80), m.id);
       return send(200, { ok: true, likes: m.likes.length, liked: m.likes.includes(me.id), comments: m.comments });
+    }
+
+    if (op === "notifications") {
+      const list = (await getJSON("nearby:notifs:" + me.id)) || [];
+      return send(200, { ok: true, notifications: list.slice(0, 50),
+        unread: list.filter((n) => !n.read).length,
+        announcements: ANNOUNCEMENTS, version: APP_VERSION, seenUpdate: me.seenUpdate || "" });
+    }
+    if (op === "notifRead") {
+      const key = "nearby:notifs:" + me.id;
+      const list = (await getJSON(key)) || [];
+      const ids = Array.isArray(body.ids) ? body.ids : null;
+      for (const n of list) if (!ids || ids.includes(n.id)) n.read = true;
+      await setJSON(key, list);
+      return send(200, { ok: true, unread: list.filter((n) => !n.read).length });
+    }
+    if (op === "dismissUpdate") {
+      me.seenUpdate = String(body.version || APP_VERSION).slice(0, 20);
+      await setJSON(U(me.id), me);
+      return send(200, { ok: true, seenUpdate: me.seenUpdate });
     }
 
     if (op === "block" || op === "report") {
