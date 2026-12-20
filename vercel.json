@@ -5,10 +5,17 @@
     "api/index.js": {
       "includeFiles": "{dist/bundle/**,views/**,public/**,src/backend/html/**}",
       "maxDuration": 300
+    },
+    "api/nearby.js": {
+      "maxDuration": 60
     }
   },
   "installCommand": "npm install",
   "rewrites": [
+    {
+      "source": "/api/nearby",
+      "destination": "/api/nearby.js"
+    },
     {
       "destination": "/api/index.js",
       "source": "/(.*)"
