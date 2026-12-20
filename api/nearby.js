@@ -38,7 +38,7 @@ function pub(u, me) {
   }
   return {
     id: u.id, username: u.username, name: u.name, gender: u.gender, city: u.city || "",
-    bio: u.bio || "", hue: u.hue, online: now() - (u.lastSeen || 0) < 90000,
+    bio: u.bio || "", hue: u.hue, online: now() - (u.lastSeen || 0) < 300000,
     lastSeen: u.lastSeen || 0, distanceKm,
   };
 }
@@ -137,13 +137,8 @@ module.exports = async (req, res) => {
     if (op === "nearby") {
       await touch(me);
       const idx = (await getJSON("nearby:index")) || [];
-      const people = [];
-      for (const id of idx) {
-        if (id === me.id || me.blocked.includes(id)) continue;
-        const u = await getJSON(U(id));
-        if (!u || u.showNearby === false || (u.blocked || []).includes(me.id)) continue;
-        people.push(pub(u, me));
-      }
+      const users = await Promise.all(idx.filter((id) => id !== me.id && !me.blocked.includes(id)).map((id) => getJSON(U(id))));
+      const people = users.filter((u) => u && u.showNearby !== false && !(u.blocked || []).includes(me.id)).map((u) => pub(u, me));
       people.sort((a, b) => (b.online - a.online) || ((a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9)) || (b.lastSeen - a.lastSeen));
       return send(200, { ok: true, people: people.slice(0, 100) });
     }
