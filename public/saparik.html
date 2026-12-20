@@ -182,6 +182,35 @@ svg.ic.sm{width:18px;height:18px}
 .loading{text-align:center;color:var(--muted);padding:44px 20px;font-size:15px}
 .spin{width:34px;height:34px;border:4px solid var(--soft);border-top-color:var(--orange);border-radius:50%;margin:0 auto 13px;animation:sp 0.8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* ---------- Upload foto (desain C2, bukan tombol mentah browser) ---------- */
+.field input.upload-input{padding:0;border:0;background:transparent}
+.upload-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.upload-picker{width:100%;display:flex;align-items:center;gap:13px;text-align:left;background:#FFFCF8;border:2px dashed #F0B27E;border-radius:18px;padding:15px 16px;color:var(--ink);min-height:72px}
+.upload-picker:active{background:var(--soft);border-color:var(--orange)}
+.upload-picker .up-ic{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--orange),var(--orange2));color:#fff;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 6px 16px rgba(249,115,22,.35)}
+.upload-picker .up-txt{flex:1;min-width:0}
+.upload-picker .up-txt b{display:block;font-size:15.5px}
+.upload-picker .up-txt small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.4}
+.upload-picker .up-cta{flex:none;background:var(--soft);color:var(--orange2);font-weight:800;font-size:13px;padding:9px 13px;border-radius:999px}
+.upload-preview{display:flex;gap:13px;align-items:center;background:#FFFCF8;border:1.5px solid var(--line);border-radius:18px;padding:12px}
+.upload-preview img{width:64px;height:64px;border-radius:14px;object-fit:cover;flex:none;background:var(--soft)}
+.upload-preview .up-meta{flex:1;min-width:0}
+.upload-preview .up-name{display:block;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upload-preview .up-ok{display:flex;align-items:center;gap:5px;color:#15803D;font-size:12.5px;font-weight:700;margin-top:3px}
+.upload-preview .up-ok svg{width:15px;height:15px}
+.upload-actions{display:flex;gap:8px;margin-top:10px}
+.upload-actions button{border:0;border-radius:999px;padding:8px 15px;font-weight:800;font-size:13px;background:var(--soft);color:var(--orange2);min-height:36px}
+.upload-actions button.danger{background:#FEF2F2;color:#DC2626}
+.room-compose{background:rgba(255,255,255,.96);border-top:1px solid var(--line)}
+.room-compose .room-form{border-top:0;background:transparent}
+.room-photo-preview{display:flex;gap:12px;align-items:center;margin:10px 12px 0;background:#FFFCF8;border:1.5px solid var(--line);border-radius:17px;padding:10px 12px}
+.room-photo-preview img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:var(--soft)}
+.room-photo-preview .up-meta{flex:1;min-width:0}
+.room-photo-preview .up-name{display:block;font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-photo-preview .up-ok{color:#15803D;font-size:12px;font-weight:700;margin-top:2px}
+.room-photo-preview .upload-actions{margin-top:0;flex:none;flex-direction:column;gap:6px}
+.room-photo-preview .upload-actions button{padding:7px 12px;min-height:32px}
+.room-photo-preview .upload-actions button.send-photo{background:linear-gradient(135deg,var(--orange),var(--orange2));color:#fff}
 @media (min-width:520px){#app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 </style>
 </head>
@@ -318,7 +347,108 @@ function avatar(user,size){
 }
 function verified(user){return user&&user.badges&&user.badges.includes(6)?' <span title="Terverifikasi" style="color:#0EA5E9;font-size:14px">●</span>':""}
 
-const S={me:null,chats:[],posts:[],storyGroups:[],tab:"beranda",room:null,openComments:new Set(),comments:{},feedLoadedAt:0,eventCursor:0,polling:false,authMode:"login",nearbyOn:false};
+/* ---------- Upload foto terdesain ---------- */
+function uploadFieldHTML(id,label,btnLabel,hint){
+ return '<div class="field"><label>'+esc(label)+'</label>'
+  +'<input id="'+id+'" class="upload-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true"/>'
+  +'<button type="button" class="upload-picker" data-upload-btn="'+id+'">'
+  +'<span class="up-ic">'+icon("camera")+'</span>'
+  +'<span class="up-txt"><b>'+esc(btnLabel)+'</b><small>'+esc(hint||"Ketuk untuk memilih foto dari galeri")+'</small></span>'
+  +'<span class="up-cta">Galeri</span></button>'
+  +'<div class="upload-preview hidden" data-upload-preview="'+id+'"><img alt="Pratinjau foto"/>'
+  +'<div class="up-meta"><span class="up-name"></span>'
+  +'<span class="up-ok">'+icon("check")+'Foto siap dikirim</span>'
+  +'<div class="upload-actions"><button type="button" data-upload-change="'+id+'">Ganti</button>'
+  +'<button type="button" class="danger" data-upload-remove="'+id+'">Hapus</button></div></div></div></div>';
+}
+function bindUpload(id){
+ const input=document.getElementById(id);if(!input)return;
+ const btn=document.querySelector('[data-upload-btn="'+id+'"]');
+ const prev=document.querySelector('[data-upload-preview="'+id+'"]');
+ const img=prev.querySelector("img"),name=prev.querySelector(".up-name");
+ let url="";
+ const show=file=>{
+  if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(file);img.src=url;name.textContent=file.name||"foto.jpg";
+  btn.classList.add("hidden");prev.classList.remove("hidden");
+ };
+ const clear=()=>{
+  input.value="";if(url)URL.revokeObjectURL(url);url="";img.removeAttribute("src");
+  prev.classList.add("hidden");btn.classList.remove("hidden");
+ };
+ btn.onclick=()=>input.click();
+ prev.querySelector("[data-upload-change]").onclick=()=>input.click();
+ prev.querySelector("[data-upload-remove]").onclick=clear;
+ input.onchange=()=>{const f=input.files[0];if(f)show(f);else clear()};
+}
+
+/* ---------- Suara notifikasi keras (WebAudio, nada buatan sendiri) ---------- */
+let audioCtx=null,lastChimeAt=0;
+window.__sapaSoundPlays=0;
+function unlockAudio(){
+ try{
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+ }catch(e){}
+}
+document.addEventListener("pointerdown",unlockAudio,{passive:true});
+document.addEventListener("keydown",unlockAudio);
+function playNotifSound(){
+ unlockAudio();
+ if(!audioCtx)return false;
+ const now=Date.now();
+ if(now-lastChimeAt<1200)return false;
+ lastChimeAt=now;
+ try{
+  const ctx=audioCtx,t0=ctx.currentTime+0.02;
+  const comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-14;comp.knee.value=18;comp.ratio.value=10;comp.attack.value=0.002;comp.release.value=0.22;
+  const master=ctx.createGain();master.gain.value=0.98;
+  comp.connect(master);master.connect(ctx.destination);
+  // Tiga nada cerah berurutan, keras mendekati skala penuh tanpa distorsi.
+  [[987.77,0,0.82],[1318.51,0.17,0.9],[1567.98,0.34,0.96]].forEach(([freq,delay,peak])=>{
+   [1,2].forEach(harm=>{
+    const osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type=harm===1?"sine":"triangle";
+    osc.frequency.value=freq*harm;
+    const start=t0+delay,end=start+0.62;
+    g.gain.setValueAtTime(0.0001,start);
+    g.gain.exponentialRampToValueAtTime(harm===1?peak:peak*0.28,start+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001,end);
+    osc.connect(g);g.connect(comp);osc.start(start);osc.stop(end+0.05);
+   });
+  });
+  window.__sapaSoundPlays++;
+  return true;
+ }catch(e){return false}
+}
+window.playSapaNotifSound=playNotifSound;
+const seenMsgKeys=new Set(),seenReqIds=new Set();
+let soundBaselineReady=false;
+function msgKey(chat,m){return [chat.r.type,chat.r.id,m.timestamp,m.userid,m.cid||"",m.type||"",(m.text||"").slice(0,40)].join("|")}
+function seedSoundBaseline(){
+ seenMsgKeys.clear();seenReqIds.clear();
+ S.chats.forEach(c=>(c.m||[]).forEach(m=>seenMsgKeys.add(msgKey(c,m))));
+ ((S.me&&S.me.req)||[]).forEach(u=>seenReqIds.add(String(u.id)));
+ soundBaselineReady=true;
+}
+function detectNewIncoming(){
+ if(!soundBaselineReady||!S.me)return;
+ let fresh=0;
+ S.chats.forEach(c=>(c.m||[]).forEach(m=>{
+  const k=msgKey(c,m);
+  if(!seenMsgKeys.has(k)){seenMsgKeys.add(k);if(m.userid!==S.me.id&&m.type!=="deleted")fresh++}
+ }));
+ ((S.me&&S.me.req)||[]).forEach(u=>{
+  if(!seenReqIds.has(String(u.id))){seenReqIds.add(String(u.id));fresh++}
+ });
+ if(fresh>0){
+  playNotifSound();
+  try{if(navigator.vibrate)navigator.vibrate([160,70,160])}catch(e){}
+ }
+}
+
+const S={me:null,chats:[],posts:[],storyGroups:[],tab:"beranda",room:null,openComments:new Set(),comments:{},feedLoadedAt:0,eventCursor:0,polling:false,authMode:"login",nearbyOn:false,pendingPhoto:null};
 
 function unreadOf(chat){return chat.m.filter(m=>m.userid!==S.me.id&&m.type!=="deleted"&&m.type!=="call"&&!(m.readers||[]).includes(S.me.id)).length}
 function totalUnread(){return S.chats.reduce((n,c)=>n+unreadOf(c),0)}
@@ -368,6 +498,7 @@ async function enterApp(){
  if(!(await loadState())){showAuth();return}
  $("#boot").classList.add("hidden");$("#auth").classList.add("hidden");
  $("#main").classList.remove("hidden");$("#bottomnav").classList.remove("hidden");
+ seedSoundBaseline();
  renderNav();renderAll();
  loadFeed();loadStories();
  startPolling();heartbeat();
@@ -434,8 +565,9 @@ function renderStories(){
 function openStoryComposer(){
  openSheet('<h3>Buat Cerita</h3>'
   +'<div class="field"><label>Teks cerita</label><textarea id="story-text" rows="3" maxlength="280" placeholder="Lagi apa hari ini?"></textarea></div>'
-  +'<div class="field"><label>Atau foto cerita</label><input id="story-photo" type="file" accept="image/*"/></div>'
+  +uploadFieldHTML("story-photo","Atau foto cerita","Pilih Foto Cerita","Ketuk untuk memilih foto dari galeri")
   +'<div class="row-btns"><button class="btn-ghost" onclick="closeModal()">Batal</button><button class="btn-main" id="story-send">Bagikan Cerita</button></div>');
+ bindUpload("story-photo");
  $("#story-send").onclick=async()=>{
   const btn=$("#story-send");btn.disabled=true;btn.textContent="Mengirim...";
   const file=$("#story-photo").files[0];
@@ -599,8 +731,9 @@ function bindPosts(root){
 function openMomentComposer(){
  openSheet('<h3>Bagikan Momen</h3>'
   +'<div class="field"><label>Ceritakan momenmu</label><textarea id="moment-text" rows="4" maxlength="1000" placeholder="Hari ini lagi apa?"></textarea></div>'
-  +'<div class="field"><label>Foto (boleh kosong)</label><input id="moment-photo" type="file" accept="image/*"/></div>'
+  +uploadFieldHTML("moment-photo","Foto momen (boleh kosong)","Tambah Foto Momen","Ketuk untuk memilih foto dari galeri")
   +'<div class="row-btns"><button class="btn-ghost" onclick="closeModal()">Batal</button><button class="btn-main" id="moment-send">Bagikan</button></div>');
+ bindUpload("moment-photo");
  $("#moment-send").onclick=async()=>{
   const btn=$("#moment-send");btn.disabled=true;btn.textContent="Mengirim...";
   const text=$("#moment-text").value.trim(),file=$("#moment-photo").files[0];
@@ -692,7 +825,7 @@ function openRoom(type,id){
  renderRoom(true);
  api("POST","/x/room/read/"+type+"/"+encodeURIComponent(id),{}).then(()=>refreshState(false));
 }
-function closeRoom(){S.room=null;$("#room").classList.add("hidden");$("#room").innerHTML="";renderChats();renderNav()}
+function closeRoom(){clearPendingPhoto();S.room=null;$("#room").classList.add("hidden");$("#room").innerHTML="";renderChats();renderNav()}
 function renderRoom(scrollBottom){
  if(!S.room)return;
  const chat=findChat(S.room.type,S.room.id);
@@ -722,12 +855,48 @@ function roomHeadHTML(title,user,sub,chat){
   +(groupImg?'<div class="ava" style="width:46px;height:46px"><img src="/file/group/'+esc(chat.r.image)+'" alt="" onerror="this.remove()"/>'+initial(title)+'</div>':avatar(user||{displayname:title},46))
   +'<div class="who"><div class="name">'+esc(title)+'</div><div class="sub">'+esc(sub||"")+'</div></div></div>';
 }
+function roomPhotoPreviewHTML(){
+ if(!S.pendingPhoto)return"";
+ return '<div class="room-photo-preview" id="room-photo-preview"><img src="'+S.pendingPhoto.url+'" alt="Pratinjau foto"/>'
+  +'<div class="up-meta"><span class="up-name">'+esc(S.pendingPhoto.name)+'</span>'
+  +'<div class="up-ok">Foto siap dikirim</div></div>'
+  +'<div class="upload-actions"><button type="button" class="send-photo" id="room-photo-send">Kirim Foto</button>'
+  +'<button type="button" id="room-photo-change">Ganti</button>'
+  +'<button type="button" class="danger" id="room-photo-remove">Hapus</button></div></div>';
+}
 function roomFormHTML(){
- return '<form class="room-form" id="room-form">'
-  +'<button type="button" class="icon-btn" id="room-photo-btn" aria-label="Kirim foto">'+icon("image","sm")+'</button>'
-  +'<input type="file" id="room-photo" accept="image/*" class="hidden"/>'
+ return '<div class="room-compose">'+roomPhotoPreviewHTML()
+  +'<form class="room-form" id="room-form">'
+  +'<button type="button" class="icon-btn" id="room-photo-btn" aria-label="Pilih foto untuk dikirim">'+icon("image","sm")+'</button>'
+  +'<input type="file" id="room-photo" accept="image/*" class="upload-input" tabindex="-1" aria-hidden="true"/>'
   +'<textarea id="room-input" rows="1" placeholder="Tulis pesan..."></textarea>'
-  +'<button class="send-btn" type="submit" aria-label="Kirim">'+icon("send","sm")+'</button></form>';
+  +'<button class="send-btn" type="submit" aria-label="Kirim">'+icon("send","sm")+'</button></form></div>';
+}
+function clearPendingPhoto(){
+ if(S.pendingPhoto&&S.pendingPhoto.url)URL.revokeObjectURL(S.pendingPhoto.url);
+ S.pendingPhoto=null;
+}
+function drawRoomPhotoPreview(){
+ const compose=document.querySelector(".room-compose");if(!compose)return;
+ const old=document.getElementById("room-photo-preview");if(old)old.remove();
+ if(S.pendingPhoto)compose.insertAdjacentHTML("afterbegin",roomPhotoPreviewHTML());
+ bindRoomPhotoPreview();
+}
+function bindRoomPhotoPreview(){
+ const send=document.getElementById("room-photo-send");
+ if(!send)return;
+ send.onclick=async()=>{
+  if(!S.pendingPhoto)return;
+  send.disabled=true;send.textContent="Mengirim...";
+  const input=$("#room-input");
+  const img=await resizeImage(S.pendingPhoto.file,1280,0.85);
+  const caption=input?input.value.trim():"";
+  clearPendingPhoto();
+  if(input)input.value="";
+  await sendRoomMessage({type:"image",filesrc:img.dataUrl,filename:img.name,text:caption||undefined});
+ };
+ document.getElementById("room-photo-change").onclick=()=>$("#room-photo").click();
+ document.getElementById("room-photo-remove").onclick=()=>{clearPendingPhoto();const i=$("#room-photo");if(i)i.value="";drawRoomPhotoPreview()};
 }
 function msgHTML(m,chat){
  const mine=m.userid===S.me.id;
@@ -749,12 +918,13 @@ function bindRoomForm(){
  const input=$("#room-input");
  input.oninput=()=>{input.style.height="auto";input.style.height=Math.min(110,input.scrollHeight)+"px"};
  $("#room-photo-btn").onclick=()=>$("#room-photo").click();
- $("#room-photo").onchange=async()=>{
+ $("#room-photo").onchange=()=>{
   const file=$("#room-photo").files[0];if(!file)return;
-  const img=await resizeImage(file,1280,0.85);
-  await sendRoomMessage({type:"image",filesrc:img.dataUrl,filename:img.name,text:input.value.trim()||undefined});
-  input.value="";
+  clearPendingPhoto();
+  S.pendingPhoto={file,url:URL.createObjectURL(file),name:file.name||"foto.jpg"};
+  drawRoomPhotoPreview();
  };
+ bindRoomPhotoPreview();
  $("#room-form").onsubmit=async e=>{
   e.preventDefault();
   const text=input.value.trim();if(!text)return;
@@ -868,12 +1038,14 @@ function renderProfile(){
   +'</div>'
   +'<div class="menu">'
   +'<button type="button" id="menu-edit">'+icon("edit")+'<span>Edit Profil</span></button>'
+  +'<button type="button" id="menu-sound">'+icon("bell")+'<span>Tes Suara Notifikasi</span></button>'
   +(me.admin?'<button type="button" id="menu-admin">'+icon("shield")+'<span>Panel Admin</span></button>':"")
   +'<button type="button" id="menu-about">'+icon("info")+'<span>Tentang SapaRik</span></button>'
   +'<button type="button" id="menu-logout" class="danger">'+icon("logout")+'<span>Keluar</span></button>'
   +'</div>'
-  +'<p class="credit">SapaRik versi 1.0.0<br/>Dikembangkan oleh <b>Thoriq Ichsani — Temanggung, Jawa Tengah, Indonesia</b></p>';
+  +'<p class="credit">SapaRik versi 1.0.1<br/>Dikembangkan oleh <b>Thoriq Ichsani — Temanggung, Jawa Tengah, Indonesia</b></p>';
  $("#menu-edit").onclick=openEditProfile;
+ $("#menu-sound").onclick=()=>{unlockAudio();if(playNotifSound())toast("Itu suara notifikasi SapaRik. Pastikan volume HP tidak senyap ya.");else toast("Suara belum bisa diputar. Ketuk layar sekali lalu coba lagi.")};
  const adminBtn=$("#menu-admin");if(adminBtn)adminBtn.onclick=openAdmin;
  $("#menu-about").onclick=()=>openSheet('<h3>Tentang SapaRik</h3>'
   +'<div style="text-align:center"><img src="/assets/saparik-icon.png" alt="" style="width:78px;height:78px;border-radius:22px"/>'
@@ -889,10 +1061,11 @@ function openEditProfile(){
  const me=S.me;
  openSheet('<h3>Edit Profil</h3>'
   +'<div style="text-align:center;margin-bottom:15px">'+avatar(me,88)+'</div>'
-  +'<div class="field"><label>Foto profil</label><input id="edit-photo" type="file" accept="image/*"/></div>'
+  +uploadFieldHTML("edit-photo","Foto profil","Ganti Foto Profil","Ketuk untuk memilih foto baru dari galeri")
   +'<div class="field"><label>Nama tampilan</label><input id="edit-name" maxlength="35" value="'+esc(me.displayname)+'"/></div>'
   +'<div class="field"><label>Bio</label><textarea id="edit-bio" rows="3" maxlength="200" placeholder="Ceritakan sedikit tentang kamu">'+esc(me.bio||"")+'</textarea></div>'
   +'<div class="row-btns"><button class="btn-ghost" onclick="closeModal()">Batal</button><button class="btn-main" id="edit-save">Simpan</button></div>');
+ bindUpload("edit-photo");
  $("#edit-save").onclick=async()=>{
   const btn=$("#edit-save");btn.disabled=true;btn.textContent="Menyimpan...";
   const name=$("#edit-name").value.trim(),bio=$("#edit-bio").value.trim(),file=$("#edit-photo").files[0];
@@ -983,6 +1156,7 @@ document.addEventListener("keydown",e=>{
 async function refreshState(rerender=true){
  const before=S.room?JSON.stringify((findChat(S.room.type,S.room.id)||{}).m||[]):"";
  if(!(await loadState()))return;
+ detectNewIncoming();
  renderNav();renderComposer();
  if(S.tab==="chat")renderChats();
  if(S.tab==="teman")renderFriends();
