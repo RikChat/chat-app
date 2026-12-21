@@ -8,6 +8,12 @@
     },
     "api/nearby.js": {
       "maxDuration": 60
+    },
+    "api/temanggung.js": {
+      "maxDuration": 60
+    },
+    "api/temanggung-photo.js": {
+      "maxDuration": 60
     }
   },
   "installCommand": "npm install",
@@ -15,6 +21,14 @@
     {
       "source": "/api/nearby",
       "destination": "/api/nearby.js"
+    },
+    {
+      "source": "/api/temanggung",
+      "destination": "/api/temanggung.js"
+    },
+    {
+      "source": "/api/temanggung-photo",
+      "destination": "/api/temanggung-photo.js"
     },
     {
       "destination": "/api/index.js",
