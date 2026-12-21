@@ -5,6 +5,7 @@ import { cdUser, isUser } from "../main/middlewares"
 import validate from "../main/validate"
 import { fetchPresence, markOffline, markOnline } from "../main/presence"
 import { fetchEvents } from "../main/eventBus"
+import { applyVerify, getMisi } from "../controller/misi.controller"
 
 // set-username set-displayname set-bio set-img
 const router: Router = express.Router()
@@ -134,4 +135,13 @@ router.get("/events", async (req: Request, res: Response) => {
   const events = await fetchEvents(<string>req.user?.id, Number.isFinite(since) ? since : 0)
   res.json(rep({ code: 200, data: { events, serverTime: Date.now() } }))
   return
+})
+
+router.get("/misi", (req: Request, res: Response) => {
+  const result = rep(getMisi(<string>req.user?.id))
+  res.status(result.code).json(result)
+})
+router.post("/misi/apply", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
+  const result = rep(applyVerify(<string>req.user?.id))
+  res.status(result.code).json(result)
 })

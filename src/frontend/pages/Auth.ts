@@ -270,6 +270,11 @@ class SignEmail {
 }
 
 
+try {
+  const undangParam = new URLSearchParams(location.search).get("undang")
+  if (undangParam) localStorage.setItem("rik_invite", undangParam.toUpperCase())
+} catch { /* abaikan */ }
+
 class SignRegister {
   public email: string | null
   private isLocked: boolean
@@ -312,6 +317,12 @@ class SignRegister {
         <div class="labels"><label for="reg-password">${lang.AUTH_OTP_CODE}</label></div>
         <div class="inp">
           <input type="password" name="code" id="reg-password" autocomplete="new-password" placeholder="••••••" minlength="6" required/>
+        </div>
+      </div>
+      <div class="field">
+        <div class="labels"><label for="reg-invite">Kode Undangan (kalau ada)</label></div>
+        <div class="inp">
+          <input type="text" name="invite" id="reg-invite" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Kode dari teman yang mengundang" maxlength="16" value="${escAttr((new URLSearchParams(location.search).get("undang") || localStorage.getItem("rik_invite") || "").toUpperCase())}"/>
         </div>
       </div>
       <div class="field">

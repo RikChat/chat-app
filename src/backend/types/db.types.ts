@@ -62,6 +62,13 @@ export interface IUserB {
   imgData?: string
   cover?: string
   coverData?: string
+  // Misi Centang Biru
+  loginDays?: string[] // tanggal Asia/Jakarta (YYYY-MM-DD) pengguna membuka aplikasi, dicatat mulai fitur ini
+  storyCount?: number // jumlah Story yang pernah dibuat, dihitung mulai fitur ini (+ Story aktif yang masih ada)
+  inviteCode?: string
+  invitedBy?: string
+  invites?: string[] // uid pendaftar baru yang daftar lewat kode undangan pengguna ini
+  verifyReq?: { status: "pending" | "approved" | "rejected"; ts: number; decidedTs?: number }
   loc?: { lat: number; lng: number; ts: number; visible: boolean }
   chatPrefs?: { [roomId: string]: { pin?: boolean; archive?: boolean; hiddenAt?: number } }
 }

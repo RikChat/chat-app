@@ -6,6 +6,7 @@ import { escapeWhiteSpace, normalizeUsername, rNumber, usernameError } from "../
 import validate from "../main/validate"
 import { UserProcess } from "../types/db.types"
 import * as haccount from "./account.controller"
+import { recordInvite } from "./misi.controller"
 import { IRepTempB, SivalKeyType } from "../types/validate.types"
 import { IUserTempB, ValidProviders } from "../types/binder.types"
 
@@ -107,6 +108,7 @@ export function authVerify(s: SivalKeyType): IRepTempB {
 
   const result = processUser(email, "", { uname: username, dname: displayname })
   const uid = (result.data as { user: { id: string } }).user.id
+  recordInvite(uid, s.invite)
   setPassword(uid, password)
   db.save("u")
   return result

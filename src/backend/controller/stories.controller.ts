@@ -5,6 +5,7 @@ import zender from "../main/zender"
 import { Story } from "../types/db.types"
 import { IRepTempB } from "../types/validate.types"
 import { getUser } from "./profile.controller"
+import { recordStoryCreated } from "./misi.controller"
 import { kvDel, kvGet, kvList, kvSet, storageEnabled } from "../main/storage"
 
 export const STORY_TTL_MS = 24 * 60 * 60 * 1000
@@ -242,6 +243,7 @@ export async function createStory(uid: string, input: StoryInput): Promise<IRepT
   }
   db.ref.s[id] = story
   db.save("s")
+  recordStoryCreated(uid)
   notifyFriends(uid)
   return {
     code: 200,
@@ -479,6 +481,7 @@ export async function finishStoryVideoUpload(uid: string, input: { uploadId?: un
   }
   db.ref.s[id] = story
   db.save("s")
+  recordStoryCreated(uid)
   notifyFriends(uid)
   return {
     code: 200,

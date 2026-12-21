@@ -10,6 +10,7 @@ import { IRepTempB } from "../types/validate.types"
 import { IAccountB } from "../types/account.types"
 import { PEER_CONFIG } from "../../config/peer.config.json"
 import relay from "../main/relay"
+import { recordLoginDay } from "./misi.controller"
 
 function initSocketClient(uid: string): SocketDB {
   const id = rUid()
@@ -34,6 +35,7 @@ async function syncCover(uid: string): Promise<void> {
 export async function getMe(uid: string): Promise<IRepTempB> {
   const udb = db.ref.u[uid]
   if (!udb) return { code: 400 }
+  recordLoginDay(uid)
   // Pulihkan nama foto dari penyimpanan permanen bila database utama
   // di instance ini belum membawa foto terbaru.
   const stored = await loadProfilePhoto(uid)

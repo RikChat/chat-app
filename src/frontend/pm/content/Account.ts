@@ -51,6 +51,7 @@ export default class Account implements PrimaryClass {
     this.renBio()
     this.renMood()
     this.renVisitors()
+    this.renMisi()
     this.renEmails()
     if (db.me.admin || db.me.username === "admin") this.renAdmin()
     this.renDeveloper()
@@ -500,6 +501,79 @@ export default class Account implements PrimaryClass {
     })
   }
 
+  private async renMisi(): Promise<void> {
+    const chp = kel("div", "chp misi-panel")
+    const title = kel("div", "misi-title", { e: `<i class="fa-solid fa-circle-check"></i><span>Misi Centang Biru</span>` })
+    const body = kel("div", "misi-body", { e: "Memuat misi..." })
+    chp.append(title, body)
+    this.wall.append(chp)
+    const result = await xhr.get("/x/account/misi")
+    if (!result?.ok) { body.textContent = "Gagal memuat misi. Coba lagi nanti."; return }
+    const data = result.data as {
+      missions: Array<{ id: string; title: string; desc: string; current: number; target: number; done: boolean; note?: string }>
+      done: number; total: number; verified: boolean; inviteCode: string
+      request: { status: string; ts: number } | null
+    }
+    body.innerHTML = ""
+    if (data.verified) {
+      body.append(kel("div", "misi-status verified", { e: `<i class="fa-solid fa-circle-check"></i><span>Akunmu sudah terverifikasi centang biru.</span>` }))
+    }
+    const progressText = kel("div", "misi-progress-text")
+    progressText.textContent = `${data.done} dari ${data.total} misi selesai`
+    const barOuter = kel("div", "misi-bar")
+    const barInner = kel("div", "misi-bar-fill")
+    barInner.style.width = `${Math.round((data.done / data.total) * 100)}%`
+    barOuter.append(barInner)
+    body.append(progressText, barOuter)
+    data.missions.forEach((mission) => {
+      const row = kel("div", mission.done ? "misi-row done" : "misi-row")
+      const icon = kel("div", "misi-icon", { e: `<i class="fa-solid ${mission.done ? "fa-circle-check" : "fa-circle"}"></i>` })
+      const info = kel("div", "misi-info")
+      const name = kel("div", "misi-name"); name.textContent = mission.title
+      const desc = kel("div", "misi-desc"); desc.textContent = mission.note ? `${mission.desc}. ${mission.note}` : mission.desc
+      info.append(name, desc)
+      const count = kel("div", "misi-count"); count.textContent = `${mission.current}/${mission.target}`
+      row.append(icon, info, count)
+      body.append(row)
+    })
+    const inviteLink = `${location.origin}/app?undang=${data.inviteCode}`
+    const inviteBox = kel("div", "misi-invite")
+    const inviteLabel = kel("div", "misi-desc")
+    inviteLabel.textContent = `Link undanganmu (kode ${data.inviteCode}):`
+    const inviteUrl = kel("div", "misi-invite-url"); inviteUrl.textContent = inviteLink
+    const copyBtn = kel("button", "misi-btn secondary", { e: `<i class="fa-solid fa-copy"></i><span>Salin Link Undangan</span>` }) as HTMLButtonElement
+    copyBtn.type = "button"
+    copyBtn.onclick = async () => {
+      try { await navigator.clipboard.writeText(inviteLink); await modal.alert("Link undangan tersalin. Bagikan ke temanmu, yang daftar lewat link itu terhitung untuk misimu.") }
+      catch { await modal.alert(inviteLink) }
+    }
+    inviteBox.append(inviteLabel, inviteUrl, copyBtn)
+    body.append(inviteBox)
+    if (!data.verified) {
+      if (data.request?.status === "pending") {
+        body.append(kel("div", "misi-status pending", { e: `<i class="fa-solid fa-hourglass-half"></i><span>Pengajuanmu sedang ditinjau admin.</span>` }))
+      } else {
+        if (data.request?.status === "rejected") {
+          body.append(kel("div", "misi-status rejected", { e: `<i class="fa-solid fa-circle-xmark"></i><span>Pengajuan sebelumnya ditolak. Kamu bisa mengajukan lagi setelah semua misi selesai.</span>` }))
+        }
+        const applyBtn = kel("button", "misi-btn primary", { e: `<i class="fa-solid fa-circle-check"></i><span>Ajukan Centang Biru</span>` }) as HTMLButtonElement
+        applyBtn.type = "button"
+        applyBtn.disabled = data.done < data.total
+        if (applyBtn.disabled) applyBtn.classList.add("disabled")
+        applyBtn.onclick = async () => {
+          const yes = await modal.confirm("Ajukan centang biru ke admin?")
+          if (!yes) return
+          const applied = await modal.loading(xhr.post("/x/account/misi/apply", {}))
+          if (!applied?.ok) return modal.alert("Pengajuan gagal. Pastikan semua misi sudah selesai.")
+          await modal.alert("Pengajuan terkirim. Admin akan meninjaunya.")
+          chp.remove()
+          void this.renMisi()
+        }
+        body.append(applyBtn)
+      }
+    }
+  }
+
   private async renAdmin(): Promise<void> {
     const chp = kel("div", "chp admin-panel")
     const title = kel("div", "admin-title", { e: `<i class="fa-solid fa-shield-halved"></i><span>Panel Admin</span><small>Kelola pengguna, badge, broadcast, dan pesan</small>` })
@@ -512,11 +586,13 @@ export default class Account implements PrimaryClass {
     const broadcastBody = kel("textarea", "admin-textarea", { a: { placeholder: "Isi pengumuman untuk semua pengguna", maxlength: "500", rows: "3" } }) as HTMLTextAreaElement
     const broadcastBtn = kel("button", "admin-broadcast-btn", { e: `<i class="fa-solid fa-bullhorn"></i><span>Kirim Broadcast</span>` }) as HTMLButtonElement
     const usersTitle = kel("div", "admin-subtitle", { e: "Pengguna" })
+    const verifyTitle = kel("div", "admin-subtitle", { e: "Pengajuan Centang Biru" })
+    const verifyBox = kel("div", "admin-users")
     const broadcastTitleLabel = kel("div", "admin-subtitle", { e: "Broadcast Pengumuman" })
     const messagesTitle = kel("div", "admin-subtitle", { e: "Pesan Terbaru" })
     const messagesBox = kel("div", "admin-messages")
     const note = kel("div", "admin-note", { e: "Admin juga bisa menghapus postingan, komentar, dan Story langsung dari tampilannya." })
-    chp.append(title, stats, usersTitle, search, sortSelect, usersBox, broadcastTitleLabel, broadcastTitle, broadcastBody, broadcastBtn, messagesTitle, messagesBox, note)
+    chp.append(title, stats, verifyTitle, verifyBox, usersTitle, search, sortSelect, usersBox, broadcastTitleLabel, broadcastTitle, broadcastBody, broadcastBtn, messagesTitle, messagesBox, note)
     this.wall.append(chp)
 
     type AdminUser = { id: string; username: string; displayname: string; image?: string; badges: number[]; admin: boolean; banned: boolean; online: boolean; registeredAt?: number | null }
@@ -620,7 +696,43 @@ export default class Account implements PrimaryClass {
         stats.textContent = "Gagal memuat Panel Admin."
         return
       }
-      const data = result.data as { stats: Record<string, number>; users: AdminUser[]; messages: AdminMessage[] }
+      const data = result.data as { stats: Record<string, number>; users: AdminUser[]; messages: AdminMessage[]; verifyRequests?: Array<{ id: string; username: string; displayname: string; image?: string; ts: number; done: number; total: number }> }
+      verifyBox.innerHTML = ""
+      const requests = data.verifyRequests || []
+      if (!requests.length) verifyBox.append(kel("div", "admin-empty", { e: "Belum ada pengajuan centang biru." }))
+      requests.forEach((request) => {
+        const row = kel("div", "admin-user")
+        const img = new Image()
+        img.src = request.image ? `/file/user/${request.image}` : "/assets/user.jpg?v=2"
+        img.alt = request.username
+        const info = kel("div", "admin-user-info")
+        const name = kel("div", "admin-user-name"); name.textContent = request.displayname
+        const meta = kel("div", "admin-user-meta")
+        meta.textContent = `@${request.username} • Misi ${request.done}/${request.total} selesai`
+        info.append(name, meta)
+        const actions = kel("div", "admin-actions")
+        const approveBtn = kel("button", "admin-action active", { e: `<i class="fa-solid fa-check"></i>` }) as HTMLButtonElement
+        approveBtn.title = "Setujui centang biru"
+        approveBtn.onclick = async () => {
+          const yes = await modal.confirm(`Setujui centang biru untuk @${request.username}?`)
+          if (!yes) return
+          const decided = await modal.loading(xhr.post("/x/admin/verify-decide", { uid: request.id, approve: true }))
+          if (!decided?.ok) return modal.alert("Gagal menyetujui pengajuan")
+          await load()
+        }
+        const rejectBtn = kel("button", "admin-action danger", { e: `<i class="fa-solid fa-xmark"></i>` }) as HTMLButtonElement
+        rejectBtn.title = "Tolak pengajuan"
+        rejectBtn.onclick = async () => {
+          const yes = await modal.confirm(`Tolak pengajuan centang biru @${request.username}?`)
+          if (!yes) return
+          const decided = await modal.loading(xhr.post("/x/admin/verify-decide", { uid: request.id, approve: false }))
+          if (!decided?.ok) return modal.alert("Gagal menolak pengajuan")
+          await load()
+        }
+        actions.append(approveBtn, rejectBtn)
+        row.append(img, info, actions)
+        verifyBox.append(row)
+      })
       users = data.users
       messages = data.messages
       stats.innerHTML = ""

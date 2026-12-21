@@ -1,6 +1,7 @@
 import express, { NextFunction, Request, Response, Router } from "express"
 import { adminBroadcast, adminDeleteMessage, adminDeleteUser, adminOverview, adminSetBadge, adminSetBan, isAdmin } from "../controller/admin.controller"
 import { rep } from "../main/helper"
+import { adminDecideVerify } from "../controller/misi.controller"
 import { cdUser, isUser } from "../main/middlewares"
 
 const router: Router = express.Router()
@@ -39,6 +40,11 @@ router.post("/delete-user", express.json({ limit: "10KB" }), async (req: Request
 
 router.post("/delete-message", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
   const result = rep(adminDeleteMessage(String(req.body?.chatkey || ""), String(req.body?.messageid || "")))
+  res.status(result.code).json(result)
+})
+
+router.post("/verify-decide", express.json({ limit: "10KB" }), (req: Request, res: Response) => {
+  const result = rep(adminDecideVerify(String(req.body?.uid || ""), Boolean(req.body?.approve)))
   res.status(result.code).json(result)
 })
 

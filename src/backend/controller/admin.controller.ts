@@ -3,6 +3,7 @@ import { notifyUser } from "../main/notifications"
 import { presenceOf } from "../main/presenceStore"
 import { deleteCoverPhoto, deleteProfilePhoto } from "../main/profileStore"
 import zender, { zenderGlobal } from "../main/zender"
+import { pendingVerifyRequests } from "./misi.controller"
 import { IMessageKeyB } from "../types/db.types"
 import { IRepTempB } from "../types/validate.types"
 
@@ -78,6 +79,7 @@ export function adminOverview(): IRepTempB {
         chats: Object.keys(db.ref.c || {}).length
       },
       users,
+      verifyRequests: pendingVerifyRequests(),
       messages: messages.slice(0, 50)
     }
   }
