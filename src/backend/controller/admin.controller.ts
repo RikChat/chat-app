@@ -1,7 +1,7 @@
 import db from "../main/db"
 import { notifyUser } from "../main/notifications"
 import { presenceOf } from "../main/presenceStore"
-import { deleteProfilePhoto } from "../main/profileStore"
+import { deleteCoverPhoto, deleteProfilePhoto } from "../main/profileStore"
 import zender, { zenderGlobal } from "../main/zender"
 import { IMessageKeyB } from "../types/db.types"
 import { IRepTempB } from "../types/validate.types"
@@ -146,6 +146,7 @@ export async function adminDeleteUser(adminId: string, uid: string): Promise<IRe
   for (const call of Object.values(db.ref.v || {})) call.u = (call.u || []).filter((participant) => participant.id !== uid)
   db.save("u", "c", "p", "s", "n", "h")
   await deleteProfilePhoto(uid).catch(() => undefined)
+  await deleteCoverPhoto(uid).catch(() => undefined)
   return { code: 200, data: { user: deleted } }
 }
 

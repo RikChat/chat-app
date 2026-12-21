@@ -3,7 +3,7 @@ import db from "../main/db"
 import { getUser } from "./profile.controller"
 import { convertGroup, convertUser, escapeWhiteSpace, isProd, normalizeMessage, normalizeUsername, rUid, usernameError } from "../main/helper"
 import cfg from "../main/cfg"
-import { loadProfilePhoto, saveProfilePhoto } from "../main/profileStore"
+import { deleteCoverPhoto, loadCoverPhoto, loadProfilePhoto, saveCoverPhoto, saveProfilePhoto } from "../main/profileStore"
 import { saveMood, syncMoods } from "../main/moodStore"
 import { IChatsF, IRoomDataF, MeDB, SocketDB } from "../../frontend/types/db.types"
 import { IRepTempB } from "../types/validate.types"
@@ -18,6 +18,19 @@ function initSocketClient(uid: string): SocketDB {
   return { id, host }
 }
 
+// Pulihkan nama sampul dari penyimpanan permanen bila database utama
+// di instance ini belum membawa sampul terbaru.
+async function syncCover(uid: string): Promise<void> {
+  const udb = db.ref.u[uid]
+  if (!udb) return
+  const stored = await loadCoverPhoto(uid)
+  if (stored && stored.img !== udb.cover) {
+    udb.cover = stored.img
+    udb.coverData = stored.imgData
+    db.save("u")
+  }
+}
+
 export async function getMe(uid: string): Promise<IRepTempB> {
   const udb = db.ref.u[uid]
   if (!udb) return { code: 400 }
@@ -30,6 +43,8 @@ export async function getMe(uid: string): Promise<IRepTempB> {
     db.save("u")
   }
 
+  await syncCover(uid)
+
   const relatedIds = new Set<string>([uid, ...(udb.req || [])])
   Object.values(db.ref.c).forEach((chat) => {
     if (chat.u.includes(uid)) chat.u.forEach((id) => relatedIds.add(id))
@@ -41,6 +56,7 @@ export async function getMe(uid: string): Promise<IRepTempB> {
     username: udb.uname as string,
     displayname: udb.dname as string,
     image: udb.img,
+    cover: udb.cover,
     bio: udb.bio,
     mood: udb.mood,
     badges: udb.b,
@@ -105,11 +121,13 @@ export async function getState(uid: string): Promise<IRepTempB> {
     udb.imgData = stored.imgData
     db.save("u")
   }
+  await syncCover(uid)
   const meData: MeDB = {
     id: udb.id,
     username: udb.uname as string,
     displayname: udb.dname as string,
     image: udb.img,
+    cover: udb.cover,
     bio: udb.bio,
     mood: udb.mood,
     badges: udb.b,
@@ -226,6 +244,51 @@ export async function setImg(uid: string, s: { img: string; name: string }): Pro
   return { code: 200, data: { text: imgName } }
 }
 
+
+export async function setCover(uid: string, s: { img: string; name: string }): Promise<IRepTempB> {
+  if (!s?.img || typeof s.img !== "string") return { code: 400, msg: "IMG_ERR" }
+  let dataurl = s.img
+  try {
+    dataurl = decodeURIComponent(s.img)
+  } catch {
+    // Data URL base64 biasa tidak perlu di-decode; pakai apa adanya.
+  }
+  const match = dataurl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/)
+  if (!match) return { code: 400, msg: "IMG_ERR" }
+  const buffer = Buffer.from(match[2], "base64")
+  if (!buffer.length) return { code: 400, msg: "IMG_ERR" }
+  if (buffer.length > 2500000) return { code: 413, msg: "ACC_FILE_LIMIT" }
+
+  const imgExt = /\.([a-zA-Z0-9]+)$/
+  const ext = (s.name?.match(imgExt)?.[1] || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg"
+  const imgName = `${uid}c${Date.now().toString(36)}.${ext}`
+
+  db.ref.u[uid].cover = imgName
+  db.ref.u[uid].coverData = dataurl
+  db.save("u")
+  // Tunggu sampul benar-benar tersimpan permanen sebelum menjawab
+  // sukses; kalau storage lambat/gagal, coverData di database utama
+  // tetap menjadi sumber pemulihan.
+  try {
+    await saveCoverPhoto(uid, imgName, dataurl)
+  } catch (err) {
+    console.error("simpan foto sampul permanen gagal:", err instanceof Error ? err.message : err)
+  }
+
+  return { code: 200, data: { text: imgName } }
+}
+
+export async function deleteCover(uid: string): Promise<IRepTempB> {
+  delete db.ref.u[uid].cover
+  delete db.ref.u[uid].coverData
+  db.save("u")
+  try {
+    await deleteCoverPhoto(uid)
+  } catch (err) {
+    console.error("hapus foto sampul permanen gagal:", err instanceof Error ? err.message : err)
+  }
+  return { code: 200, data: { text: "" } }
+}
 
 function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number): number {
   const rad = (value: number) => (value * Math.PI) / 180

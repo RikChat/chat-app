@@ -24,6 +24,7 @@ export interface MeDB {
   bio?: string
   mood?: string
   image?: string
+  cover?: string
   admin?: boolean
   req?: IUserF[]
   chatPrefs?: { [roomId: string]: ChatPrefF }
@@ -37,6 +38,7 @@ export interface IUserF {
   bio?: string
   mood?: string
   image?: string
+  cover?: string
   isFriend?: number
   online?: boolean
   lastSeen?: number

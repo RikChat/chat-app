@@ -32,6 +32,7 @@ export function getUser(uid: string, userid: string): IUserF {
   if (udb.bio) data.bio = udb.bio
   if (udb.mood) data.mood = udb.mood
   if (udb.img) data.image = udb.img
+  if (udb.cover) data.cover = udb.cover
   return data
 }
 

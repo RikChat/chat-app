@@ -38,8 +38,8 @@ function collect(dir: string, out: { [rel: string]: StoredFile }, total: { bytes
         // Foto profil tersimpan permanen di profileStore; jangan ikutkan
         // data gambarnya ke state supaya sinkronisasi tetap ringan.
         try {
-          const users = JSON.parse(buf.toString("utf-8")) as { [uid: string]: { imgData?: string } }
-          Object.values(users).forEach((user) => delete user.imgData)
+          const users = JSON.parse(buf.toString("utf-8")) as { [uid: string]: { imgData?: string; coverData?: string } }
+          Object.values(users).forEach((user) => { delete user.imgData; delete user.coverData })
           out[rel] = { enc: "utf8", data: JSON.stringify(users) }
           return
         } catch { /* pakai apa adanya */ }

@@ -19,6 +19,8 @@ export default class Account implements PrimaryClass {
   private el: HTMLDivElement
   private wall: HTMLDivElement
   private btnImg?: HTMLDivElement | null
+  private btnCover?: HTMLButtonElement | null
+  private btnCoverDelete?: HTMLButtonElement | null
   private btnUname?: HTMLDivElement | null
   private btnDname?: HTMLDivElement | null
   private btnBio?: HTMLDivElement | null
@@ -41,6 +43,7 @@ export default class Account implements PrimaryClass {
     this.el.append(top, this.wall)
   }
   private writeDetail(): void {
+    this.renCover()
     this.renImage()
     this.renUserId()
     this.renUname()
@@ -56,6 +59,7 @@ export default class Account implements PrimaryClass {
   private btnListener(): void {
     this.btnBack.onclick = () => adap.swipe(this.classBefore)
     this.imgListener()
+    this.coverListener()
     this.unameListener()
     this.dnameListener()
     this.bioListener()
@@ -85,6 +89,150 @@ export default class Account implements PrimaryClass {
     img.src = previewSrc || (db.me.image ? `/file/user/${db.me.image}` : "/assets/user.jpg?v=2")
     img.alt = db.me.username
     outer.prepend(img)
+  }
+
+  private renCover(previewSrc?: string): void {
+    let chp = qutor(".chp.usercover", this.wall)
+    if (!chp) {
+      chp = kel("div", "chp usercover")
+      this.wall.append(chp)
+    }
+    chp.innerHTML = ""
+    const outer = kel("div", "outer")
+    const title = kel("div", "chp-t", { e: "Foto Sampul" })
+    const banner = kel("div", "cover-banner")
+    const src = previewSrc || (db.me.cover ? `/file/cover/${db.me.cover}` : "")
+    if (src) {
+      const img = new Image()
+      img.src = src
+      img.alt = "Foto sampul"
+      img.onerror = () => banner.classList.add("cover-empty")
+      banner.append(img)
+    } else {
+      banner.classList.add("cover-empty")
+      banner.innerHTML = `<i class="fa-solid fa-image"></i><span>Belum ada foto sampul</span>`
+    }
+    const actions = kel("div", "cover-actions")
+    this.btnCover = kel("button", "cover-btn primary", {
+      e: `<i class="fa-solid fa-pen-to-square"></i><span>${db.me.cover ? "Ganti Sampul" : "Pasang Sampul"}</span>`
+    }) as HTMLButtonElement
+    this.btnCover.type = "button"
+    actions.append(this.btnCover)
+    this.btnCoverDelete = null
+    if (db.me.cover) {
+      this.btnCoverDelete = kel("button", "cover-btn danger", {
+        e: `<i class="fa-solid fa-trash"></i><span>Hapus</span>`
+      }) as HTMLButtonElement
+      this.btnCoverDelete.type = "button"
+      actions.append(this.btnCoverDelete)
+    }
+    outer.append(title, banner, actions)
+    chp.append(outer)
+    this.coverListener()
+  }
+  private coverListener(): void {
+    if (this.btnCover)
+      this.btnCover.onclick = () => {
+        const inp = kel("input", null, { a: { type: "file", accept: "image/*" } })
+        inp.onchange = async () => {
+          if (this.isLocked) return
+          this.isLocked = true
+          if (!inp.files || !inp.files[0]) {
+            this.isLocked = false
+            return
+          }
+          const file = inp.files[0]
+          const tempsrc = URL.createObjectURL(file)
+          const confirmed = await modal.confirm({
+            ic: "circle-question",
+            msg: "Konfirmasi upload foto sampul baru?",
+            img: tempsrc
+          })
+          if (!confirmed) {
+            this.isLocked = false
+            return
+          }
+          // Sampul lebar: kecilkan ke maks 1280px dan kompres JPEG
+          // sampai aman diupload, sama seperti foto profil.
+          let imgsrc = ""
+          let uploadName = file.name
+          try {
+            const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions).catch(() => createImageBitmap(file))
+            const maxWidth = 1280
+            const scale = Math.min(1, maxWidth / bitmap.width)
+            const width = Math.max(1, Math.round(bitmap.width * scale))
+            const height = Math.max(1, Math.round(bitmap.height * scale))
+            const canvas = document.createElement("canvas")
+            canvas.width = width
+            canvas.height = height
+            const ctx = canvas.getContext("2d")
+            if (!ctx) throw new Error("canvas")
+            ctx.fillStyle = "#ffffff"
+            ctx.fillRect(0, 0, width, height)
+            ctx.drawImage(bitmap, 0, 0, width, height)
+            bitmap.close()
+            imgsrc = canvas.toDataURL("image/jpeg", 0.85)
+            for (const quality of [0.75, 0.65, 0.55, 0.45]) {
+              if (imgsrc.length < 900000) break
+              imgsrc = canvas.toDataURL("image/jpeg", quality)
+            }
+            uploadName = `${file.name.replace(/\.[a-zA-Z0-9]+$/, "") || "sampul"}.jpg`
+          } catch {
+            imgsrc = await new Promise<string>((resolve) => {
+              const reader = new FileReader()
+              reader.onload = () => resolve(reader.result?.toString() || "")
+              reader.onerror = () => resolve("")
+              reader.readAsDataURL(file)
+            })
+          }
+          if (!imgsrc) {
+            await modal.alert({ ic: "image-slash", msg: lang.IMG_ERR })
+            this.isLocked = false
+            return
+          }
+          const result = await modal.loading(xhr.upload("/x/account/set-cover", { img: imgsrc, name: uploadName }, true), lang.UPLOADING)
+          if (result?.code === 413) {
+            await modal.alert(lang.ACC_FILE_LIMIT.replace(/{SIZE}/g, "2.5MB"))
+            this.isLocked = false
+            return
+          }
+          if (!result || !result.ok) {
+            await modal.alert(lang[result.msg] || lang.ERROR)
+            this.isLocked = false
+            return
+          }
+          db.me.cover = <string>result.data?.text
+          this.isLocked = false
+          this.renCover(imgsrc)
+          notip({
+            a: "Foto sampul tersimpan",
+            b: "Sampul profilmu sudah diperbarui.",
+            ic: "circle-check",
+            c: "1",
+            duration: 3000
+          })
+        }
+        inp.click()
+      }
+    if (this.btnCoverDelete)
+      this.btnCoverDelete.onclick = async () => {
+        if (this.isLocked) return
+        this.isLocked = true
+        const confirmed = await modal.confirm("Hapus foto sampul profil?")
+        if (!confirmed) {
+          this.isLocked = false
+          return
+        }
+        const result = await modal.loading(xhr.post("/x/account/delete-cover", {}))
+        if (!result || !result.ok) {
+          await modal.alert(lang[result.msg] || lang.ERROR)
+          this.isLocked = false
+          return
+        }
+        db.me.cover = undefined
+        this.isLocked = false
+        this.renCover()
+      }
   }
   private renUserId(): void {
     const chp = kel("div", "chp userid", {

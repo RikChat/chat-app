@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from "express"
-import { getState, hideNearby, nearbyUsers, setBio, setChatPref, setDisplayname, setImg, setMood, setUsername } from "../controller/account.controller"
+import { deleteCover, getState, hideNearby, nearbyUsers, setBio, setChatPref, setCover, setDisplayname, setImg, setMood, setUsername } from "../controller/account.controller"
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
 import validate from "../main/validate"
@@ -49,6 +49,31 @@ router.post("/set-img", express.json({ limit: "10MB" }), async (req: Request, re
     res.status(setImage.code).json(setImage)
   } catch (err) {
     console.error("set-img gagal:", err)
+    res.status(500).json(rep({ code: 500, msg: "ERROR" }))
+  }
+  return
+})
+
+router.post("/set-cover", express.json({ limit: "10MB" }), async (req: Request, res: Response) => {
+  if (!validate(["img", "name"], req.body)) {
+    res.status(400).json(rep({ code: 400 }))
+    return
+  }
+  try {
+    const setImage = rep(await setCover(<string>req.user?.id, req.body))
+    res.status(setImage.code).json(setImage)
+  } catch (err) {
+    console.error("set-cover gagal:", err)
+    res.status(500).json(rep({ code: 500, msg: "ERROR" }))
+  }
+  return
+})
+router.post("/delete-cover", express.json({ limit: "10KB" }), async (req: Request, res: Response) => {
+  try {
+    const result = rep(await deleteCover(<string>req.user?.id))
+    res.status(result.code).json(result)
+  } catch (err) {
+    console.error("delete-cover gagal:", err)
     res.status(500).json(rep({ code: 500, msg: "ERROR" }))
   }
   return

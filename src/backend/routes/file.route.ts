@@ -1,10 +1,10 @@
 import express, { Request, Response, Router } from "express"
-import { groupFile, langFile, postFile, roomFile, roomFileData, userFile, userImageData } from "../controller/file.controller"
+import { coverImageData, groupFile, langFile, postFile, roomFile, roomFileData, userFile, userImageData } from "../controller/file.controller"
 import { storyFile, storyFileData } from "../controller/stories.controller"
 import { channelFile, channelFileData } from "../controller/channels.controller"
 import { loadPostMedia } from "../controller/posts.controller"
 import { isUser } from "../main/middlewares"
-import { loadProfilePhoto } from "../main/profileStore"
+import { loadCoverPhoto, loadProfilePhoto } from "../main/profileStore"
 
 const router: Router = express.Router()
 
@@ -49,6 +49,32 @@ router.get("/user/:imgsrc", async (req: Request, res: Response) => {
   if (file) {
     res.sendFile(file, { root: "./" })
     return
+  }
+  res.sendStatus(404)
+  return
+})
+router.get("/cover/:imgsrc", async (req: Request, res: Response) => {
+  const { imgsrc } = req.params as { [key: string]: string }
+  const data = coverImageData(imgsrc)
+  if (data) {
+    res.setHeader("Content-Type", data.type)
+    res.setHeader("Cache-Control", "private, max-age=86400")
+    res.send(data.buffer)
+    return
+  }
+  // Cadangan permanen per pengguna, sama seperti foto profil.
+  const uid = imgsrc.match(/^(\d+)/)?.[1]
+  if (uid) {
+    const stored = await loadCoverPhoto(uid)
+    if (stored && stored.img === imgsrc) {
+      const match = stored.imgData.match(/^data:([^;]+);base64,(.+)$/)
+      if (match) {
+        res.setHeader("Content-Type", match[1])
+        res.setHeader("Cache-Control", "private, max-age=86400")
+        res.send(Buffer.from(match[2], "base64"))
+        return
+      }
+    }
   }
   res.sendStatus(404)
   return

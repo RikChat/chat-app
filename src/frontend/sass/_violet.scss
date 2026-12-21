@@ -4083,3 +4083,65 @@ img { content-visibility:auto; }
   .pin-key { width:60px; height:60px; font-size:24px; }
   .pin-submit { margin-top:13px; padding:14px 18px; }
 }
+
+// ---------- Foto sampul profil ----------
+.cover-banner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  min-height: 110px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 55%, #2e1065 100%);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+  }
+  &.cover-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 14px;
+    font-weight: 600;
+    i { font-size: 30px; }
+  }
+}
+.Account .wall .usercover {
+  .cover-banner { margin: 4px 14px 0; width: calc(100% - 28px); }
+  .cover-actions {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px 16px;
+  }
+  .cover-btn {
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    background: var(--ios-fill, rgba(124, 58, 237, 0.1));
+    color: var(--ios-text, #171321);
+    &.primary { background: #7c3aed; color: #fff; }
+    &.danger { flex: 0 0 auto; background: rgba(220, 38, 38, 0.12); color: #dc2626; }
+  }
+}
+.Profile .wall .profile-card {
+  .cover-banner { margin: -6px 0 0; }
+  .img { margin-top: -46px; }
+  .img img { border: 4px solid var(--ios-surface-solid, #fff); box-sizing: border-box; }
+}
+.Profile .wall .profile-card .bio p,
+.Account .wall .userbio .chp-f p { white-space: pre-line; }

@@ -59,6 +59,8 @@ export interface IUserB {
   admin?: boolean
   banned?: boolean
   imgData?: string
+  cover?: string
+  coverData?: string
   loc?: { lat: number; lng: number; ts: number; visible: boolean }
   chatPrefs?: { [roomId: string]: { pin?: boolean; archive?: boolean; hiddenAt?: number } }
 }

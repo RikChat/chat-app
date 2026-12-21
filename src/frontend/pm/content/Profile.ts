@@ -58,6 +58,7 @@ export default class Profile implements PrimaryClass {
     this.wall = kel("div", "wall")
     this.cardEl = kel("div", "chp profile-card")
     this.wall.append(this.cardEl)
+    this.renCover()
     this.renImage()
     this.renDname()
     this.renUname()
@@ -71,6 +72,30 @@ export default class Profile implements PrimaryClass {
     this.writeWall()
     this.renActions()
     if (this.user.id !== RikAIRoom.id) this.renOptions()
+  }
+  renCover(): void {
+    let ecover = qutor(".cover-banner", this.cardEl)
+    if (!ecover) ecover = kel("div", "cover-banner")
+    if (!this.cardEl.contains(ecover)) this.cardEl.prepend(ecover)
+    ecover.innerHTML = ""
+    ecover.classList.toggle("cover-empty", !this.user.cover)
+    if (this.user.cover) {
+      const img = new Image()
+      img.src = `/file/cover/${this.user.cover}`
+      img.alt = `Foto sampul ${this.user.username}`
+      img.onerror = () => {
+        img.remove()
+        ecover.classList.add("cover-empty")
+      }
+      ecover.append(img)
+      ecover.style.cursor = "pointer"
+      ecover.title = "Lihat foto sampul"
+      ecover.onclick = () => openPhotoViewer(img.src, this.user.displayname || this.user.username)
+    } else {
+      ecover.style.cursor = ""
+      ecover.title = ""
+      ecover.onclick = null
+    }
   }
   renImage(): void {
     let eimage = qutor(".img", this.cardEl)
