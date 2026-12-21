@@ -505,6 +505,8 @@ export default class Account implements PrimaryClass {
     const title = kel("div", "admin-title", { e: `<i class="fa-solid fa-shield-halved"></i><span>Panel Admin</span><small>Kelola pengguna, badge, broadcast, dan pesan</small>` })
     const stats = kel("div", "admin-stats", { e: "Memuat data admin..." })
     const search = kel("input", "admin-search", { a: { type: "search", placeholder: "Cari nama atau @username" } }) as HTMLInputElement
+    const sortSelect = kel("select", "admin-search admin-sort", { a: { "aria-label": "Urutkan pengguna" } }) as HTMLSelectElement
+    sortSelect.innerHTML = `<option value="newest">Pendaftar terbaru dulu</option><option value="online">Online dulu</option><option value="name">Nama A–Z</option>`
     const usersBox = kel("div", "admin-users")
     const broadcastTitle = kel("input", "admin-input", { a: { type: "text", placeholder: "Judul pengumuman", maxlength: "90" } }) as HTMLInputElement
     const broadcastBody = kel("textarea", "admin-textarea", { a: { placeholder: "Isi pengumuman untuk semua pengguna", maxlength: "500", rows: "3" } }) as HTMLTextAreaElement
@@ -514,18 +516,29 @@ export default class Account implements PrimaryClass {
     const messagesTitle = kel("div", "admin-subtitle", { e: "Pesan Terbaru" })
     const messagesBox = kel("div", "admin-messages")
     const note = kel("div", "admin-note", { e: "Admin juga bisa menghapus postingan, komentar, dan Story langsung dari tampilannya." })
-    chp.append(title, stats, usersTitle, search, usersBox, broadcastTitleLabel, broadcastTitle, broadcastBody, broadcastBtn, messagesTitle, messagesBox, note)
+    chp.append(title, stats, usersTitle, search, sortSelect, usersBox, broadcastTitleLabel, broadcastTitle, broadcastBody, broadcastBtn, messagesTitle, messagesBox, note)
     this.wall.append(chp)
 
-    type AdminUser = { id: string; username: string; displayname: string; image?: string; badges: number[]; admin: boolean; banned: boolean; online: boolean }
+    type AdminUser = { id: string; username: string; displayname: string; image?: string; badges: number[]; admin: boolean; banned: boolean; online: boolean; registeredAt?: number | null }
     type AdminMessage = { chatkey: string; messageid: string; displayname: string; username: string; text: string; timestamp: number; room: string }
     let users: AdminUser[] = []
     let messages: AdminMessage[] = []
 
+    const formatRegistered = (ts?: number | null): string => {
+      if (!ts) return "Tanggal daftar tidak tercatat"
+      const date = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" }).format(ts)
+      const time = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).format(ts).replace(":", ".")
+      return `Daftar ${date}, ${time} WIB`
+    }
     const renderUsers = () => {
       const query = search.value.trim().toLowerCase().replace(/^@/, "")
       usersBox.innerHTML = ""
-      users.filter((user) => !query || user.displayname.toLowerCase().includes(query) || user.username.toLowerCase().includes(query)).slice(0, 100).forEach((user) => {
+      const sorted = [...users].sort((a, b) => {
+        if (sortSelect.value === "name") return a.displayname.localeCompare(b.displayname)
+        if (sortSelect.value === "online") return Number(b.online) - Number(a.online) || (b.registeredAt || 0) - (a.registeredAt || 0)
+        return (b.registeredAt || 0) - (a.registeredAt || 0) || a.displayname.localeCompare(b.displayname)
+      })
+      sorted.filter((user) => !query || user.displayname.toLowerCase().includes(query) || user.username.toLowerCase().includes(query)).slice(0, 100).forEach((user) => {
         const row = kel("div", "admin-user")
         const img = new Image()
         img.src = user.image ? `/file/user/${user.image}` : "/assets/user.jpg?v=2"
@@ -536,7 +549,9 @@ export default class Account implements PrimaryClass {
         if (user.badges.includes(6)) setbadge(name, [6])
         const meta = kel("div", "admin-user-meta")
         meta.textContent = `@${user.username} • ${user.online ? "Online" : "Offline"}${user.banned ? " • Diblokir" : ""}${user.admin ? " • Admin" : ""}`
-        info.append(name, meta)
+        const regMeta = kel("div", "admin-user-meta admin-user-reg")
+        regMeta.textContent = formatRegistered(user.registeredAt)
+        info.append(name, meta, regMeta)
         const actions = kel("div", "admin-actions")
         const badgeBtn = kel("button", user.badges.includes(6) ? "admin-action active" : "admin-action", { e: `<i class="fa-solid fa-circle-check"></i>` }) as HTMLButtonElement
         badgeBtn.title = user.badges.includes(6) ? "Cabut centang biru" : "Beri centang biru"
@@ -610,8 +625,8 @@ export default class Account implements PrimaryClass {
       messages = data.messages
       stats.innerHTML = ""
       ;[
-        ["Pengguna", data.stats.users], ["Online", data.stats.online], ["Centang biru", data.stats.verified],
-        ["Diblokir", data.stats.banned], ["Postingan", data.stats.posts], ["Story", data.stats.stories]
+        ["Pengguna", data.stats.users], ["Daftar hari ini", data.stats.registeredToday || 0], ["Daftar 7 hari", data.stats.registeredWeek || 0],
+        ["Online", data.stats.online], ["Centang biru", data.stats.verified], ["Diblokir", data.stats.banned]
       ].forEach(([label, value]) => {
         const item = kel("div", "admin-stat")
         item.innerHTML = `<b>${value}</b><span>${label}</span>`
@@ -621,6 +636,7 @@ export default class Account implements PrimaryClass {
       renderMessages()
     }
     search.oninput = renderUsers
+    sortSelect.onchange = renderUsers
     broadcastBtn.onclick = async () => {
       const titleText = broadcastTitle.value.trim()
       const bodyText = broadcastBody.value.trim()

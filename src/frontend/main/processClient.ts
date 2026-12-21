@@ -37,6 +37,10 @@ class ProcessClient {
   private adminbroadcast(s: IZender): void {
     notip({ ic: "bullhorn", a: String(s.title || "Pengumuman Admin"), b: String(s.body || "") })
   }
+  private newuseradmin(s: IZender): void {
+    notip({ ic: "user-plus", a: String(s.title || "Pendaftar baru Rik Free Chat"), b: String(s.body || "") })
+    playMessageSound()
+  }
   private adminbanned(): void {
     notip({ ic: "ban", a: "Akun diblokir", b: "Akun Anda diblokir oleh admin Rik Free Chat." })
     setTimeout(() => { window.location.href = "/x/auth/logout" }, 1200)

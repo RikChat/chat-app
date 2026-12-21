@@ -23,12 +23,25 @@ function userRow(uid: string) {
     admin: Boolean(user.admin),
     banned: Boolean(user.banned),
     online: presence.online,
-    lastSeen: presence.lastSeen
+    lastSeen: presence.lastSeen,
+    // Pengguna lama yang terdaftar sebelum pencatatan ini tidak punya
+    // tanggal daftar; kirim null agar frontend menampilkan "tidak tercatat".
+    registeredAt: typeof user.reg === "number" && user.reg > 0 ? user.reg : null
   }
 }
 
+function jakartaDayStart(now: number): number {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now)
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value || 0)
+  // Asia/Jakarta selalu UTC+7 (tanpa DST).
+  return Date.UTC(get("year"), get("month") - 1, get("day")) - 7 * 60 * 60 * 1000
+}
+
 export function adminOverview(): IRepTempB {
-  const users = Object.keys(db.ref.u).map(userRow).sort((a, b) => Number(b.online) - Number(a.online) || a.displayname.localeCompare(b.displayname))
+  // Pendaftar terbaru dulu; yang tanggal daftarnya tidak tercatat di bawah.
+  const users = Object.keys(db.ref.u).map(userRow).sort((a, b) => (b.registeredAt || 0) - (a.registeredAt || 0) || a.displayname.localeCompare(b.displayname))
+  const now = Date.now()
+  const todayStart = jakartaDayStart(now)
   const messages: Array<{ chatkey: string; messageid: string; userid: string; username: string; displayname: string; text: string; timestamp: number; room: string }> = []
   for (const chatkey of Object.keys(db.ref.c)) {
     const room = (db.fileGet(chatkey, "room") || {}) as IMessageKeyB
@@ -54,6 +67,8 @@ export function adminOverview(): IRepTempB {
     data: {
       stats: {
         users: users.length,
+        registeredToday: users.filter((user) => user.registeredAt && user.registeredAt >= todayStart).length,
+        registeredWeek: users.filter((user) => user.registeredAt && user.registeredAt >= now - 7 * 24 * 60 * 60 * 1000).length,
         online: users.filter((user) => user.online).length,
         banned: users.filter((user) => user.banned).length,
         verified: users.filter((user) => user.badges.includes(6)).length,

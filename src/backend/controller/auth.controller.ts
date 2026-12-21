@@ -1,5 +1,7 @@
 import crypto from "crypto"
 import db from "../main/db"
+import { notifyUser } from "../main/notifications"
+import zender from "../main/zender"
 import { escapeWhiteSpace, normalizeUsername, rNumber, usernameError } from "../main/helper"
 import validate from "../main/validate"
 import { UserProcess } from "../types/db.types"
@@ -31,6 +33,27 @@ function findUserByEmail(email: string): string | undefined {
   return Object.keys(db.ref.u).find((key) =>
     db.ref.u[key].data.find((snap) => (snap.provider === "rikfreechat" || snap.provider === "kirimin") && snap.email === email)
   )
+}
+
+// Beri tahu semua admin (termasuk @admin) setiap ada pendaftar baru:
+// notifikasi tersimpan + Web Push lewat notifyUser, plus toast realtime
+// bila admin sedang membuka aplikasi. Gagal notifikasi tidak boleh
+// mengganggu pendaftaran, jadi semuanya fire-and-forget.
+function notifyAdminsNewUser(uid: string): void {
+  try {
+    const user = db.ref.u[uid]
+    if (!user) return
+    const title = "Pendaftar baru Rik Free Chat"
+    const body = `${user.dname} (@${user.uname}) baru saja mendaftar.`
+    for (const adminId of Object.keys(db.ref.u).filter((id) => db.ref.u[id].admin && id !== uid)) {
+      zender(uid, adminId, "newuseradmin", { title, body, username: user.uname, displayname: user.dname })
+      void notifyUser(adminId, { title, body, url: "/app", tag: `newuser-${uid}`, kind: "admin" }).catch((err) =>
+        console.error("notifikasi pendaftar baru gagal:", err)
+      )
+    }
+  } catch (err) {
+    console.error("notifikasi pendaftar baru gagal:", err)
+  }
 }
 
 const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -99,14 +122,17 @@ export function processUser(email: string, dbkey: string, profile?: { uname: str
       return (snap.provider === provider || snap.provider === "kirimin") && snap.email === email
     })
   )
+  let isNew = false
   if (!ukey) {
     ukey = "7" + rNumber(5).toString() + (Object.keys(udb).length + 1).toString()
-    db.ref.u[ukey] = { id: ukey, data: [data.user.data], uname: profile?.uname || `u${ukey}`, dname: profile?.dname || `User ${ukey}` }
+    db.ref.u[ukey] = { id: ukey, data: [data.user.data], uname: profile?.uname || `u${ukey}`, dname: profile?.dname || `User ${ukey}`, reg: Date.now() }
+    isNew = true
   }
   data.user.id = ukey
   data.user.data.id = ukey
   if (dbkey) delete db.ref.t[dbkey]
   db.save("u")
+  if (isNew) notifyAdminsNewUser(ukey)
   return { code: 200, data: data }
 }
 
@@ -124,13 +150,16 @@ export function processThirdParty(s: { user: IUserTempB; provider: string }): IR
       return snap.provider === userInfo.provider && snap.id === userInfo.id
     })
   )
+  let isNew = false
   if (!ukey) {
     ukey = "7" + rNumber(5).toString() + (Object.keys(udb).length + 1).toString()
-    db.ref.u[ukey] = { id: ukey, data: [data.user.data], uname: `u${ukey}`, dname: `User ${ukey}` }
+    db.ref.u[ukey] = { id: ukey, data: [data.user.data], uname: `u${ukey}`, dname: `User ${ukey}`, reg: Date.now() }
+    isNew = true
   }
   data.user.id = ukey
   db.ref.u[ukey].data = [data.user.data]
   db.save("u")
+  if (isNew) notifyAdminsNewUser(ukey)
   return { code: 200, data: data }
 }
 
@@ -158,7 +187,8 @@ export function ensureAdminAccount(): boolean {
       dname: "Admin Rik Free Chat",
       bio: "Akun admin resmi Rik Free Chat. Developer: Thoriq Ichsani — Temanggung, Jawa Tengah, Indonesia.",
       b: [6, 7],
-      admin: true
+      admin: true,
+      reg: Date.now()
     }
     setPassword(uid, password)
     changed = true

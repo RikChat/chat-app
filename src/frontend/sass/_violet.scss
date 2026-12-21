@@ -3010,6 +3010,8 @@ video.story-video-preview::-webkit-media-controls-start-playback-button {
   .admin-user-info,.admin-message-info { flex:1; min-width:0; }
   .admin-user-name,.admin-message-head { font-weight:750; color:var(--ios-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .admin-user-meta,.admin-message-text,.admin-note,.admin-empty { font-size:12.5px; color:var(--ios-secondary); margin-top:2px; overflow-wrap:anywhere; }
+  .admin-sort { appearance:none; cursor:pointer; }
+  .admin-user-reg { color:var(--violet); font-weight:650; }
   .admin-actions { display:flex; gap:7px; }
   .admin-action { width:38px; height:38px; border:0; border-radius:50%; background:var(--ios-surface-solid); color:var(--ios-secondary); cursor:pointer; &.active{color:#1d9bf0;} &.danger{color:var(--ios-red);} }
   .admin-broadcast-btn { width:100%; min-height:50px; border:0; border-radius:999px; background:var(--violet); color:#fff; font:inherit; font-weight:800; display:flex; align-items:center; justify-content:center; gap:9px; margin:2px 0 18px; cursor:pointer; box-shadow:var(--violet-shadow); }

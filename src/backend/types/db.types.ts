@@ -35,7 +35,7 @@ export interface NotificationEventB {
   body: string
   url: string
   tag: string
-  kind: "message" | "friend" | "call" | "post" | "test"
+  kind: "message" | "friend" | "call" | "post" | "test" | "admin"
 }
 
 export interface IUserB {
@@ -58,6 +58,7 @@ export interface IUserB {
   push?: PushSubscriptionB[]
   admin?: boolean
   banned?: boolean
+  reg?: number // waktu daftar (epoch ms); pengguna lama sebelum fitur ini tidak punya
   imgData?: string
   cover?: string
   coverData?: string
