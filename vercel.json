@@ -14,6 +14,9 @@
     },
     "api/temanggung-photo.js": {
       "maxDuration": 60
+    },
+    "api/jasdor.js": {
+      "maxDuration": 60
     }
   },
   "installCommand": "npm install",
@@ -33,6 +36,10 @@
     {
       "destination": "/api/index.js",
       "source": "/(.*)"
+    },
+    {
+      "source": "/api/jasdor",
+      "destination": "/api/jasdor.js"
     }
   ],
   "outputDirectory": "public",
