@@ -7,6 +7,7 @@ const crypto = require("crypto");
 const adminLib = require("./jasdor-admin-lib");
 const codLib = require("./jasdor-cod-lib"); // v4 COD/tier/setoran/retur
 const chatLib = require("./jasdor-chat-lib"); // v2.1 foto chat + polling notifikasi
+const fcmLib = require("./jasdor-fcm-lib"); // v2.2 Firebase Cloud Messaging
 
 const STORE_URL = process.env.RIKSTORE_URL || "https://anonchat-prochat.vercel.app/api/rikstore";
 const now = () => Date.now();
@@ -226,6 +227,7 @@ codLib.init({ getJSON, setJSON, now, sha, rid, clean, num,
   saveOrder, normalizeOrder, U, O,
   getConfig: adminLib.getConfig, audit: adminLib.audit });
 chatLib.init({ getJSON, setJSON, now, rid, clean, C, normalizeOrder });
+fcmLib.init({ getJSON, setJSON, now, clean, U });
 
 const STATUSES = ["MENCARI_DRIVER", "MENUJU_LOKASI", "DIKERJAKAN", "MENUJU_ALAMAT", "SELESAI", "DIBATALKAN"]; // legacy v1
 
@@ -413,6 +415,15 @@ module.exports = async (req, res) => {
 
     if (action === "me") return ok({ user: meOut(me) });
 
+    // v2.2: token FCM perangkat (multi-device), hapus saat logout.
+    if (action === "registerFcmToken") {
+      try { return ok(await fcmLib.registerToken(me, body.fcmToken, body.platform)); }
+      catch (e) { return fail(e.message, e.code || 400); }
+    }
+    if (action === "unregisterFcmToken") {
+      return ok(await fcmLib.unregisterToken(me, body.fcmToken));
+    }
+
     if (action === "setOnline") {
       if (me.role !== "driver") return fail("Hanya driver.");
       if (body.online && me.verificationStatus === "SUSPENDED")
@@ -484,6 +495,7 @@ module.exports = async (req, res) => {
       const ids = (await getJSON(INDEX_ORDERS)) || [];
       ids.unshift(order.id);
       await setJSON(INDEX_ORDERS, ids.slice(0, 500));
+      await fcmLib.notifyRadar(order).catch(() => {});
       return ok({ order: orderOut(order, me) });
     }
 
@@ -545,6 +557,7 @@ module.exports = async (req, res) => {
       o.driverLat = me.lat; o.driverLng = me.lng; o.driverLocAt = now();
       setStatusV2(o, "DRIVER_TO_PICKUP");
       await saveOrder(o);
+      await fcmLib.notifyStatus(o, "DRIVER_TO_PICKUP", me.id).catch(() => {});
       return ok({ order: orderOut(o, me) });
     }
 
@@ -584,6 +597,7 @@ module.exports = async (req, res) => {
         setStatusV2(o, statusV2);
       }
       await saveOrder(o);
+      await fcmLib.notifyStatus(o, o.statusV2, me.id).catch(() => {});
       return ok({ order: orderOut(o, me) });
     }
 
@@ -610,6 +624,7 @@ module.exports = async (req, res) => {
       o.radarOffers = {};
       o.radarExpiresAtEpochMs = now() + SEARCH_WINDOW_MS;
       await saveOrder(o);
+      await fcmLib.notifyRadar(o).catch(() => {});
       return ok({ order: orderOut(o, me) });
     }
 
@@ -661,6 +676,7 @@ module.exports = async (req, res) => {
       await saveOrder(o);
       // v3: bagi hasil + ledger tercatat sekali (idempotent per order).
       const settlement = await adminLib.settleLedger(o, null).catch(() => null);
+      await fcmLib.notifyStatus(o, "COMPLETED", me.id).catch(() => {});
       return ok({ order: orderOut(o, me), settlement });
     }
 
@@ -688,6 +704,7 @@ module.exports = async (req, res) => {
       o.notaConfirmed = delta === 0;
       setStatusV2(o, delta === 0 ? "TO_DROPOFF" : "RECEIPT_REVIEW");
       await saveOrder(o);
+      await fcmLib.notifyStatus(o, o.statusV2, me.id).catch(() => {});
       return ok({ order: orderOut(o, me) });
     }
 
@@ -700,6 +717,7 @@ module.exports = async (req, res) => {
       o.receiptDeltaStatus = "APPROVED";
       if (o.statusV2 === "RECEIPT_REVIEW") setStatusV2(o, "TO_DROPOFF");
       await saveOrder(o);
+      await fcmLib.notifyStatus(o, "TO_DROPOFF", me.id).catch(() => {});
       return ok({ order: orderOut(o, me) });
     }
 
@@ -712,6 +730,7 @@ module.exports = async (req, res) => {
       o.receiptDeltaStatus = "REJECTED";
       if (o.statusV2 === "RECEIPT_REVIEW") setStatusV2(o, "BUYING");
       await saveOrder(o);
+      await fcmLib.notifyStatus(o, "BUYING", me.id).catch(() => {});
       return ok({ order: orderOut(o, me) });
     }
 
@@ -746,6 +765,7 @@ module.exports = async (req, res) => {
       if (!o || (o.customerId !== me.id && o.driverId !== me.id)) return fail("Order tidak ditemukan.", 404);
       try {
         const { message, messages } = await chatLib.appendChatMessage(o, me, body);
+        await fcmLib.notifyChat(o, me, message).catch(() => {});
         return ok({ message, messages });
       } catch (e) { return fail(e.message || "Pesan gagal dikirim.", e.code || 400); }
     }
