@@ -140,7 +140,7 @@ function setStatusV2(o, statusV2) {
 }
 const isTerminal = (o) => ["COMPLETED", "CANCELLED"].includes(o.statusV2);
 
-const orderOut = (o, viewer) => { normalizeOrder(o); const elapsed = queueElapsedSeconds(o); const qFee = o.isQueueTimerRunning ? queueFeeFor(o) : (o.queueFee || queueFeeFor(o)); const offerExpiry = viewer && viewer.role === "driver" ? (o.radarOffers[viewer.id] || null) : null; return ({
+const orderOut = (o, viewer, light) => { normalizeOrder(o); const elapsed = queueElapsedSeconds(o); const qFee = o.isQueueTimerRunning ? queueFeeFor(o) : (o.queueFee || queueFeeFor(o)); const offerExpiry = viewer && viewer.role === "driver" ? (o.radarOffers[viewer.id] || null) : null; return ({
   id: o.id, category: o.category, description: o.description,
   outOfStock: o.outOfStock, estimatePrice: o.estimatePrice,
   pickupAddress: o.pickupAddress, pickupNote: o.pickupNote,
@@ -150,7 +150,7 @@ const orderOut = (o, viewer) => { normalizeOrder(o); const elapsed = queueElapse
   status: o.status, customerId: o.customerId, customerName: o.customerName,
   driverId: o.driverId || null, driverName: o.driverName || "",
   driverLat: o.driverLat ?? null, driverLng: o.driverLng ?? null, driverLocAt: o.driverLocAt || null,
-  actualPrice: o.actualPrice ?? null, notaPhoto: o.notaPhoto || "",
+  actualPrice: o.actualPrice ?? null, notaPhoto: light ? "" : (o.notaPhoto || ""),
   notaConfirmed: !!o.notaConfirmed, rating: o.rating || 0, review: o.review || "",
   created: o.created, updated: o.updated,
   distanceFromDriverKm: viewer && viewer.role === "driver"
@@ -164,7 +164,7 @@ const orderOut = (o, viewer) => { normalizeOrder(o); const elapsed = queueElapse
   skippedDriverIds: o.skippedDriverIds,
   estimatedItemPrice: o.estimatedItemPrice,
   actualReceiptPrice: o.actualReceiptPrice,
-  receiptPhotoUri: o.receiptPhotoUri,
+  receiptPhotoUri: light ? "" : o.receiptPhotoUri,
   receiptDeltaStatus: o.receiptDeltaStatus,
   receiptDelta: o.actualReceiptPrice == null ? 0 : o.actualReceiptPrice - o.estimatedItemPrice,
   queueGraceMinutes: o.queueGraceMinutes,
@@ -361,7 +361,7 @@ module.exports = async (req, res) => {
           await Promise.all(writes);
         }
       }
-      return ok({ orders: mine.map((o) => orderOut(o, me)), user: meOut(me) });
+      return ok({ orders: mine.map((o) => orderOut(o, me, true)), user: meOut(me) });
     }
 
     if (action === "getOrder") {
@@ -612,7 +612,7 @@ module.exports = async (req, res) => {
         totalReimburse: sum(orders, rei),
         totalReceived: sum(orders, (o) => svc(o) + que(o) + rei(o)),
         totalCount: orders.length,
-        orders: orders.map((o) => orderOut(o, me)),
+        orders: orders.map((o) => orderOut(o, me, true)),
       });
     }
 
