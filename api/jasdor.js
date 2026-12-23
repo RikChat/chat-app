@@ -338,24 +338,27 @@ module.exports = async (req, res) => {
       let mine;
       if (me.role === "customer") mine = orders.filter((o) => o.customerId === me.id);
       else {
-        mine = [];
-        for (const o of orders) {
-          if (o.driverId === me.id) { mine.push(o); continue; }
-          if (!me.online || o.statusV2 !== "SEARCHING_DRIVER") continue;
-          if (o.skippedDriverIds.includes(me.id)) continue;
-          const expiry = o.radarOffers[me.id];
-          if (!expiry) {
-            o.radarOffers[me.id] = now() + RADAR_OFFER_MS;
-            await saveOrder(o);
-            mine.push(o);
-          } else if (now() <= expiry) mine.push(o);
-          else {
-            // Waktu radar habis untuk driver ini: tandai dilewati, order tetap
-            // tampil ke driver lain (auto-reassign).
-            o.skippedDriverIds.push(me.id);
-            delete o.radarOffers[me.id];
-            await saveOrder(o);
+        mine = orders.filter((o) => o.driverId === me.id);
+        if (me.online) {
+          // Radar hanya 10 order pencarian terbaru supaya respons cepat.
+          const candidates = orders
+            .filter((o) => o.statusV2 === "SEARCHING_DRIVER" && !o.skippedDriverIds.includes(me.id))
+            .slice(0, 10);
+          const writes = [];
+          for (const o of candidates) {
+            const expiry = o.radarOffers[me.id];
+            if (!expiry) {
+              o.radarOffers[me.id] = now() + RADAR_OFFER_MS;
+              writes.push(saveOrder(o));
+              mine.push(o);
+            } else if (now() <= expiry) mine.push(o);
+            else {
+              o.skippedDriverIds.push(me.id);
+              delete o.radarOffers[me.id];
+              writes.push(saveOrder(o));
+            }
           }
+          await Promise.all(writes);
         }
       }
       return ok({ orders: mine.map((o) => orderOut(o, me)), user: meOut(me) });
