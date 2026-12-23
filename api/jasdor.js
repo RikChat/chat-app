@@ -183,11 +183,12 @@ const orderOut = (o, viewer) => { normalizeOrder(o); const elapsed = queueElapse
 }); };
 
 async function loadOrders() {
-  const ids = (await getJSON(INDEX_ORDERS)) || [];
+  const ids = ((await getJSON(INDEX_ORDERS)) || []).slice(0, 200);
   const out = [];
-  for (const id of ids.slice(0, 200)) {
-    const o = await getJSON(O(id));
-    if (o) out.push(normalizeOrder(o));
+  // Paralel per kelompok supaya listOrders tidak timeout saat order banyak.
+  for (let i = 0; i < ids.length; i += 25) {
+    const batch = await Promise.all(ids.slice(i, i + 25).map((id) => getJSON(O(id))));
+    for (const o of batch) if (o) out.push(normalizeOrder(o));
   }
   return out;
 }
