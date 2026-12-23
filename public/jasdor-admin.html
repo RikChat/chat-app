@@ -71,6 +71,7 @@
     <section id="tab-orders" class="hidden"></section>
     <section id="tab-config" class="hidden"></section>
     <section id="tab-ledger" class="hidden"></section>
+    <section id="tab-cod" class="hidden"></section>
     <section id="tab-audit" class="hidden"></section>
     <section id="tab-admins" class="hidden"></section>
   </main>
@@ -96,7 +97,7 @@ async function api(action, extra){
 }
 const badge = (s) => {
   const map={VERIFIED:"b-green",COMPLETED:"b-green",APPROVED:"b-green",PAID:"b-green",
-    PENDING:"b-orange",REQUESTED:"b-orange",SEARCHING_DRIVER:"b-orange",RECEIPT_REVIEW:"b-orange",
+    PENDING:"b-orange",REQUESTED:"b-orange",PENDING_VERIFICATION:"b-orange",COLLECTED:"b-orange",IN_BATCH:"b-orange",VERIFIED:"b-green",SETTLED:"b-green",SEARCHING_DRIVER:"b-orange",RECEIPT_REVIEW:"b-orange",
     READY_FOR_HANDOVER:"b-orange",WAITING_OR_QUEUING:"b-orange",
     REJECTED:"b-red",SUSPENDED:"b-red",CANCELLED:"b-red",EXPIRED:"b-red"};
   return '<span class="badge '+(map[s]||"b-gray")+'">'+esc(s)+"</span>";
@@ -114,7 +115,7 @@ function logout(){ token=""; me=null; sessionStorage.removeItem("jasdorAdminToke
 
 const TABS = [
   ["overview","Ringkasan"],["drivers","Driver"],["orders","Order & Sengketa"],
-  ["config","Tarif & Bagi Hasil"],["ledger","Ledger & Payout"],["audit","Audit Log"],["admins","Admin"]
+  ["config","Tarif & Bagi Hasil"],["ledger","Ledger & Payout"],["cod","COD & Setoran"],["audit","Audit Log"],["admins","Admin"]
 ];
 function startApp(){
   $("loginBox").classList.add("hidden"); $("app").classList.remove("hidden");
@@ -129,7 +130,7 @@ function showTab(k){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===k));
   showErr("");
   ({overview:loadOverview,drivers:loadDrivers,orders:()=>loadOrders(""),
-    config:loadConfig,ledger:loadLedger,audit:loadAudit,admins:loadAdmins}[k]||(()=>{}))()
+    config:loadConfig,ledger:loadLedger,cod:loadCod,audit:loadAudit,admins:loadAdmins}[k]||(()=>{}))()
     .catch(e=>showErr(e.message));
 }
 
@@ -373,6 +374,45 @@ async function exportCsv(){
     a.download=d.filename; a.click(); URL.revokeObjectURL(a.href);
     showOk("CSV laporan keuangan terunduh.");
   }catch(e){ showErr(e.message); }
+}
+
+
+async function loadCod(){
+  const d=await api("adminCodSettlements");
+  const pending=d.settlements.filter(x=>x.status==="PENDING_VERIFICATION");
+  $("tab-cod").innerHTML=
+    '<div class="card"><h3 style="margin-top:0">Setoran COD Menunggu Verifikasi ('+pending.length+')</h3>'+
+    '<p class="sub">Kas COD customer dipegang driver (COD_HOLDING) wajib disetor utuh; hak bersih driver (PAYABLE: ongkos setelah platform fee + tip + reimburse belanja utuh) dibayar lewat ledger/payout, tidak dipotong dari kas COD. Verifikasi hanya FINANCE/SUPER_ADMIN. Selisih setoran mengunci driver sampai batch disetujui.</p>'+
+    (pending.length?'<div class="tblwrap"><table><tr><th>Waktu</th><th>Driver</th><th>Order</th><th>Kas tercatat</th><th>Disetor</th><th>Selisih</th><th>Bukti</th><th>Aksi</th></tr>'+
+      pending.map(x=>"<tr><td>"+tgl(x.createdAt)+"</td><td><b>"+esc(x.driverName)+"</b></td><td>"+
+        x.orderIds.map(esc).join("<br>")+"</td><td>"+rp(x.expectedAmount)+"</td><td>"+rp(x.paidAmount)+
+        "</td><td>"+(x.difference===0?rp(0):'<b style="color:#991B1B">'+rp(x.difference)+"</b>")+
+        "</td><td>"+esc(x.proofUrl||"-")+'</td><td class="rowbtns">'+
+        '<button class="act teal" onclick="verifyCod(\''+x.id+'\',true)">Setujui</button>'+
+        '<button class="act danger" onclick="verifyCod(\''+x.id+'\',false)">Tolak</button>'+
+        "</td></tr>").join("")+"</table></div>"
+      :'<p class="sub">Tidak ada batch setoran menunggu verifikasi.</p>')+"</div>"+
+    '<div class="card"><h3 style="margin-top:0">Ringkasan COD Driver</h3>'+
+    (d.summaries.length?'<div class="tblwrap"><table><tr><th>Driver</th><th>Kas belum disetor</th><th>Sudah lunas setor</th><th>Plafon talangan</th><th>Status kunci</th></tr>'+
+      d.summaries.map(x=>"<tr><td><b>"+esc(x.driverName)+"</b></td><td>"+rp(x.codHoldingOutstanding)+
+        "</td><td>"+rp(x.settledTotal)+"</td><td>"+(x.maxTalanganLimit?rp(x.maxTalanganLimit):"belum diatur")+
+        "</td><td>"+(x.codLocked?'<span class="badge b-red">TERKUNCI COD</span> '+esc(x.codLockReason):'<span class="badge b-green">BEBAS</span>')+
+        "</td></tr>").join("")+"</table></div>"
+      :'<p class="sub">Belum ada aktivitas COD tercatat.</p>')+"</div>"+
+    '<div class="card"><h3 style="margin-top:0">Riwayat Batch Setoran</h3>'+
+    (d.settlements.length?'<div class="tblwrap"><table><tr><th>Waktu</th><th>Driver</th><th>Order</th><th>Kas tercatat</th><th>Disetor</th><th>Selisih</th><th>Status</th><th>Diverifikasi</th></tr>'+
+      d.settlements.map(x=>"<tr><td>"+tgl(x.createdAt)+"</td><td>"+esc(x.driverName)+"</td><td>"+
+        x.orderIds.length+" order</td><td>"+rp(x.expectedAmount)+"</td><td>"+rp(x.paidAmount)+"</td><td>"+
+        rp(x.difference)+"</td><td>"+badge(x.status)+"</td><td>"+esc(x.verifiedBy||"-")+
+        (x.verifyNote?"<br><span class=sub>"+esc(x.verifyNote)+"</span>":"")+"</td></tr>").join("")+
+      "</table></div>":'<p class="sub">Belum ada batch setoran.</p>')+"</div>";
+}
+async function verifyCod(id,approved){
+  const note=prompt(approved?"Catatan verifikasi setoran (wajib bila ada selisih):":"Alasan penolakan batch:")||"";
+  try{ const d=await api("adminCodVerify",{settlementId:id,approved,note});
+    showOk(approved?"Setoran COD disetujui.":"Batch setoran ditolak, order kembali bisa disetor ulang.");
+    loadCod(); }
+  catch(e){ showErr(e.message); }
 }
 
 async function loadAudit(){

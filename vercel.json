@@ -38,6 +38,10 @@
       "destination": "/api/temanggung-photo.js"
     },
     {
+      "source": "/api/jasdor/(.*)",
+      "destination": "/api/jasdor.js"
+    },
+    {
       "destination": "/api/index.js",
       "source": "/(.*)"
     },

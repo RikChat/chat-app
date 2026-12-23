@@ -3,6 +3,7 @@
 // penyimpanan yang sama (Redis namespace "jasdor:"). Semua pemeriksaan
 // peran dilakukan di server pada setiap aksi admin.
 const crypto = require("crypto");
+const codLib = require("./jasdor-cod-lib"); // v4: satu sumber rumus + ledger idempotent
 
 let D = null; // dependensi dari jasdor.js
 function init(deps) { D = deps; }
@@ -119,28 +120,28 @@ async function audit(actor, action, targetType, targetId, before, after) {
 }
 
 // ===== Bagi hasil + ledger (idempotent per order) =====
+// Rumus tunggal di jasdor-cod-lib.computeOrderPricing: snapshot order
+// (platformFeePercentSnapshot/minPlatformFeeSnapshot/tier) selalu menang
+// atas config current, jadi perubahan config tidak mengubah order berjalan.
 function computeSplit(order, config, driver) {
-  const gross = (order.serviceFee || 0) + (order.queueFee || 0);
-  let percent = order.platformFeePercentSnapshot ?? config.platformFeePercent;
-  const minFee = order.minPlatformFeeSnapshot ?? config.minPlatformFee;
-  let tierApplied = false;
-  if (driver && (driver.ratingAvg || 0) >= config.tierMinRating &&
-      (driver.ratingCount || 0) >= config.tierMinOrders && config.tierFeeDiscountPercent > 0) {
-    percent = Math.max(0, percent - config.tierFeeDiscountPercent);
-    tierApplied = true;
-  }
-  const platformFee = Math.min(gross, Math.max(Math.round(gross * percent / 100), minFee || 0));
-  const tip = order.tipAmount || 0;
-  const driverNet = gross - platformFee + tip;
-  const reimburse = order.actualReceiptPrice ?? order.actualPrice ?? 0;
-  return { gross, percent, tierApplied, platformFee, tip, driverNet, reimburse };
+  const p = codLib.computeOrderPricing({
+    category: order.category, distanceKm: order.distanceKm,
+    snapshot: order, config, driver,
+    serviceFeeOverride: order.serviceFee || 0,
+    queueFeeOverride: order.queueFee || 0,
+    tipAmount: order.tipAmount || 0,
+    reimburseAmount: order.actualReceiptPrice ?? order.actualPrice ?? 0,
+  });
+  return { gross: p.totalShippingCost, percent: p.effectiveFeePercent,
+    tierApplied: p.tierApplied, platformFee: p.platformFee, tip: p.tipAmount,
+    driverNet: p.driverShare, reimburse: p.reimburseAmount };
 }
 
 async function settleLedger(order, actor) {
   D.normalizeOrder(order);
   if (order.statusV2 !== "COMPLETED" || !order.driverId) return null;
   const existing = await D.getJSON(K.ledgerByOrder(order.id));
-  if (existing) return existing; // idempotent: tidak pernah dobel
+  if (existing) return { ...existing, alreadyRecorded: true }; // idempotent: tidak pernah dobel
   const config = await getConfig();
   const driver = await D.getJSON(D.U(order.driverId));
   const split = computeSplit(order, config, driver);
@@ -154,27 +155,17 @@ async function settleLedger(order, actor) {
       note: "Reimburse belanja sesuai nota, tanpa potongan bagi hasil" },
   ];
   if (split.tip > 0) entries.push({ entryType: "TIP", amount: split.tip, bucket: "available_payout", note: "Tip 100% untuk driver" });
-  const saved = [];
-  for (const e of entries) {
-    const rec = {
-      id: D.rid(7), orderId: order.id, driverId: order.driverId,
-      driverName: order.driverName || (driver && driver.name) || "",
-      entryType: e.entryType, amount: e.amount, balanceBucket: e.bucket,
-      referenceNote: e.note, createdAt: ts,
-    };
-    await D.setJSON(K.ledger(rec.id), rec);
-    saved.push(rec);
-  }
-  const idx = (await D.getJSON(K.ledgerIndex)) || [];
-  await D.setJSON(K.ledgerIndex, [...saved.map((s) => s.id), ...idx].slice(0, 5000));
-  const summary = {
-    orderId: order.id, driverId: order.driverId, settledAt: ts,
-    grossService: split.gross, platformFeePercent: split.percent,
-    platformFee: split.platformFee, driverNetEarning: split.driverNet,
-    reimburseAmount: split.reimburse, tipAmount: split.tip,
-    entryIds: saved.map((s) => s.id),
-  };
-  await D.setJSON(K.ledgerByOrder(order.id), summary);
+  const summary = await codLib.recordOrderLedgerOnce(order.id, {
+    entries: entries.map((e) => ({ ...e, driverId: order.driverId,
+      driverName: order.driverName || (driver && driver.name) || "" })),
+    summary: {
+      driverId: order.driverId,
+      grossService: split.gross, platformFeePercent: split.percent,
+      platformFee: split.platformFee, driverNetEarning: split.driverNet,
+      reimburseAmount: split.reimburse, tipAmount: split.tip,
+    },
+  });
+  if (summary.alreadyRecorded) return summary;
   order.platformFee = split.platformFee;
   order.driverNetEarning = split.driverNet;
   order.tipAmount = split.tip;
@@ -691,4 +682,4 @@ async function driverPayoutActions(me, body, ok, fail) {
   return null;
 }
 
-module.exports = { init, handle, driverPayoutActions, settleLedger, getConfig, indexUser, computeSplit, DEFAULT_CONFIG };
+module.exports = { init, handle, driverPayoutActions, settleLedger, getConfig, indexUser, computeSplit, DEFAULT_CONFIG, audit, authAdmin, adminOut, loadLedger, loadPayouts, balancesFor };

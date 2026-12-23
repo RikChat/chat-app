@@ -5,6 +5,7 @@
 // rating, pendapatan, dan koordinat GPS tersimpan nyata di server.
 const crypto = require("crypto");
 const adminLib = require("./jasdor-admin-lib");
+const codLib = require("./jasdor-cod-lib"); // v4 COD/tier/setoran/retur
 
 const STORE_URL = process.env.RIKSTORE_URL || "https://anonchat-prochat.vercel.app/api/rikstore";
 const now = () => Date.now();
@@ -62,10 +63,7 @@ function haversineKm(aLat, aLng, bLat, bLng) {
 // Ongkos jasa: dasar per kategori + per km jarak garis lurus, dibulatkan Rp500.
 const BASE_FEE = { "Beli Makanan": 8000, "Titip Belanja": 10000, "Antar Barang": 10000, "Jasa Antre": 15000, "Urus Dokumen": 20000, "Bantuan Bebas": 12000 };
 function serviceFee(category, km, config) {
-  const base = (config && config.baseFees && config.baseFees[category]) || BASE_FEE[category] || 10000;
-  const perKm = config && config.perKmFee != null ? config.perKmFee : 2500;
-  const dist = km == null ? 2 : km;
-  return Math.round((base + dist * perKm) / 500) * 500;
+  return codLib.computeOrderPricing({ category, distanceKm: km, config }).serviceFee;
 }
 
 
@@ -123,6 +121,16 @@ function normalizeOrder(o) {
   o.compensationStatus = o.compensationStatus || "";
   o.completedAt = o.completedAt || null;
   o.ledgerSettledAt = o.ledgerSettledAt || null;
+  // --- field v4 (snapshot tier + COD); order lama dapat default kontrak ---
+  o.platformFeePercentSnapshot = o.platformFeePercentSnapshot ?? 15;
+  o.minPlatformFeeSnapshot = o.minPlatformFeeSnapshot ?? 0;
+  o.tierMinRatingSnapshot = o.tierMinRatingSnapshot ?? 4.8;
+  o.tierMinOrdersSnapshot = o.tierMinOrdersSnapshot ?? 20;
+  o.tierFeeDiscountPercentSnapshot = o.tierFeeDiscountPercentSnapshot ?? 3;
+  o.cancellationFeeSnapshot = o.cancellationFeeSnapshot ?? 5000;
+  o.codStatus = o.codStatus || "";
+  o.codDue = o.codDue || 0;
+  if (!Array.isArray(o.adjustments)) o.adjustments = [];
   return o;
 }
 function queueElapsedSeconds(o, at) {
@@ -189,6 +197,9 @@ const orderOut = (o, viewer, light) => { normalizeOrder(o); const elapsed = queu
   handoverAttempts: o.handoverAttempts,
   isHandoverVerified: o.isHandoverVerified,
   otpLockedUntil: o.otpLockedUntil,
+  // --- field v4 ---
+  codStatus: o.codStatus || "", codDue: o.codDue || 0,
+  platformFeePercentSnapshot: o.platformFeePercentSnapshot,
   serverNow: now(),
 }); };
 
@@ -210,15 +221,18 @@ async function saveOrder(o) {
 adminLib.init({ getJSON, setJSON, now, sha, rid, clean, num, hashPassword,
   loadOrders, saveOrder, normalizeOrder, queueElapsedSeconds, queueFeeFor,
   setStatusV2, U, O, C });
+codLib.init({ getJSON, setJSON, now, sha, rid, clean, num,
+  saveOrder, normalizeOrder, U, O,
+  getConfig: adminLib.getConfig, audit: adminLib.audit });
 
 const STATUSES = ["MENCARI_DRIVER", "MENUJU_LOKASI", "DIKERJAKAN", "MENUJU_ALAMAT", "SELESAI", "DIBATALKAN"]; // legacy v1
 
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") return res.status(405).json({ ok: false, error: "method tidak didukung" });
+  if (!["GET", "POST"].includes(req.method)) return res.status(405).json({ ok: false, error: "method tidak didukung" });
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
   body = body || {};
@@ -226,8 +240,119 @@ module.exports = async (req, res) => {
   const fail = (msg, code) => res.status(code || 400).json({ ok: false, error: msg });
   const ok = (data) => res.status(200).json(Object.assign({ ok: true }, data || {}));
 
+  const pathname = String(req.url || "").split("?")[0];
+  const bearer = String((req.headers && req.headers.authorization) || "").replace(/^Bearer\s+/i, "");
+  const codFail = (e) => fail(e.message || "Permintaan COD gagal.", e.code || 400);
+  async function driverAuth() {
+    return auth({ token: body.token || bearer });
+  }
+  async function adminAuth() {
+    return adminLib.authAdmin({ adminToken: body.adminToken || bearer });
+  }
+
   try {
-    if (action === "ping") return ok({ app: "jasdor", version: 3, time: now() });
+    // ===== Jasdor v4: endpoint REST COD (kontrak action lama tetap jalan) =====
+    if (pathname.startsWith("/api/jasdor/cod/") || /^\/api\/jasdor\/drivers\/[^/]+\/cod-summary$/.test(pathname)) {
+      try {
+        if (req.method === "POST" && pathname === "/api/jasdor/cod/collect") {
+          const me = await driverAuth();
+          if (!me || me.role !== "driver") return fail("Login driver wajib untuk mencatat COD.", 401);
+          const rec = await codLib.collectCodWithGuard(
+            clean(body.orderId, 40), me.id, body.cashReceived,
+            body.proofMeta || {}, clean(body.idempotencyKey, 120));
+          return ok({ cod: rec });
+        }
+        if (req.method === "POST" && pathname === "/api/jasdor/cod/settlements") {
+          const me = await driverAuth();
+          let driverId = null, actor = null;
+          if (me && me.role === "driver") { driverId = me.id; actor = me; }
+          else {
+            const admin = await adminAuth();
+            if (!admin) return fail("Login driver atau admin wajib untuk membuat setoran.", 401);
+            if (!["FINANCE", "SUPER_ADMIN"].includes(admin.role))
+              return fail("Peran " + admin.role + " tidak berwenang membuat setoran COD.", 403);
+            driverId = clean(body.driverId, 40); actor = admin;
+          }
+          const batch = await codLib.createCodSettlementBatch(
+            driverId, body.orderIds, body.paidAmount, body.proofUrl, actor);
+          return ok({ settlement: batch });
+        }
+        const verifyMatch = pathname.match(/^\/api\/jasdor\/cod\/settlements\/([^/]+)\/verify$/);
+        if (req.method === "POST" && verifyMatch) {
+          const admin = await adminAuth();
+          if (!admin) return fail("Login admin wajib untuk verifikasi setoran.", 401);
+          const result = await codLib.verifyCodSettlementBatch(
+            decodeURIComponent(verifyMatch[1]), admin.role, admin.username,
+            !!body.approved, body.note, admin);
+          return ok(result);
+        }
+        if (req.method === "POST" && pathname === "/api/jasdor/cod/adjustments") {
+          const admin = await adminAuth();
+          if (!admin) return fail("Login admin wajib untuk adjustment.", 401);
+          if (!["FINANCE", "SUPER_ADMIN"].includes(admin.role))
+            return fail("Peran " + admin.role + " tidak berwenang membuat adjustment COD.", 403);
+          const rec = await codLib.recordCancellationOrReturnAdjustment(
+            clean(body.orderId, 40), body.type, body.bearer,
+            body.feeAmount, clean(body.idempotencyKey, 120), admin, body.note);
+          return ok({ adjustment: rec });
+        }
+        const summaryMatch = pathname.match(/^\/api\/jasdor\/drivers\/([^/]+)\/cod-summary$/);
+        if (req.method === "GET" && summaryMatch) {
+          const driverId = decodeURIComponent(summaryMatch[1]);
+          const me = await driverAuth();
+          const admin = me ? null : await adminAuth();
+          if (!me && !admin) return fail("Login wajib untuk ringkasan COD.", 401);
+          if (me && me.id !== driverId && me.role !== "driver")
+            return fail("Ringkasan COD hanya untuk driver pemilik atau admin.", 403);
+          if (me && me.role === "driver" && me.id !== driverId)
+            return fail("Driver hanya bisa melihat ringkasan COD sendiri.", 403);
+          return ok({ summary: await codLib.codSummary(driverId) });
+        }
+        return fail("Endpoint COD tidak dikenal.", 404);
+      } catch (e) { return codFail(e); }
+    }
+    if (req.method !== "POST") return fail("method tidak didukung", 405);
+
+    if (action === "ping") return ok({ app: "jasdor", version: 4, time: now() });
+
+    // Jasdor v4: aksi dashboard admin untuk COD & setoran.
+    if (action.startsWith("adminCod")) {
+      try {
+        const admin = await adminAuth();
+        if (!admin) return fail("Sesi admin berakhir, silakan masuk lagi.", 401);
+        if (action === "adminCodSettlements") {
+          const settlements = await codLib.loadSettlements();
+          const driverIds = [...new Set(settlements.map((x) => x.driverId))];
+          const summaries = [];
+          for (const did of driverIds.slice(0, 30)) {
+            const sm = await codLib.codSummary(did).catch(() => null);
+            if (sm) summaries.push({ driverId: sm.driverId, driverName: sm.driverName,
+              codHoldingOutstanding: sm.codHoldingOutstanding, settledTotal: sm.settledTotal,
+              codLocked: sm.codLocked, codLockReason: sm.codLockReason,
+              maxTalanganLimit: sm.maxTalanganLimit });
+          }
+          return ok({ settlements, summaries });
+        }
+        if (action === "adminCodVerify") {
+          const result = await codLib.verifyCodSettlementBatch(
+            clean(body.settlementId, 40), admin.role, admin.username,
+            !!body.approved, body.note, admin);
+          return ok(result);
+        }
+        if (action === "adminCodSummary") {
+          return ok({ summary: await codLib.codSummary(clean(body.driverId, 40)) });
+        }
+        if (action === "adminCodAdjustment") {
+          if (!["FINANCE", "SUPER_ADMIN"].includes(admin.role))
+            return fail("Peran " + admin.role + " tidak berwenang membuat adjustment COD.", 403);
+          const rec = await codLib.recordCancellationOrReturnAdjustment(
+            clean(body.orderId, 40), body.type, body.bearer,
+            body.feeAmount, clean(body.idempotencyKey, 120), admin, body.note);
+          return ok({ adjustment: rec });
+        }
+        return fail("Aksi admin COD tidak dikenal.");
+      } catch (e) { return codFail(e); }
+    }
 
     // Jasdor v3: dashboard admin (auth + RBAC dicek di jasdor-admin-lib).
     if (action.startsWith("admin")) return adminLib.handle(body, ok, fail);
@@ -290,6 +415,8 @@ module.exports = async (req, res) => {
       if (me.role !== "driver") return fail("Hanya driver.");
       if (body.online && me.verificationStatus === "SUSPENDED")
         return fail("Akun driver Anda sedang disuspend admin. Hubungi admin Jasdor.", 403);
+      if (body.online && me.codLocked)
+        return fail("Akun driver dikunci sementara: " + (me.codLockReason || "selisih setoran COD menunggu verifikasi admin."), 403);
       me.online = !!body.online;
       if (num(body.lat) != null) { me.lat = num(body.lat); me.lng = num(body.lng); }
       await setJSON(U(me.id), me);
@@ -341,10 +468,7 @@ module.exports = async (req, res) => {
         assignedDriverId: null, skippedDriverIds: [],
         estimatedItemPrice: Math.max(0, Math.round(num(body.estimatePrice) || 0)),
         actualReceiptPrice: null, receiptPhotoUri: "", receiptDeltaStatus: "NONE",
-        queueGraceMinutes: config ? config.queueGraceMinutes : QUEUE_GRACE_MINUTES,
-        queueRatePerMinute: config ? config.queueRatePerMinute : QUEUE_RATE_PER_MINUTE,
-        platformFeePercentSnapshot: config ? config.platformFeePercent : 15,
-        minPlatformFeeSnapshot: config ? config.minPlatformFee : 0,
+        ...codLib.buildOrderFeeSnapshot(config, null, category),
         tipAmount: Math.max(0, Math.round(num(body.tipAmount) || 0)),
         queueAccumulatedSeconds: 0, queueStartedAt: null, isQueueTimerRunning: false,
         handoverOtp: "", handoverAttempts: 0, isHandoverVerified: false, otpLockedUntil: 0,
@@ -402,6 +526,8 @@ module.exports = async (req, res) => {
       if (me.role !== "driver") return fail("Hanya driver.");
       if (me.verificationStatus === "SUSPENDED")
         return fail("Akun driver Anda sedang disuspend admin.", 403);
+      if (me.codLocked)
+        return fail("Akun driver dikunci sementara: " + (me.codLockReason || "selisih setoran COD menunggu verifikasi admin."), 403);
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o) return fail("Order tidak ditemukan.", 404);
       normalizeOrder(o);
@@ -623,6 +749,24 @@ module.exports = async (req, res) => {
       msgs.push(msg);
       await setJSON(C(o.id), msgs.slice(-200));
       return ok({ message: msg, messages: msgs });
+    }
+
+    if (action === "codCollect" || action === "codCreateSettlement" || action === "codSummary") {
+      try {
+        if (me.role !== "driver") return fail("Hanya driver.");
+        if (action === "codCollect") {
+          const rec = await codLib.collectCodWithGuard(
+            clean(body.orderId, 40), me.id, body.cashReceived,
+            body.proofMeta || {}, clean(body.idempotencyKey, 120));
+          return ok({ cod: rec });
+        }
+        if (action === "codCreateSettlement") {
+          const batch = await codLib.createCodSettlementBatch(
+            me.id, body.orderIds, body.paidAmount, body.proofUrl, me);
+          return ok({ settlement: batch });
+        }
+        return ok({ summary: await codLib.codSummary(me.id) });
+      } catch (e) { return codFail(e); }
     }
 
     if (action === "myLedger" || action === "requestPayout") {
