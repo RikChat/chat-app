@@ -248,7 +248,10 @@ async function orderDetail(id){
       '<button class="act" onclick="reassignOrder(\''+o.id+'\')">Reassign Driver</button>'+
       '<button class="act danger" onclick="cancelOrder(\''+o.id+'\')">Batalkan Manual</button></div>'+
       "<h4>Log Chat</h4>"+(d.chat.length?'<div class="chat">'+d.chat.map(m=>
-        "<div><b>"+esc(m.fromName)+" ("+esc(m.fromRole)+"):</b> "+esc(m.text)+
+        "<div><b>"+esc(m.fromName)+" ("+esc(m.fromRole)+"):</b> "+
+        (m.type==="image"&&String(m.image||"").startsWith("data:image/")
+          ? '<br><img class="nota" alt="Foto chat" src="'+esc(m.image)+'">'+(m.text?"<br>"+esc(m.text):"")
+          : esc(m.text))+
         ' <span class="sub">'+tgl(m.ts)+"</span></div>").join("")+"</div>":'<p class="sub">Belum ada chat.</p>')+
       "</div>";
     $("orderDetail").scrollIntoView({behavior:"smooth"});

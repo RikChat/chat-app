@@ -6,6 +6,7 @@
 const crypto = require("crypto");
 const adminLib = require("./jasdor-admin-lib");
 const codLib = require("./jasdor-cod-lib"); // v4 COD/tier/setoran/retur
+const chatLib = require("./jasdor-chat-lib"); // v2.1 foto chat + polling notifikasi
 
 const STORE_URL = process.env.RIKSTORE_URL || "https://anonchat-prochat.vercel.app/api/rikstore";
 const now = () => Date.now();
@@ -224,6 +225,7 @@ adminLib.init({ getJSON, setJSON, now, sha, rid, clean, num, hashPassword,
 codLib.init({ getJSON, setJSON, now, sha, rid, clean, num,
   saveOrder, normalizeOrder, U, O,
   getConfig: adminLib.getConfig, audit: adminLib.audit });
+chatLib.init({ getJSON, setJSON, now, rid, clean, C, normalizeOrder });
 
 const STATUSES = ["MENCARI_DRIVER", "MENUJU_LOKASI", "DIKERJAKAN", "MENUJU_ALAMAT", "SELESAI", "DIBATALKAN"]; // legacy v1
 
@@ -742,13 +744,16 @@ module.exports = async (req, res) => {
     if (action === "sendChat") {
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o || (o.customerId !== me.id && o.driverId !== me.id)) return fail("Order tidak ditemukan.", 404);
-      const text = clean(body.text, 600);
-      if (!text) return fail("Pesan kosong.");
-      const msgs = (await getJSON(C(o.id))) || [];
-      const msg = { id: rid(6), fromId: me.id, fromRole: me.role, fromName: me.name, text, ts: now() };
-      msgs.push(msg);
-      await setJSON(C(o.id), msgs.slice(-200));
-      return ok({ message: msg, messages: msgs });
+      try {
+        const { message, messages } = await chatLib.appendChatMessage(o, me, body);
+        return ok({ message, messages });
+      } catch (e) { return fail(e.message || "Pesan gagal dikirim.", e.code || 400); }
+    }
+
+    // v2.1: snapshot ringan untuk notifikasi lokal (bukan FCM).
+    if (action === "pollNotifications") {
+      const orders = await loadOrders();
+      return ok(await chatLib.pollSnapshot(me, orders));
     }
 
     if (action === "codCollect" || action === "codCreateSettlement" || action === "codSummary") {
