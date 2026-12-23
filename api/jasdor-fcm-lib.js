@@ -14,6 +14,8 @@ const FCM_KEY = (userId) => "jasdor:fcm:" + userId;
 const DRIVERS_INDEX = "jasdor:drivers:index";
 const MAX_TOKENS_PER_USER = 5;
 const CHANNEL_ID = "jasdor_order_chat";
+const CHANNELS = { chat: "jasdor_chat", radar: "jasdor_order", status: "jasdor_order", call: "jasdor_call" };
+const SOUNDS = { chat: "jasdor_notif", radar: "jasdor_notif", status: "jasdor_notif", call: "jasdor_ring" };
 
 const b64url = (buf) => Buffer.from(buf).toString("base64")
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -103,17 +105,35 @@ function isInvalidTokenError(status, bodyText) {
 function buildMessage(token, notif) {
   const data = {};
   for (const [k, v] of Object.entries(notif.data || {})) data[k] = String(v ?? "");
-  return {
-    message: {
-      token,
-      notification: { title: notif.title, body: notif.body },
-      data,
-      android: {
-        priority: "high",
-        notification: { channel_id: CHANNEL_ID, sound: "default", visibility: "PUBLIC" },
+  data.title = data.title || notif.title || "";
+  data.body = data.body || notif.body || "";
+  const kind = data.kind || "status";
+  const msg = {
+    token,
+    data,
+    android: {
+      priority: "high",
+      ttl: (notif.ttlSeconds || 3600) + "s",
+      notification: {
+        channel_id: notif.channel || CHANNELS[kind] || CHANNEL_ID,
+        sound: SOUNDS[kind] || "jasdor_notif", visibility: "PUBLIC",
       },
     },
   };
+  // Panggilan: data-only supaya aplikasi menampilkan layar dering sendiri.
+  if (!notif.dataOnly) msg.notification = { title: notif.title, body: notif.body };
+  return { message: msg };
+}
+
+// Catat riwayat notifikasi in-app (v2.3) sebelum push; dedup marker di lib v23.
+async function recordHistory(userId, notif, sender) {
+  if (!D.recordNotification || !userId) return;
+  const d = notif.data || {};
+  await D.recordNotification(userId, {
+    kind: d.kind || "status", title: notif.title, body: notif.body,
+    orderId: d.orderId || "", marker: d.marker || "",
+    senderId: sender ? sender.id : "", senderName: sender ? sender.name : "",
+  }).catch(() => {});
 }
 
 // Kirim ke semua perangkat satu user. Tidak pernah throw.
@@ -196,7 +216,7 @@ function statusNotification(order, statusV2, recipientRole) {
   if (!hit) return null;
   return {
     title: hit[0], body: hit[1],
-    data: { kind: "status", type: "status", orderId: order.id, statusV2, marker: statusV2 },
+    data: { kind: "status", type: "status", orderId: order.id, statusV2, marker: statusV2 + ":" + (order.updated || "") },
   };
 }
 
@@ -205,7 +225,9 @@ async function notifyChat(order, sender, message) {
   try {
     const otherId = sender.id === order.customerId ? order.driverId : order.customerId;
     if (!otherId) return { attempted: 0, sent: 0 };
-    return await sendToUser(otherId, chatNotification(order, sender, message));
+    const notif = chatNotification(order, sender, message);
+    await recordHistory(otherId, notif, sender);
+    return await sendToUser(otherId, notif);
   } catch { return { attempted: 0, sent: 0, errors: ["notifyChat gagal"] }; }
 }
 
@@ -222,6 +244,10 @@ async function notifyStatus(order, statusV2, actorId) {
     for (const [uid, role] of targets) {
       const notif = statusNotification(order, statusV2, role);
       if (!notif) continue;
+      const senderId = actorId || "";
+      const senderName = senderId === order.driverId ? order.driverName
+        : senderId === order.customerId ? order.customerName : "";
+      await recordHistory(uid, notif, senderId ? { id: senderId, name: senderName } : null);
       const r = await sendToUser(uid, notif);
       attempted += r.attempted; sent += r.sent;
     }
@@ -241,6 +267,7 @@ async function notifyRadar(order) {
     const notif = radarNotification(order);
     let attempted = 0, sent = 0;
     for (const u of eligible.slice(0, 50)) {
+      await recordHistory(u.id, notif, { id: order.customerId, name: order.customerName });
       const r = await sendToUser(u.id, notif);
       attempted += r.attempted; sent += r.sent;
     }
@@ -252,5 +279,5 @@ module.exports = {
   init, registerToken, unregisterToken, sendToUser,
   notifyChat, notifyStatus, notifyRadar,
   chatNotification, radarNotification, statusNotification,
-  buildMessage, isInvalidTokenError, isConfigured, FCM_KEY, CHANNEL_ID,
+  buildMessage, isInvalidTokenError, isConfigured, FCM_KEY, CHANNEL_ID, CHANNELS, SOUNDS, recordHistory,
 };

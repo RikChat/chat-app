@@ -8,6 +8,7 @@ const adminLib = require("./jasdor-admin-lib");
 const codLib = require("./jasdor-cod-lib"); // v4 COD/tier/setoran/retur
 const chatLib = require("./jasdor-chat-lib"); // v2.1 foto chat + polling notifikasi
 const fcmLib = require("./jasdor-fcm-lib"); // v2.2 Firebase Cloud Messaging
+const v23Lib = require("./jasdor-v23-lib"); // v2.3 notif history/foto profil/panggilan
 
 const STORE_URL = process.env.RIKSTORE_URL || "https://anonchat-prochat.vercel.app/api/rikstore";
 const now = () => Date.now();
@@ -38,6 +39,7 @@ function hashPassword(password, salt) {
 const meOut = (u) => ({
   id: u.id, role: u.role, name: u.name, phone: u.phone || "", email: u.email || "",
   vehicle: u.vehicle || "", plate: u.plate || "", online: !!u.online,
+  photo: u.photo || "",
   lat: u.lat ?? null, lng: u.lng ?? null, ratingAvg: u.ratingAvg || 0, ratingCount: u.ratingCount || 0,
   created: u.created,
 });
@@ -169,6 +171,7 @@ const orderOut = (o, viewer, light) => { normalizeOrder(o); const elapsed = queu
   distanceKm: o.distanceKm, serviceFee: o.serviceFee, payment: o.payment,
   status: o.status, customerId: o.customerId, customerName: o.customerName,
   driverId: o.driverId || null, driverName: o.driverName || "",
+  customerPhoto: o.customerPhoto || "", driverPhoto: o.driverPhoto || "",
   driverLat: o.driverLat ?? null, driverLng: o.driverLng ?? null, driverLocAt: o.driverLocAt || null,
   actualPrice: o.actualPrice ?? null, notaPhoto: light ? "" : (o.notaPhoto || ""),
   notaConfirmed: !!o.notaConfirmed, rating: o.rating || 0, review: o.review || "",
@@ -227,7 +230,11 @@ codLib.init({ getJSON, setJSON, now, sha, rid, clean, num,
   saveOrder, normalizeOrder, U, O,
   getConfig: adminLib.getConfig, audit: adminLib.audit });
 chatLib.init({ getJSON, setJSON, now, rid, clean, C, normalizeOrder });
-fcmLib.init({ getJSON, setJSON, now, clean, U });
+v23Lib.init({ getJSON, setJSON, now, rid, clean, U, O, normalizeOrder,
+  validateImage: chatLib.validateChatImage,
+  sendPush: (uid, notif) => fcmLib.sendToUser(uid, notif) });
+fcmLib.init({ getJSON, setJSON, now, clean, U,
+  recordNotification: (uid, n) => v23Lib.recordNotification(uid, n) });
 
 const STATUSES = ["MENCARI_DRIVER", "MENUJU_LOKASI", "DIKERJAKAN", "MENUJU_ALAMAT", "SELESAI", "DIBATALKAN"]; // legacy v1
 
@@ -317,7 +324,7 @@ module.exports = async (req, res) => {
     }
     if (req.method !== "POST") return fail("method tidak didukung", 405);
 
-    if (action === "ping") return ok({ app: "jasdor", version: 4, time: now() });
+    if (action === "ping") return ok({ app: "jasdor", version: 5, time: now() });
 
     // Jasdor v4: aksi dashboard admin untuk COD & setoran.
     if (action.startsWith("adminCod")) {
@@ -486,7 +493,7 @@ module.exports = async (req, res) => {
         queueAccumulatedSeconds: 0, queueStartedAt: null, isQueueTimerRunning: false,
         handoverOtp: "", handoverAttempts: 0, isHandoverVerified: false, otpLockedUntil: 0,
         queueFee: 0, reimburseAmount: 0,
-        customerId: me.id, customerName: me.name,
+        customerId: me.id, customerName: me.name, customerPhoto: me.photo || "", driverPhoto: "",
         driverId: null, driverName: "", driverLat: null, driverLng: null, driverLocAt: null,
         actualPrice: null, notaPhoto: "", notaConfirmed: false, rating: 0, review: "",
         created: now(), updated: now(),
@@ -533,7 +540,12 @@ module.exports = async (req, res) => {
     if (action === "getOrder") {
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o) return fail("Order tidak ditemukan.", 404);
-      return ok({ order: orderOut(normalizeOrder(o), me) });
+      normalizeOrder(o);
+      const radarVisible = me.role === "driver" && o.statusV2 === "SEARCHING_DRIVER" &&
+        !o.skippedDriverIds.includes(me.id);
+      if (o.customerId !== me.id && o.driverId !== me.id && !radarVisible)
+        return fail("Order tidak ditemukan.", 404);
+      return ok({ order: orderOut(o, me) });
     }
 
     if (action === "acceptOrder") {
@@ -554,6 +566,7 @@ module.exports = async (req, res) => {
         return fail("Waktu radar order ini sudah habis.");
       }
       o.driverId = me.id; o.assignedDriverId = me.id; o.driverName = me.name;
+      o.driverPhoto = me.photo || "";
       o.driverLat = me.lat; o.driverLng = me.lng; o.driverLocAt = now();
       setStatusV2(o, "DRIVER_TO_PICKUP");
       await saveOrder(o);
@@ -757,7 +770,10 @@ module.exports = async (req, res) => {
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o || (o.customerId !== me.id && o.driverId !== me.id)) return fail("Order tidak ditemukan.", 404);
       const msgs = (await getJSON(C(o.id))) || [];
-      return ok({ messages: msgs, order: orderOut(o, me) });
+      const otherId = me.id === o.customerId ? o.driverId : o.customerId;
+      const other = otherId ? await getJSON(U(otherId)).catch(() => null) : null;
+      return ok({ messages: msgs, order: orderOut(o, me),
+        otherName: other ? other.name : "", otherPhoto: other ? (other.photo || "") : "" });
     }
 
     if (action === "sendChat") {
@@ -774,6 +790,31 @@ module.exports = async (req, res) => {
     if (action === "pollNotifications") {
       const orders = await loadOrders();
       return ok(await chatLib.pollSnapshot(me, orders));
+    }
+
+    // ===== v2.3: riwayat notifikasi, foto profil, panggilan suara =====
+    if (action === "listNotifications") {
+      return ok(await v23Lib.listNotifications(me));
+    }
+    if (action === "markNotificationRead") {
+      return ok(await v23Lib.markNotificationRead(me, clean(body.notifId, 40), !!body.all));
+    }
+    if (action === "updateProfilePhoto") {
+      try {
+        const updated = await v23Lib.updateProfilePhoto(me, body.image || "");
+        return ok({ user: meOut(updated) });
+      } catch (e) { return fail(e.message, e.code || 400); }
+    }
+    if (action.startsWith("call")) {
+      try {
+        if (action === "callStart") return ok(await v23Lib.startCall(me, body));
+        if (action === "callAnswer") return ok(await v23Lib.answerCall(me, body));
+        if (action === "callIce") return ok(await v23Lib.addIce(me, body));
+        if (action === "callEnd") return ok(await v23Lib.endCall(me, body));
+        if (action === "callGet") return ok(await v23Lib.getCall(me, body));
+        if (action === "callIncoming") return ok(await v23Lib.incomingCall(me));
+        return fail("Aksi panggilan tidak dikenal.");
+      } catch (e) { return fail(e.message, e.code || 400); }
     }
 
     if (action === "codCollect" || action === "codCreateSettlement" || action === "codSummary") {

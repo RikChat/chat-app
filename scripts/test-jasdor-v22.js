@@ -57,7 +57,7 @@ const ok = (v, label) => { assert.ok(v, label); passed++; console.log("  ok", la
 
   // Payload FCM v1: channel sama, prioritas tinggi, data string.
   const msg = fcm.buildMessage(t1, chat);
-  eq(msg.message.android.notification.channel_id, "jasdor_order_chat", "channel sama dengan lokal");
+  eq(msg.message.android.notification.channel_id, "jasdor_chat", "channel chat v2.3");
   eq(msg.message.android.priority, "high", "prioritas tinggi");
   eq(typeof msg.message.data.orderId, "string", "data string");
 
