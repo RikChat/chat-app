@@ -4,6 +4,7 @@
 // Akun customer/driver, order, status, nota, konfirmasi selisih, chat,
 // rating, pendapatan, dan koordinat GPS tersimpan nyata di server.
 const crypto = require("crypto");
+const adminLib = require("./jasdor-admin-lib");
 
 const STORE_URL = process.env.RIKSTORE_URL || "https://anonchat-prochat.vercel.app/api/rikstore";
 const now = () => Date.now();
@@ -60,10 +61,11 @@ function haversineKm(aLat, aLng, bLat, bLng) {
 }
 // Ongkos jasa: dasar per kategori + per km jarak garis lurus, dibulatkan Rp500.
 const BASE_FEE = { "Beli Makanan": 8000, "Titip Belanja": 10000, "Antar Barang": 10000, "Jasa Antre": 15000, "Urus Dokumen": 20000, "Bantuan Bebas": 12000 };
-function serviceFee(category, km) {
-  const base = BASE_FEE[category] || 10000;
+function serviceFee(category, km, config) {
+  const base = (config && config.baseFees && config.baseFees[category]) || BASE_FEE[category] || 10000;
+  const perKm = config && config.perKmFee != null ? config.perKmFee : 2500;
   const dist = km == null ? 2 : km;
-  return Math.round((base + dist * 2500) / 500) * 500;
+  return Math.round((base + dist * perKm) / 500) * 500;
 }
 
 
@@ -113,6 +115,14 @@ function normalizeOrder(o) {
   o.otpLockedUntil = o.otpLockedUntil || 0;
   o.queueFee = o.queueFee || 0;
   o.reimburseAmount = o.reimburseAmount ?? o.actualReceiptPrice ?? 0;
+  // --- field v3 (admin/bagi hasil) ---
+  o.tipAmount = o.tipAmount || 0;
+  o.disputed = !!o.disputed;
+  o.disputeReason = o.disputeReason || "";
+  o.cancelReason = o.cancelReason || "";
+  o.compensationStatus = o.compensationStatus || "";
+  o.completedAt = o.completedAt || null;
+  o.ledgerSettledAt = o.ledgerSettledAt || null;
   return o;
 }
 function queueElapsedSeconds(o, at) {
@@ -197,6 +207,10 @@ async function saveOrder(o) {
   await setJSON(O(o.id), o);
 }
 
+adminLib.init({ getJSON, setJSON, now, sha, rid, clean, num, hashPassword,
+  loadOrders, saveOrder, normalizeOrder, queueElapsedSeconds, queueFeeFor,
+  setStatusV2, U, O, C });
+
 const STATUSES = ["MENCARI_DRIVER", "MENUJU_LOKASI", "DIKERJAKAN", "MENUJU_ALAMAT", "SELESAI", "DIBATALKAN"]; // legacy v1
 
 module.exports = async (req, res) => {
@@ -213,7 +227,10 @@ module.exports = async (req, res) => {
   const ok = (data) => res.status(200).json(Object.assign({ ok: true }, data || {}));
 
   try {
-    if (action === "ping") return ok({ app: "jasdor", time: now() });
+    if (action === "ping") return ok({ app: "jasdor", version: 3, time: now() });
+
+    // Jasdor v3: dashboard admin (auth + RBAC dicek di jasdor-admin-lib).
+    if (action.startsWith("admin")) return adminLib.handle(body, ok, fail);
 
     if (action === "register") {
       const role = body.role === "driver" ? "driver" : "customer";
@@ -240,9 +257,12 @@ module.exports = async (req, res) => {
         plate: role === "driver" ? clean(body.plate, 15).toUpperCase() : "",
         salt, passHash: hashPassword(password, salt),
         online: false, lat: null, lng: null, ratingAvg: 0, ratingCount: 0, created: now(),
+        verificationStatus: role === "driver" ? "PENDING" : "",
+        verificationReason: "", maxTalanganLimit: 0,
       };
       await setJSON(U(user.id), user);
       await setJSON(key, { userId: user.id });
+      await adminLib.indexUser(user).catch(() => {});
       const token = await makeSession(user.id);
       return ok({ token, user: meOut(user) });
     }
@@ -256,6 +276,7 @@ module.exports = async (req, res) => {
       if (!user || hashPassword(String(body.password || ""), user.salt) !== user.passHash) {
         return fail("Password salah.", 401);
       }
+      await adminLib.indexUser(user).catch(() => {});
       const token = await makeSession(user.id);
       return ok({ token, user: meOut(user) });
     }
@@ -267,6 +288,8 @@ module.exports = async (req, res) => {
 
     if (action === "setOnline") {
       if (me.role !== "driver") return fail("Hanya driver.");
+      if (body.online && me.verificationStatus === "SUSPENDED")
+        return fail("Akun driver Anda sedang disuspend admin. Hubungi admin Jasdor.", 403);
       me.online = !!body.online;
       if (num(body.lat) != null) { me.lat = num(body.lat); me.lng = num(body.lng); }
       await setJSON(U(me.id), me);
@@ -303,6 +326,7 @@ module.exports = async (req, res) => {
       const pickupLat = num(body.pickupLat), pickupLng = num(body.pickupLng);
       const destLat = num(body.destLat), destLng = num(body.destLng);
       const distanceKm = haversineKm(pickupLat, pickupLng, destLat, destLng);
+      const config = await adminLib.getConfig().catch(() => null);
       const order = {
         id: rid(7), category, description,
         outOfStock: clean(body.outOfStock, 60) || "Chat dulu",
@@ -310,14 +334,18 @@ module.exports = async (req, res) => {
         pickupAddress, pickupNote: clean(body.pickupNote, 200),
         destAddress, destNote: clean(body.destNote, 200),
         pickupLat, pickupLng, destLat, destLng,
-        distanceKm, serviceFee: serviceFee(category, distanceKm),
+        distanceKm, serviceFee: serviceFee(category, distanceKm, config),
         payment: ["Tunai/COD", "Transfer", "E-Wallet"].includes(body.payment) ? body.payment : "Tunai/COD",
         status: "MENCARI_DRIVER", statusV2: "SEARCHING_DRIVER",
         radarExpiresAtEpochMs: now() + SEARCH_WINDOW_MS, radarOffers: {},
         assignedDriverId: null, skippedDriverIds: [],
         estimatedItemPrice: Math.max(0, Math.round(num(body.estimatePrice) || 0)),
         actualReceiptPrice: null, receiptPhotoUri: "", receiptDeltaStatus: "NONE",
-        queueGraceMinutes: QUEUE_GRACE_MINUTES, queueRatePerMinute: QUEUE_RATE_PER_MINUTE,
+        queueGraceMinutes: config ? config.queueGraceMinutes : QUEUE_GRACE_MINUTES,
+        queueRatePerMinute: config ? config.queueRatePerMinute : QUEUE_RATE_PER_MINUTE,
+        platformFeePercentSnapshot: config ? config.platformFeePercent : 15,
+        minPlatformFeeSnapshot: config ? config.minPlatformFee : 0,
+        tipAmount: Math.max(0, Math.round(num(body.tipAmount) || 0)),
         queueAccumulatedSeconds: 0, queueStartedAt: null, isQueueTimerRunning: false,
         handoverOtp: "", handoverAttempts: 0, isHandoverVerified: false, otpLockedUntil: 0,
         queueFee: 0, reimburseAmount: 0,
@@ -372,6 +400,8 @@ module.exports = async (req, res) => {
 
     if (action === "acceptOrder") {
       if (me.role !== "driver") return fail("Hanya driver.");
+      if (me.verificationStatus === "SUSPENDED")
+        return fail("Akun driver Anda sedang disuspend admin.", 403);
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o) return fail("Order tidak ditemukan.", 404);
       normalizeOrder(o);
@@ -498,9 +528,12 @@ module.exports = async (req, res) => {
       o.isHandoverVerified = true;
       stopQueueTimer(o);
       o.reimburseAmount = o.actualReceiptPrice ?? 0;
+      o.completedAt = now();
       setStatusV2(o, "COMPLETED");
       await saveOrder(o);
-      return ok({ order: orderOut(o, me) });
+      // v3: bagi hasil + ledger tercatat sekali (idempotent per order).
+      const settlement = await adminLib.settleLedger(o, null).catch(() => null);
+      return ok({ order: orderOut(o, me), settlement });
     }
 
     if (action === "submitNota") {
@@ -590,6 +623,10 @@ module.exports = async (req, res) => {
       msgs.push(msg);
       await setJSON(C(o.id), msgs.slice(-200));
       return ok({ message: msg, messages: msgs });
+    }
+
+    if (action === "myLedger" || action === "requestPayout") {
+      return adminLib.driverPayoutActions(me, body, ok, fail);
     }
 
     if (action === "earnings") {

@@ -22,6 +22,10 @@
   "installCommand": "npm install",
   "rewrites": [
     {
+      "source": "/jasdor-admin",
+      "destination": "/jasdor-admin.html"
+    },
+    {
       "source": "/api/nearby",
       "destination": "/api/nearby.js"
     },

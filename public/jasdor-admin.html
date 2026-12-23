@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jasdor Admin — Dashboard Operasional &amp; Bagi Hasil</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F3F4F6;color:#111827}
+  header{background:#fff;border-bottom:3px solid #F97316;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#F97316,#0D9488);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:20px}
+  h1{font-size:20px;margin:0} .sub{color:#6B7280;font-size:13px}
+  nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px 0}
+  nav button{border:1px solid #E5E7EB;background:#fff;border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:600}
+  nav button.active{background:#F97316;color:#fff;border-color:#F97316}
+  main{padding:16px 20px 40px;max-width:1280px;margin:0 auto}
+  .card{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:16px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .kpi{background:#fff;border:1px solid #E5E7EB;border-top:4px solid #0D9488;border-radius:12px;padding:14px}
+  .kpi.orange{border-top-color:#F97316}
+  .kpi .v{font-size:22px;font-weight:800;margin-top:4px;word-break:break-word}
+  .kpi .l{color:#6B7280;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top}
+  th{color:#6B7280;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .tblwrap{overflow-x:auto}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#F3F4F6}
+  .b-green{background:#CCFBF1;color:#115E59}.b-orange{background:#FFEDD5;color:#9A3412}
+  .b-red{background:#FEE2E2;color:#991B1B}.b-gray{background:#E5E7EB;color:#374151}
+  button.act{border:0;border-radius:8px;padding:6px 11px;cursor:pointer;font-weight:600;margin:2px;background:#F3F4F6}
+  button.primary{background:#F97316;color:#fff} button.teal{background:#0D9488;color:#fff}
+  button.danger{background:#DC2626;color:#fff} button:disabled{opacity:.5;cursor:default}
+  input,select,textarea{width:100%;padding:10px;border:1px solid #D1D5DB;border-radius:9px;margin:4px 0 12px;font:inherit}
+  label{font-size:13px;font-weight:600;color:#374151}
+  .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 16px}
+  .err{background:#FEE2E2;color:#991B1B;padding:11px 14px;border-radius:10px;margin-bottom:14px;display:none}
+  .okmsg{background:#CCFBF1;color:#115E59;padding:11px 14px;border-radius:10px;margin-bottom:14px;display:none}
+  #loginBox{max-width:420px;margin:8vh auto}
+  .hidden{display:none!important}
+  .chat{max-height:260px;overflow:auto;background:#F9FAFB;border-radius:10px;padding:10px}
+  .chat div{margin:6px 0}.chat b{color:#0D9488}
+  img.nota{max-width:320px;width:100%;border-radius:10px;border:1px solid #E5E7EB}
+  footer{text-align:center;color:#9CA3AF;font-size:13px;padding:18px}
+  .rowbtns{white-space:nowrap}
+  @media(max-width:640px){main{padding:12px}h1{font-size:17px}.kpi .v{font-size:18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">J</div>
+    <div><h1>Jasdor Admin</h1><div class="sub">Dashboard operasional, verifikasi mitra, ledger &amp; bagi hasil</div></div>
+  </div>
+  <div id="who" class="sub"></div>
+</header>
+
+<div id="loginBox" class="card hidden">
+  <h2 style="margin-top:0">Masuk Admin</h2>
+  <div class="err" id="loginErr"></div>
+  <label>Username</label><input id="liUser" value="superadmin" autocomplete="username">
+  <label>Password</label><input id="liPass" type="password" autocomplete="current-password">
+  <button class="act primary" style="width:100%;padding:12px" onclick="doLogin()">Masuk</button>
+  <p class="sub">Login pertama: username <b>superadmin</b> dengan password admin yang sudah tersimpan aman oleh pemilik. Peran FINANCE dan SUPPORT dibuat oleh Super Admin di tab Admin.</p>
+</div>
+
+<div id="app" class="hidden">
+  <nav id="tabs"></nav>
+  <main>
+    <div class="err" id="err"></div><div class="okmsg" id="okmsg"></div>
+    <section id="tab-overview"></section>
+    <section id="tab-drivers" class="hidden"></section>
+    <section id="tab-orders" class="hidden"></section>
+    <section id="tab-config" class="hidden"></section>
+    <section id="tab-ledger" class="hidden"></section>
+    <section id="tab-audit" class="hidden"></section>
+    <section id="tab-admins" class="hidden"></section>
+  </main>
+</div>
+<footer>Jasdor (Jasa Order / "Mas Tulung Mas") — Thoriq Ichsani, Temanggung, Jawa Tengah, Indonesia</footer>
+
+<script>
+const API = "/api/jasdor";
+let token = sessionStorage.getItem("jasdorAdminToken") || "";
+let me = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rp = (n) => "Rp" + Number(n||0).toLocaleString("id-ID");
+const tgl = (ts) => ts ? new Date(ts).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}) : "-";
+function showErr(m){ const e=$("err"); e.textContent=m; e.style.display=m?"block":"none"; }
+function showOk(m){ const e=$("okmsg"); e.textContent=m; e.style.display=m?"block":"none"; setTimeout(()=>e.style.display="none",4000); }
+async function api(action, extra){
+  const res = await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(Object.assign({action, adminToken:token}, extra||{}))});
+  const data = await res.json().catch(()=>({ok:false,error:"Respons server tidak valid"}));
+  if(!data.ok) throw new Error(data.error || ("HTTP "+res.status));
+  return data;
+}
+const badge = (s) => {
+  const map={VERIFIED:"b-green",COMPLETED:"b-green",APPROVED:"b-green",PAID:"b-green",
+    PENDING:"b-orange",REQUESTED:"b-orange",SEARCHING_DRIVER:"b-orange",RECEIPT_REVIEW:"b-orange",
+    READY_FOR_HANDOVER:"b-orange",WAITING_OR_QUEUING:"b-orange",
+    REJECTED:"b-red",SUSPENDED:"b-red",CANCELLED:"b-red",EXPIRED:"b-red"};
+  return '<span class="badge '+(map[s]||"b-gray")+'">'+esc(s)+"</span>";
+};
+
+async function doLogin(){
+  try{
+    const d = await api("adminLogin",{username:$("liUser").value.trim(),password:$("liPass").value});
+    token = d.adminToken; me = d.admin;
+    sessionStorage.setItem("jasdorAdminToken",token);
+    startApp();
+  }catch(e){ const x=$("loginErr"); x.textContent=e.message; x.style.display="block"; }
+}
+function logout(){ token=""; me=null; sessionStorage.removeItem("jasdorAdminToken"); location.reload(); }
+
+const TABS = [
+  ["overview","Ringkasan"],["drivers","Driver"],["orders","Order & Sengketa"],
+  ["config","Tarif & Bagi Hasil"],["ledger","Ledger & Payout"],["audit","Audit Log"],["admins","Admin"]
+];
+function startApp(){
+  $("loginBox").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("who").innerHTML = esc(me.name)+" · "+badge(me.role)+
+    ' <button class="act" onclick="logout()">Keluar</button>';
+  $("tabs").innerHTML = TABS.map(([k,l]) =>
+    '<button data-tab="'+k+'" onclick="showTab(\''+k+'\')">'+l+"</button>").join("");
+  showTab("overview");
+}
+function showTab(k){
+  TABS.forEach(([key]) => $("tab-"+key).classList.toggle("hidden", key!==k));
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===k));
+  showErr("");
+  ({overview:loadOverview,drivers:loadDrivers,orders:()=>loadOrders(""),
+    config:loadConfig,ledger:loadLedger,audit:loadAudit,admins:loadAdmins}[k]||(()=>{}))()
+    .catch(e=>showErr(e.message));
+}
+
+async function loadOverview(period){
+  period = period || "all";
+  const d = await api("adminOverview",{period});
+  const kpi = (l,v,orange)=>'<div class="kpi'+(orange?" orange":"")+'"><div class="l">'+l+'</div><div class="v">'+v+"</div></div>";
+  $("tab-overview").innerHTML =
+    '<div class="card"><b>Periode:</b> '+
+    ["today:Hari ini","month:Bulan ini","all:Semua"].map(x=>{const[a,b]=x.split(":");
+      return '<button class="act '+(period===a?"primary":"")+'" onclick="loadOverview(\''+a+'\')">'+b+"</button>";}).join("")+"</div>"+
+    '<div class="grid">'+
+    kpi("Total order",d.totalOrders)+kpi("Order selesai",d.completedOrders)+
+    kpi("Order aktif sekarang",d.activeOrders,true)+kpi("Batal / kedaluwarsa",d.cancelledOrders+" / "+d.expiredOrders)+
+    kpi("Sengketa terbuka",d.disputedOrders,true)+
+    kpi("GMV belanja (reimburse)",rp(d.gmvReimburse))+
+    kpi("Ongkos jasa + antre",rp(d.totalServiceQueue))+
+    kpi("Pendapatan platform (fee)",rp(d.platformRevenue),true)+
+    kpi("Payout tertunda",rp(d.pendingPayout))+
+    "</div>"+
+    '<div class="card"><h3 style="margin-top:0">Order terbaru</h3>'+orderTable(d.recentOrders)+"</div>";
+}
+function orderTable(list){
+  if(!list.length) return '<p class="sub">Belum ada order.</p>';
+  return '<div class="tblwrap"><table><tr><th>Waktu</th><th>Layanan</th><th>Customer → Driver</th><th>Status</th><th>Jasa+Antre</th><th>Nota</th><th></th></tr>'+
+    list.map(o=>"<tr><td>"+tgl(o.created)+"</td><td><b>"+esc(o.category)+"</b><br>"+esc(o.description)+
+      "</td><td>"+esc(o.customerName)+"<br>→ "+esc(o.driverName||"-")+"</td><td>"+badge(o.statusV2)+
+      (o.disputed?" "+badge("DISPUTED"):"")+(o.searchExpired?" "+badge("EXPIRED"):"")+
+      "</td><td>"+rp(o.serviceFee+o.queueFee)+"<br><span class=sub>jasa "+rp(o.serviceFee)+" · antre "+rp(o.queueFee)+"</span></td>"+
+      "<td>estimasi "+rp(o.estimatedItemPrice)+"<br>asli "+(o.actualReceiptPrice==null?"-":rp(o.actualReceiptPrice))+"</td>"+
+      '<td class="rowbtns"><button class="act teal" onclick="orderDetail(\''+o.id+'\')">Detail</button></td></tr>').join("")+
+    "</table></div>";
+}
+
+async function loadDrivers(){
+  const d = await api("adminListDrivers");
+  $("tab-drivers").innerHTML = '<div class="card"><h3 style="margin-top:0">Mitra Driver ('+d.drivers.length+')</h3>'+
+    '<p class="sub">Driver lama berstatus PENDING secara administratif dan tetap bisa bekerja; hanya SUSPENDED yang diblokir dari online/radar. KTP tampil ter-mask di daftar.</p>'+
+    '<div class="tblwrap"><table><tr><th>Nama</th><th>KTP</th><th>Kendaraan / Plat</th><th>Status</th><th>Rating · Selesai</th><th>Plafon talangan</th><th>Saldo siap payout</th><th>Aksi</th></tr>'+
+    d.drivers.map(u=>"<tr><td><b>"+esc(u.name)+"</b><br>"+esc(u.phone||u.email)+"</td><td>"+esc(u.ktpMasked)+
+      "</td><td>"+esc(u.vehicle)+"<br>"+esc(u.plate)+"</td><td>"+badge(u.verificationStatus)+
+      (u.online?' <span class="badge b-green">ONLINE</span>':"")+
+      (u.verificationReason?"<br><span class=sub>"+esc(u.verificationReason)+"</span>":"")+
+      "</td><td>"+esc(u.ratingAvg)+" · "+u.completedOrders+" order</td><td>"+rp(u.maxTalanganLimit)+
+      "</td><td>"+rp(u.balance.availablePayout)+"</td>"+
+      '<td class="rowbtns">'+
+      '<button class="act" onclick="driverDetail(\''+u.id+'\')">Detail</button>'+
+      '<button class="act teal" onclick="verifyDriver(\''+u.id+'\',\'VERIFIED\')">Approve</button>'+
+      '<button class="act" onclick="verifyDriver(\''+u.id+'\',\'REJECTED\')">Reject</button>'+
+      '<button class="act danger" onclick="verifyDriver(\''+u.id+'\',\'SUSPENDED\')">Suspend</button>'+
+      '<button class="act" onclick="setTalangan(\''+u.id+'\','+u.maxTalanganLimit+')">Plafon</button>'+
+      "</td></tr>").join("")+"</table></div></div><div id=driverDetail></div>";
+}
+async function verifyDriver(id,status){
+  let reason="";
+  if(status!=="VERIFIED"){ reason=prompt("Alasan "+status+" (wajib):")||""; if(reason.trim().length<3) return showErr("Alasan wajib diisi."); }
+  try{ await api("adminVerifyDriver",{driverId:id,status,reason}); showOk("Status driver diperbarui: "+status); loadDrivers(); }
+  catch(e){ showErr(e.message); }
+}
+async function setTalangan(id,current){
+  const v=prompt("Plafon dana talangan driver (Rp):",current);
+  if(v===null) return;
+  try{
+    const d=await api("adminDriverDetail",{driverId:id});
+    await api("adminVerifyDriver",{driverId:id,status:d.driver.verificationStatus,
+      reason:d.driver.verificationReason||"",maxTalanganLimit:Number(v)||0});
+    showOk("Plafon talangan diperbarui."); loadDrivers();
+  }catch(e){ showErr(e.message); }
+}
+async function driverDetail(id){
+  try{
+    const d=await api("adminDriverDetail",{driverId:id});
+    const u=d.driver;
+    $("driverDetail").innerHTML='<div class="card"><h3 style="margin-top:0">Detail Driver: '+esc(u.name)+"</h3>"+
+      "<p>KTP: <b>"+esc(u.ktp)+"</b> · "+esc(u.vehicle)+" · "+esc(u.plate)+" · "+badge(u.verificationStatus)+"</p>"+
+      "<p>Saldo — siap payout <b>"+rp(d.balance.availablePayout)+"</b> · pending "+rp(d.balance.pendingSettlement)+
+      " · sudah ditarik "+rp(d.balance.withdrawn)+" · total tercatat "+rp(d.balance.totalCredited)+"</p>"+
+      "<h4>Order terakhir</h4>"+orderTable(d.orders)+"</div>";
+    $("driverDetail").scrollIntoView({behavior:"smooth"});
+  }catch(e){ showErr(e.message); }
+}
+
+const ORDER_FILTERS=["","SEARCHING_DRIVER","WAITING_OR_QUEUING","RECEIPT_REVIEW","READY_FOR_HANDOVER","DISPUTED","EXPIRED","COMPLETED","CANCELLED"];
+async function loadOrders(filter){
+  const d=await api("adminListOrders",{status:filter||""});
+  $("tab-orders").innerHTML='<div class="card"><h3 style="margin-top:0">Pemantauan Order &amp; Sengketa Nota</h3>'+
+    ORDER_FILTERS.map(f=>'<button class="act '+((filter||"")===f?"primary":"")+'" onclick="loadOrders(\''+f+'\')">'+(f||"SEMUA")+"</button>").join("")+
+    orderTable(d.orders)+'</div><div id="orderDetail"></div>';
+}
+async function orderDetail(id){
+  try{
+    if($("tab-orders").classList.contains("hidden")) showTab("orders");
+    const d=await api("adminOrderDetail",{orderId:id});
+    const o=d.order;
+    const menit=Math.floor(o.queueElapsedSeconds/60), detik=o.queueElapsedSeconds%60;
+    $("orderDetail").innerHTML='<div class="card"><h3 style="margin-top:0">Detail Order '+esc(o.id)+"</h3>"+
+      "<p>"+badge(o.statusV2)+(o.disputed?" "+badge("DISPUTED")+" "+esc(o.disputeReason):"")+
+      " · "+esc(o.category)+" · "+esc(o.customerName)+" → "+esc(o.driverName||"-")+"</p>"+
+      "<p>"+esc(o.description)+"<br>Ambil: "+esc(o.pickupAddress)+"<br>Tujuan: "+esc(o.destAddress)+"</p>"+
+      "<p>Estimasi belanja <b>"+rp(o.estimatedItemPrice)+"</b> · nota asli <b>"+
+      (o.actualReceiptPrice==null?"-":rp(o.actualReceiptPrice))+"</b> · selisih <b>"+rp(o.receiptDelta)+
+      "</b> ("+esc(o.receiptDeltaStatus)+")</p>"+
+      "<p>Ongkos jasa "+rp(o.serviceFee)+" · antre "+menit+"m "+detik+"d = "+rp(o.queueFee)+
+      " (gratis "+o.queueGraceMinutes+" menit, lalu "+rp(o.queueRatePerMinute)+"/menit)"+
+      " · tip "+rp(o.tipAmount)+"</p>"+
+      "<p>OTP serah-terima: <b>"+(o.isHandoverVerified?"sudah terverifikasi":"belum terverifikasi")+
+      "</b> · percobaan salah "+o.handoverAttempts+(o.otpLocked?" · sedang terkunci":"")+
+      ' <span class="sub">(kode OTP tidak ditampilkan ke admin)</span></p>'+
+      (o.platformFee!=null?"<p>Bagi hasil tercatat: platform fee "+rp(o.platformFee)+
+        " · pendapatan bersih driver "+rp(o.driverNetEarning)+"</p>":"")+
+      (o.receiptPhotoUri?'<p><img class="nota" alt="Foto nota asli" src="'+esc(o.receiptPhotoUri)+'"></p>':'<p class="sub">Foto nota belum ada.</p>')+
+      '<div class="rowbtns">'+
+      '<button class="act" onclick="orderAct(\''+o.id+'\',\'dispute\')">Tandai Sengketa</button>'+
+      '<button class="act teal" onclick="orderAct(\''+o.id+'\',\'resolveDispute\')">Selesaikan Sengketa</button>'+
+      '<button class="act" onclick="reassignOrder(\''+o.id+'\')">Reassign Driver</button>'+
+      '<button class="act danger" onclick="cancelOrder(\''+o.id+'\')">Batalkan Manual</button></div>'+
+      "<h4>Log Chat</h4>"+(d.chat.length?'<div class="chat">'+d.chat.map(m=>
+        "<div><b>"+esc(m.fromName)+" ("+esc(m.fromRole)+"):</b> "+esc(m.text)+
+        ' <span class="sub">'+tgl(m.ts)+"</span></div>").join("")+"</div>":'<p class="sub">Belum ada chat.</p>')+
+      "</div>";
+    $("orderDetail").scrollIntoView({behavior:"smooth"});
+  }catch(e){ showErr(e.message); }
+}
+async function orderAct(id,act){
+  let reason="";
+  if(act==="dispute") reason=prompt("Alasan sengketa:")||"";
+  try{ await api("adminOrderAction",{orderId:id,act,reason}); showOk("Aksi order berhasil."); orderDetail(id); }
+  catch(e){ showErr(e.message); }
+}
+async function reassignOrder(id){
+  try{
+    const d=await api("adminListDrivers");
+    const list=d.drivers.filter(u=>u.verificationStatus!=="SUSPENDED");
+    const pick=prompt("Ketik nomor driver tujuan:\n"+list.map((u,i)=>(i+1)+". "+u.name+" ("+u.plate+", "+u.verificationStatus+")").join("\n"));
+    const idx=Number(pick)-1;
+    if(!list[idx]) return;
+    await api("adminOrderAction",{orderId:id,act:"reassign",driverId:list[idx].id});
+    showOk("Order dialihkan ke "+list[idx].name); orderDetail(id);
+  }catch(e){ showErr(e.message); }
+}
+async function cancelOrder(id){
+  const reason=prompt("Alasan pembatalan manual (wajib):")||"";
+  if(reason.trim().length<3) return showErr("Alasan wajib diisi.");
+  const compensationStatus=prompt("Status kompensasi (mis. TIDAK_ADA / FEE_PEMBATALAN_DRIVER / REFUND_CUSTOMER):","TIDAK_ADA")||"TIDAK_ADA";
+  try{ await api("adminOrderAction",{orderId:id,act:"cancel",reason,compensationStatus});
+    showOk("Order dibatalkan manual."); orderDetail(id); }
+  catch(e){ showErr(e.message); }
+}
+
+async function loadConfig(){
+  const d=await api("adminGetConfig");
+  const c=d.config;
+  const num=(id,label,val,step)=>'<div><label>'+label+'</label><input id="'+id+'" type="number" step="'+(step||"1")+'" value="'+esc(val)+'"></div>';
+  $("tab-config").innerHTML='<div class="card"><h3 style="margin-top:0">Tarif &amp; Bagi Hasil</h3>'+
+    '<p class="sub">Perubahan hanya berlaku untuk order berikutnya. Reimburse belanja tidak pernah dipotong bagi hasil. Hanya SUPER_ADMIN yang bisa menyimpan.</p>'+
+    '<div class="formgrid">'+
+    Object.keys(c.baseFees).map(cat=>num("bf_"+cat.replace(/\s/g,"_"),"Tarif dasar "+cat+" (Rp)",c.baseFees[cat])).join("")+
+    num("cfgPerKm","Tarif per km (Rp)",c.perKmFee)+
+    num("cfgGrace","Grace antre (menit gratis)",c.queueGraceMinutes)+
+    num("cfgQueueRate","Tarif antre per menit (Rp)",c.queueRatePerMinute)+
+    num("cfgFeePercent","Platform fee penyedia aplikasi (%)",c.platformFeePercent,"0.1")+
+    num("cfgMinFee","Platform fee minimum flat (Rp)",c.minPlatformFee)+
+    num("cfgTierRating","Tier: rating minimum",c.tierMinRating,"0.1")+
+    num("cfgTierOrders","Tier: order selesai minimum",c.tierMinOrders)+
+    num("cfgTierDiscount","Tier: diskon fee (%)",c.tierFeeDiscountPercent,"0.1")+
+    num("cfgCancelFee","Biaya pembatalan (Rp)",c.cancellationFee)+
+    '</div><label>Kebijakan pembatalan</label><textarea id="cfgCancelPolicy" rows="3">'+esc(c.cancellationPolicy)+"</textarea>"+
+    '<button class="act primary" onclick="saveConfig()">Simpan Konfigurasi</button>'+
+    '<p class="sub">Terakhir diubah: '+tgl(c.updatedAt)+" oleh "+esc(c.updatedBy)+"</p></div>"+
+    '<div class="card"><h3 style="margin-top:0">Riwayat Perubahan</h3>'+
+    (d.history.length?'<div class="tblwrap"><table><tr><th>Waktu</th><th>Oleh</th><th>Platform fee</th><th>Tarif antre</th></tr>'+
+      d.history.map(h=>"<tr><td>"+tgl(h.at)+"</td><td>"+esc(h.by)+"</td><td>"+
+        esc(h.before.platformFeePercent)+"% → "+esc(h.after.platformFeePercent)+"%</td><td>"+
+        rp(h.before.queueRatePerMinute)+" → "+rp(h.after.queueRatePerMinute)+"</td></tr>").join("")+"</table></div>"
+      :'<p class="sub">Belum ada perubahan konfigurasi.</p>')+"</div>";
+  window._baseCats=Object.keys(c.baseFees);
+}
+async function saveConfig(){
+  const baseFees={};
+  (window._baseCats||[]).forEach(cat=>baseFees[cat]=Number($("bf_"+cat.replace(/\s/g,"_")).value));
+  try{
+    await api("adminUpdateConfig",{baseFees,
+      perKmFee:Number($("cfgPerKm").value),queueGraceMinutes:Number($("cfgGrace").value),
+      queueRatePerMinute:Number($("cfgQueueRate").value),platformFeePercent:Number($("cfgFeePercent").value),
+      minPlatformFee:Number($("cfgMinFee").value),tierMinRating:Number($("cfgTierRating").value),
+      tierMinOrders:Number($("cfgTierOrders").value),tierFeeDiscountPercent:Number($("cfgTierDiscount").value),
+      cancellationFee:Number($("cfgCancelFee").value),cancellationPolicy:$("cfgCancelPolicy").value});
+    showOk("Konfigurasi tersimpan untuk order berikutnya."); loadConfig();
+  }catch(e){ showErr(e.message); }
+}
+
+async function loadLedger(){
+  const [d,p]=await Promise.all([api("adminLedger"),api("adminPayouts")]);
+  $("tab-ledger").innerHTML=
+    '<div class="card"><h3 style="margin-top:0">Saldo Driver</h3>'+
+    '<div class="tblwrap"><table><tr><th>Driver</th><th>Total tercatat</th><th>Pending settlement</th><th>Siap payout</th><th>Sudah ditarik</th></tr>'+
+    d.balances.map(b=>"<tr><td><b>"+esc(b.driverName)+"</b></td><td>"+rp(b.totalCredited)+"</td><td>"+
+      rp(b.pendingSettlement)+"</td><td><b>"+rp(b.availablePayout)+"</b></td><td>"+rp(b.withdrawn)+"</td></tr>").join("")+
+    "</table></div>"+
+    '<button class="act primary" onclick="exportCsv()">Ekspor Laporan CSV</button> '+
+    (d.unsettledCompleted.length?'<button class="act teal" onclick="backfill()">Hitung Bagi Hasil '+d.unsettledCompleted.length+' Order Selesai Lama</button>':"")+
+    "</div>"+
+    '<div class="card"><h3 style="margin-top:0">Antrean Payout</h3>'+
+    (p.payouts.length?'<div class="tblwrap"><table><tr><th>Waktu</th><th>Driver</th><th>Jumlah</th><th>Tujuan</th><th>Status</th><th>Aksi</th></tr>'+
+      p.payouts.map(x=>"<tr><td>"+tgl(x.createdAt)+"</td><td>"+esc(x.driverName)+"</td><td>"+rp(x.amount)+
+        "</td><td>"+esc(x.bankInfo)+(x.transferProof?"<br><span class=sub>Bukti: "+esc(x.transferProof)+"</span>":"")+
+        "</td><td>"+badge(x.status)+'</td><td class="rowbtns">'+
+        '<button class="act" onclick="payoutAct(\''+x.id+'\',\'approve\')">Setujui</button>'+
+        '<button class="act teal" onclick="payoutAct(\''+x.id+'\',\'markPaid\')">Tandai Sudah Transfer</button>'+
+        '<button class="act danger" onclick="payoutAct(\''+x.id+'\',\'reject\')">Tolak</button>'+
+        "</td></tr>").join("")+"</table></div>":'<p class="sub">Belum ada permintaan payout. Driver mengajukan lewat aplikasi/API requestPayout.</p>')+
+    "</div>"+
+    '<div class="card"><h3 style="margin-top:0">Ledger / Mutasi</h3>'+
+    '<p class="sub">DRIVER_NET_SERVICE = ongkos jasa+antre setelah platform fee · PLATFORM_FEE = bagian penyedia aplikasi · REIMBURSE = dana talangan belanja tanpa potongan · TIP = 100% driver.</p>'+
+    (d.entries.length?'<div class="tblwrap"><table><tr><th>Waktu</th><th>Order</th><th>Driver</th><th>Tipe</th><th>Jumlah</th><th>Catatan</th></tr>'+
+      d.entries.map(e=>"<tr><td>"+tgl(e.createdAt)+"</td><td>"+esc(e.orderId)+"</td><td>"+esc(e.driverName)+
+        "</td><td>"+badge(e.entryType)+"</td><td>"+rp(e.amount)+"</td><td>"+esc(e.referenceNote)+"</td></tr>").join("")+
+      "</table></div>":'<p class="sub">Belum ada mutasi. Ledger terbentuk otomatis saat order selesai lewat OTP.</p>')+
+    "</div>";
+}
+async function payoutAct(id,act){
+  let extra={};
+  if(act==="markPaid"){ const proof=prompt("Bukti transfer (tautan/catatan, wajib):")||"";
+    if(proof.trim().length<3) return showErr("Bukti transfer wajib diisi."); extra.transferProof=proof; }
+  if(act==="reject") extra.reason=prompt("Alasan penolakan:")||"";
+  try{ await api("adminPayoutAction",Object.assign({payoutId:id,act},extra));
+    showOk("Payout diperbarui."); loadLedger(); }
+  catch(e){ showErr(e.message); }
+}
+async function backfill(){
+  if(!confirm("Hitung bagi hasil untuk order selesai lama yang belum tercatat? Tindakan ini tercatat di audit log.")) return;
+  try{ const d=await api("adminBackfillLedger",{});
+    showOk(d.settled.length+" order berhasil dihitung bagi hasilnya."); loadLedger(); }
+  catch(e){ showErr(e.message); }
+}
+async function exportCsv(){
+  try{
+    const d=await api("adminExportCsv");
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([d.csv],{type:"text/csv"}));
+    a.download=d.filename; a.click(); URL.revokeObjectURL(a.href);
+    showOk("CSV laporan keuangan terunduh.");
+  }catch(e){ showErr(e.message); }
+}
+
+async function loadAudit(){
+  const d=await api("adminAuditLog");
+  $("tab-audit").innerHTML='<div class="card"><h3 style="margin-top:0">Audit Log</h3>'+
+    (d.entries.length?'<div class="tblwrap"><table><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Target</th><th>Sebelum → Sesudah</th></tr>'+
+      d.entries.map(e=>"<tr><td>"+tgl(e.createdAt)+"</td><td>"+esc(e.actorName)+"<br>"+badge(e.actorRole)+
+        "</td><td><b>"+esc(e.action)+"</b></td><td>"+esc(e.targetType)+" "+esc(e.targetId)+
+        "</td><td><span class=sub>"+esc(JSON.stringify(e.before))+" → "+esc(JSON.stringify(e.after))+"</span></td></tr>").join("")+
+      "</table></div>":'<p class="sub">Belum ada catatan audit.</p>')+"</div>";
+}
+
+async function loadAdmins(){
+  const d=await api("adminListAdmins");
+  $("tab-admins").innerHTML='<div class="card"><h3 style="margin-top:0">Akun Admin</h3>'+
+    '<div class="tblwrap"><table><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Aktif</th><th>Aksi</th></tr>'+
+    d.admins.map(a=>"<tr><td><b>"+esc(a.username)+"</b></td><td>"+esc(a.name)+"</td><td>"+badge(a.role)+
+      "</td><td>"+(a.active?"Ya":"Tidak")+'</td><td class="rowbtns">'+
+      '<button class="act" onclick="toggleAdmin(\''+a.id+'\','+(!a.active)+')">'+(a.active?"Nonaktifkan":"Aktifkan")+"</button>"+
+      '<button class="act" onclick="resetAdminPass(\''+a.id+'\')">Reset Password</button></td></tr>').join("")+
+    "</table></div></div>"+
+    '<div class="card"><h3 style="margin-top:0">Buat Admin Baru</h3><div class="formgrid">'+
+    '<div><label>Username</label><input id="naUser"></div>'+
+    '<div><label>Nama</label><input id="naName"></div>'+
+    '<div><label>Peran</label><select id="naRole"><option>SUPER_ADMIN</option><option>FINANCE</option><option>SUPPORT</option></select></div>'+
+    '<div><label>Password (min. 8)</label><input id="naPass" type="password"></div></div>'+
+    '<button class="act primary" onclick="createAdmin()">Buat Admin</button></div>';
+}
+async function createAdmin(){
+  try{ await api("adminCreateAdmin",{username:$("naUser").value.trim(),name:$("naName").value.trim(),
+      role:$("naRole").value,password:$("naPass").value});
+    showOk("Admin baru dibuat."); loadAdmins(); }
+  catch(e){ showErr(e.message); }
+}
+async function toggleAdmin(id,active){
+  try{ await api("adminUpdateAdmin",{adminId:id,active}); loadAdmins(); }
+  catch(e){ showErr(e.message); }
+}
+async function resetAdminPass(id){
+  const password=prompt("Password baru admin (min. 8 karakter):")||"";
+  if(password.length<8) return showErr("Password minimal 8 karakter.");
+  try{ await api("adminUpdateAdmin",{adminId:id,password}); showOk("Password admin direset."); }
+  catch(e){ showErr(e.message); }
+}
+
+(async function boot(){
+  if(token){
+    try{ const d=await api("adminMe"); me=d.admin; startApp(); return; }
+    catch(e){ token=""; sessionStorage.removeItem("jasdorAdminToken"); }
+  }
+  $("loginBox").classList.remove("hidden");
+})();
+</script>
+</body>
+</html>
