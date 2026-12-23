@@ -66,7 +66,81 @@ function serviceFee(category, km) {
   return Math.round((base + dist * 2500) / 500) * 500;
 }
 
-const orderOut = (o, viewer) => ({
+
+// ===== Jasdor v2 =====
+const QUEUE_GRACE_MINUTES = 10;
+const QUEUE_RATE_PER_MINUTE = 500;
+const RADAR_OFFER_MS = 45 * 1000;
+const SEARCH_WINDOW_MS = 10 * 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+const LEGACY_TO_V2 = {
+  MENCARI_DRIVER: "SEARCHING_DRIVER", MENUJU_LOKASI: "DRIVER_TO_PICKUP",
+  DIKERJAKAN: "BUYING", MENUJU_ALAMAT: "TO_DROPOFF",
+  SELESAI: "COMPLETED", DIBATALKAN: "CANCELLED",
+};
+const V2_TO_LEGACY = {
+  SEARCHING_DRIVER: "MENCARI_DRIVER", DRIVER_TO_PICKUP: "MENUJU_LOKASI",
+  WAITING_OR_QUEUING: "DIKERJAKAN", BUYING: "DIKERJAKAN",
+  RECEIPT_REVIEW: "DIKERJAKAN", TO_DROPOFF: "MENUJU_ALAMAT",
+  READY_FOR_HANDOVER: "MENUJU_ALAMAT", COMPLETED: "SELESAI",
+  CANCELLED: "DIBATALKAN", EXPIRED: "MENCARI_DRIVER",
+};
+const STATUSES_V2 = Object.keys(V2_TO_LEGACY);
+
+// Lengkapi field v2 untuk order lama tanpa merusak data v1.
+function normalizeOrder(o) {
+  if (!o.statusV2) o.statusV2 = LEGACY_TO_V2[o.status] || "SEARCHING_DRIVER";
+  o.status = V2_TO_LEGACY[o.statusV2] || o.status || "MENCARI_DRIVER";
+  o.assignedDriverId = o.assignedDriverId ?? o.driverId ?? null;
+  if (!Array.isArray(o.skippedDriverIds)) o.skippedDriverIds = [];
+  if (!o.radarOffers || typeof o.radarOffers !== "object") o.radarOffers = {};
+  o.radarExpiresAtEpochMs = o.radarExpiresAtEpochMs || (o.created || now()) + SEARCH_WINDOW_MS;
+  o.estimatedItemPrice = o.estimatedItemPrice ?? o.estimatePrice ?? 0;
+  o.actualReceiptPrice = o.actualReceiptPrice ?? o.actualPrice ?? null;
+  o.receiptPhotoUri = o.receiptPhotoUri || o.notaPhoto || "";
+  if (!o.receiptDeltaStatus) {
+    o.receiptDeltaStatus = o.actualReceiptPrice == null ? "NONE"
+      : (o.notaConfirmed || o.actualReceiptPrice === o.estimatedItemPrice) ? "APPROVED" : "PENDING_APPROVAL";
+  }
+  o.queueGraceMinutes = o.queueGraceMinutes ?? QUEUE_GRACE_MINUTES;
+  o.queueRatePerMinute = o.queueRatePerMinute ?? QUEUE_RATE_PER_MINUTE;
+  o.queueAccumulatedSeconds = o.queueAccumulatedSeconds || 0;
+  o.queueStartedAt = o.queueStartedAt || null;
+  o.isQueueTimerRunning = !!o.isQueueTimerRunning;
+  o.handoverOtp = o.handoverOtp || "";
+  o.handoverAttempts = o.handoverAttempts || 0;
+  o.isHandoverVerified = !!o.isHandoverVerified;
+  o.otpLockedUntil = o.otpLockedUntil || 0;
+  o.queueFee = o.queueFee || 0;
+  o.reimburseAmount = o.reimburseAmount ?? o.actualReceiptPrice ?? 0;
+  return o;
+}
+function queueElapsedSeconds(o, at) {
+  let sec = o.queueAccumulatedSeconds || 0;
+  if (o.isQueueTimerRunning && o.queueStartedAt) {
+    sec += Math.max(0, Math.floor(((at || now()) - o.queueStartedAt) / 1000));
+  }
+  return sec;
+}
+function queueFeeFor(o, at) {
+  const billable = Math.max(0, queueElapsedSeconds(o, at) - (o.queueGraceMinutes || QUEUE_GRACE_MINUTES) * 60);
+  return Math.ceil(billable / 60) * (o.queueRatePerMinute || QUEUE_RATE_PER_MINUTE);
+}
+function stopQueueTimer(o) {
+  if (o.isQueueTimerRunning) {
+    o.queueAccumulatedSeconds = queueElapsedSeconds(o);
+    o.isQueueTimerRunning = false;
+    o.queueStartedAt = null;
+  }
+  o.queueFee = queueFeeFor(o);
+}
+function setStatusV2(o, statusV2) {
+  o.statusV2 = statusV2;
+  o.status = V2_TO_LEGACY[statusV2] || o.status;
+}
+const isTerminal = (o) => ["COMPLETED", "CANCELLED"].includes(o.statusV2);
+
+const orderOut = (o, viewer) => { normalizeOrder(o); const elapsed = queueElapsedSeconds(o); const qFee = o.isQueueTimerRunning ? queueFeeFor(o) : (o.queueFee || queueFeeFor(o)); const offerExpiry = viewer && viewer.role === "driver" ? (o.radarOffers[viewer.id] || null) : null; return ({
   id: o.id, category: o.category, description: o.description,
   outOfStock: o.outOfStock, estimatePrice: o.estimatePrice,
   pickupAddress: o.pickupAddress, pickupNote: o.pickupNote,
@@ -81,14 +155,39 @@ const orderOut = (o, viewer) => ({
   created: o.created, updated: o.updated,
   distanceFromDriverKm: viewer && viewer.role === "driver"
     ? haversineKm(viewer.lat, viewer.lng, o.pickupLat, o.pickupLng) : null,
-});
+  // --- field v2 ---
+  statusV2: o.statusV2,
+  radarExpiresAtEpochMs: offerExpiry || o.radarExpiresAtEpochMs,
+  searchExpiresAtEpochMs: o.radarExpiresAtEpochMs,
+  searchExpired: o.statusV2 === "SEARCHING_DRIVER" && now() > o.radarExpiresAtEpochMs,
+  assignedDriverId: o.assignedDriverId,
+  skippedDriverIds: o.skippedDriverIds,
+  estimatedItemPrice: o.estimatedItemPrice,
+  actualReceiptPrice: o.actualReceiptPrice,
+  receiptPhotoUri: o.receiptPhotoUri,
+  receiptDeltaStatus: o.receiptDeltaStatus,
+  receiptDelta: o.actualReceiptPrice == null ? 0 : o.actualReceiptPrice - o.estimatedItemPrice,
+  queueGraceMinutes: o.queueGraceMinutes,
+  queueRatePerMinute: o.queueRatePerMinute,
+  queueElapsedSeconds: elapsed,
+  isQueueTimerRunning: o.isQueueTimerRunning,
+  queueFee: qFee,
+  reimburseAmount: o.actualReceiptPrice ?? 0,
+  totalPay: (o.serviceFee || 0) + qFee + (o.actualReceiptPrice ?? o.estimatedItemPrice ?? 0),
+  // OTP hanya untuk customer pemilik order, tidak pernah ke driver.
+  handoverOtp: viewer && viewer.role === "customer" && o.customerId === viewer.id ? o.handoverOtp : "",
+  handoverAttempts: o.handoverAttempts,
+  isHandoverVerified: o.isHandoverVerified,
+  otpLockedUntil: o.otpLockedUntil,
+  serverNow: now(),
+}); };
 
 async function loadOrders() {
   const ids = (await getJSON(INDEX_ORDERS)) || [];
   const out = [];
   for (const id of ids.slice(0, 200)) {
     const o = await getJSON(O(id));
-    if (o) out.push(o);
+    if (o) out.push(normalizeOrder(o));
   }
   return out;
 }
@@ -97,7 +196,7 @@ async function saveOrder(o) {
   await setJSON(O(o.id), o);
 }
 
-const STATUSES = ["MENCARI_DRIVER", "MENUJU_LOKASI", "DIKERJAKAN", "MENUJU_ALAMAT", "SELESAI", "DIBATALKAN"];
+const STATUSES = ["MENCARI_DRIVER", "MENUJU_LOKASI", "DIKERJAKAN", "MENUJU_ALAMAT", "SELESAI", "DIBATALKAN"]; // legacy v1
 
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -182,7 +281,7 @@ module.exports = async (req, res) => {
       if (me.role === "driver") {
         const orders = await loadOrders();
         for (const o of orders) {
-          if (o.driverId === me.id && !["SELESAI", "DIBATALKAN"].includes(o.status)) {
+          if (o.driverId === me.id && !isTerminal(o)) {
             o.driverLat = lat; o.driverLng = lng; o.driverLocAt = now();
             await saveOrder(o);
           }
@@ -212,7 +311,16 @@ module.exports = async (req, res) => {
         pickupLat, pickupLng, destLat, destLng,
         distanceKm, serviceFee: serviceFee(category, distanceKm),
         payment: ["Tunai/COD", "Transfer", "E-Wallet"].includes(body.payment) ? body.payment : "Tunai/COD",
-        status: "MENCARI_DRIVER", customerId: me.id, customerName: me.name,
+        status: "MENCARI_DRIVER", statusV2: "SEARCHING_DRIVER",
+        radarExpiresAtEpochMs: now() + SEARCH_WINDOW_MS, radarOffers: {},
+        assignedDriverId: null, skippedDriverIds: [],
+        estimatedItemPrice: Math.max(0, Math.round(num(body.estimatePrice) || 0)),
+        actualReceiptPrice: null, receiptPhotoUri: "", receiptDeltaStatus: "NONE",
+        queueGraceMinutes: QUEUE_GRACE_MINUTES, queueRatePerMinute: QUEUE_RATE_PER_MINUTE,
+        queueAccumulatedSeconds: 0, queueStartedAt: null, isQueueTimerRunning: false,
+        handoverOtp: "", handoverAttempts: 0, isHandoverVerified: false, otpLockedUntil: 0,
+        queueFee: 0, reimburseAmount: 0,
+        customerId: me.id, customerName: me.name,
         driverId: null, driverName: "", driverLat: null, driverLng: null, driverLocAt: null,
         actualPrice: null, notaPhoto: "", notaConfirmed: false, rating: 0, review: "",
         created: now(), updated: now(),
@@ -228,24 +336,52 @@ module.exports = async (req, res) => {
       const orders = await loadOrders();
       let mine;
       if (me.role === "customer") mine = orders.filter((o) => o.customerId === me.id);
-      else mine = orders.filter((o) => o.driverId === me.id || (o.status === "MENCARI_DRIVER" && me.online));
+      else {
+        mine = [];
+        for (const o of orders) {
+          if (o.driverId === me.id) { mine.push(o); continue; }
+          if (!me.online || o.statusV2 !== "SEARCHING_DRIVER") continue;
+          if (o.skippedDriverIds.includes(me.id)) continue;
+          const expiry = o.radarOffers[me.id];
+          if (!expiry) {
+            o.radarOffers[me.id] = now() + RADAR_OFFER_MS;
+            await saveOrder(o);
+            mine.push(o);
+          } else if (now() <= expiry) mine.push(o);
+          else {
+            // Waktu radar habis untuk driver ini: tandai dilewati, order tetap
+            // tampil ke driver lain (auto-reassign).
+            o.skippedDriverIds.push(me.id);
+            delete o.radarOffers[me.id];
+            await saveOrder(o);
+          }
+        }
+      }
       return ok({ orders: mine.map((o) => orderOut(o, me)), user: meOut(me) });
     }
 
     if (action === "getOrder") {
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o) return fail("Order tidak ditemukan.", 404);
-      return ok({ order: orderOut(o, me) });
+      return ok({ order: orderOut(normalizeOrder(o), me) });
     }
 
     if (action === "acceptOrder") {
       if (me.role !== "driver") return fail("Hanya driver.");
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o) return fail("Order tidak ditemukan.", 404);
-      if (o.status !== "MENCARI_DRIVER") return fail("Order sudah diambil driver lain.");
-      o.driverId = me.id; o.driverName = me.name;
+      normalizeOrder(o);
+      if (o.statusV2 !== "SEARCHING_DRIVER") return fail("Order sudah diambil driver lain.");
+      if (o.skippedDriverIds.includes(me.id)) return fail("Order ini sudah dilewati/kedaluwarsa untuk Anda.");
+      const offerExpiry = o.radarOffers[me.id];
+      if (offerExpiry && now() > offerExpiry) {
+        o.skippedDriverIds.push(me.id); delete o.radarOffers[me.id];
+        await saveOrder(o);
+        return fail("Waktu radar order ini sudah habis.");
+      }
+      o.driverId = me.id; o.assignedDriverId = me.id; o.driverName = me.name;
       o.driverLat = me.lat; o.driverLng = me.lng; o.driverLocAt = now();
-      o.status = "MENUJU_LOKASI";
+      setStatusV2(o, "DRIVER_TO_PICKUP");
       await saveOrder(o);
       return ok({ order: orderOut(o, me) });
     }
@@ -253,14 +389,112 @@ module.exports = async (req, res) => {
     if (action === "updateStatus") {
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o) return fail("Order tidak ditemukan.", 404);
-      const status = clean(body.status, 30);
-      if (!STATUSES.includes(status)) return fail("Status tidak dikenal.");
-      if (status === "DIBATALKAN") {
+      normalizeOrder(o);
+      let statusV2 = clean(body.statusV2 || body.status, 40);
+      if (LEGACY_TO_V2[statusV2]) statusV2 = LEGACY_TO_V2[statusV2];
+      if (!STATUSES_V2.includes(statusV2)) return fail("Status tidak dikenal.");
+      if (statusV2 === "CANCELLED") {
         if (o.customerId !== me.id && o.driverId !== me.id) return fail("Bukan order Anda.", 403);
+        if (isTerminal(o)) return fail("Order sudah selesai/dibatalkan.");
+        stopQueueTimer(o);
+        setStatusV2(o, "CANCELLED");
       } else {
         if (me.role !== "driver" || o.driverId !== me.id) return fail("Hanya driver order ini.", 403);
+        if (statusV2 === "COMPLETED") return fail("Order hanya selesai lewat verifikasi OTP serah-terima.");
+        if (statusV2 === "TO_DROPOFF") {
+          const delta = (o.actualReceiptPrice ?? o.estimatedItemPrice) - o.estimatedItemPrice;
+          if (o.actualReceiptPrice == null) return fail("Kirim nota dulu sebelum mengantar.");
+          if (delta !== 0 && o.receiptDeltaStatus !== "APPROVED")
+            return fail("Selisih nota belum disetujui customer.");
+          stopQueueTimer(o);
+        }
+        if (statusV2 === "READY_FOR_HANDOVER") {
+          if (o.statusV2 !== "TO_DROPOFF") return fail("Selesaikan pengantaran dulu.");
+          if (!o.handoverOtp) {
+            o.handoverOtp = String(crypto.randomInt(0, 10000)).padStart(4, "0");
+            o.handoverAttempts = 0; o.otpLockedUntil = 0;
+          }
+        }
+        if (statusV2 === "WAITING_OR_QUEUING" || statusV2 === "BUYING") {
+          if (!["DRIVER_TO_PICKUP", "WAITING_OR_QUEUING", "BUYING"].includes(o.statusV2))
+            return fail("Order belum di tahap pengerjaan.");
+        }
+        setStatusV2(o, statusV2);
       }
-      o.status = status;
+      await saveOrder(o);
+      return ok({ order: orderOut(o, me) });
+    }
+
+    if (action === "skipOrder") {
+      if (me.role !== "driver") return fail("Hanya driver.");
+      const o = await getJSON(O(clean(body.orderId, 40)));
+      if (!o) return fail("Order tidak ditemukan.", 404);
+      normalizeOrder(o);
+      if (o.statusV2 === "SEARCHING_DRIVER" && !o.skippedDriverIds.includes(me.id)) {
+        o.skippedDriverIds.push(me.id);
+        delete o.radarOffers[me.id];
+        await saveOrder(o);
+      }
+      return ok({ skipped: true });
+    }
+
+    if (action === "reSearch") {
+      if (me.role !== "customer") return fail("Hanya customer.");
+      const o = await getJSON(O(clean(body.orderId, 40)));
+      if (!o || o.customerId !== me.id) return fail("Order tidak ditemukan.", 404);
+      normalizeOrder(o);
+      if (o.statusV2 !== "SEARCHING_DRIVER") return fail("Order sudah tidak mencari driver.");
+      o.skippedDriverIds = [];
+      o.radarOffers = {};
+      o.radarExpiresAtEpochMs = now() + SEARCH_WINDOW_MS;
+      await saveOrder(o);
+      return ok({ order: orderOut(o, me) });
+    }
+
+    if (action === "toggleQueue") {
+      if (me.role !== "driver") return fail("Hanya driver.");
+      const o = await getJSON(O(clean(body.orderId, 40)));
+      if (!o || o.driverId !== me.id) return fail("Order tidak ditemukan.", 404);
+      normalizeOrder(o);
+      if (!["DRIVER_TO_PICKUP", "WAITING_OR_QUEUING", "BUYING"].includes(o.statusV2))
+        return fail("Timer antre hanya saat driver di lokasi pengerjaan.");
+      if (body.running) {
+        if (!o.isQueueTimerRunning) {
+          o.isQueueTimerRunning = true;
+          o.queueStartedAt = now();
+          if (o.statusV2 === "DRIVER_TO_PICKUP") setStatusV2(o, "WAITING_OR_QUEUING");
+        }
+      } else stopQueueTimer(o);
+      o.queueFee = queueFeeFor(o);
+      await saveOrder(o);
+      return ok({ order: orderOut(o, me) });
+    }
+
+    if (action === "verifyOtp") {
+      if (me.role !== "driver") return fail("Hanya driver.");
+      const o = await getJSON(O(clean(body.orderId, 40)));
+      if (!o || o.driverId !== me.id) return fail("Order tidak ditemukan.", 404);
+      normalizeOrder(o);
+      if (o.statusV2 !== "READY_FOR_HANDOVER") return fail("Order belum siap serah-terima.");
+      if (o.otpLockedUntil > now())
+        return fail("Terlalu banyak percobaan salah. Coba lagi setelah " +
+          Math.ceil((o.otpLockedUntil - now()) / 1000) + " detik.");
+      const otp = clean(body.otp, 10);
+      if (!o.handoverOtp || otp !== o.handoverOtp) {
+        o.handoverAttempts = (o.handoverAttempts || 0) + 1;
+        if (o.handoverAttempts >= OTP_MAX_ATTEMPTS) {
+          o.otpLockedUntil = now() + 5 * 60 * 1000;
+          o.handoverAttempts = 0;
+          await saveOrder(o);
+          return fail("OTP salah 5 kali. Input OTP dikunci 5 menit, hubungi customer lewat chat.");
+        }
+        await saveOrder(o);
+        return fail("OTP salah. Sisa percobaan: " + (OTP_MAX_ATTEMPTS - o.handoverAttempts) + ".");
+      }
+      o.isHandoverVerified = true;
+      stopQueueTimer(o);
+      o.reimburseAmount = o.actualReceiptPrice ?? 0;
+      setStatusV2(o, "COMPLETED");
       await saveOrder(o);
       return ok({ order: orderOut(o, me) });
     }
@@ -269,16 +503,25 @@ module.exports = async (req, res) => {
       if (me.role !== "driver") return fail("Hanya driver.");
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o || o.driverId !== me.id) return fail("Order tidak ditemukan.", 404);
-      const actual = Math.round(num(body.actualPrice) || 0);
+      normalizeOrder(o);
+      if (!["WAITING_OR_QUEUING", "BUYING", "RECEIPT_REVIEW", "DRIVER_TO_PICKUP"].includes(o.statusV2))
+        return fail("Nota hanya bisa dikirim saat pengerjaan.");
+      const actual = Math.round(num(body.actualPrice ?? body.actualReceiptPrice) || 0);
       if (actual < 0) return fail("Harga asli tidak valid.");
       o.actualPrice = actual;
-      const photo = String(body.notaPhoto || "");
+      o.actualReceiptPrice = actual;
+      o.reimburseAmount = actual;
+      const photo = String(body.notaPhoto || body.receiptPhotoUri || "");
       if (photo) {
         if (photo.length > 900000) return fail("Foto nota terlalu besar, coba foto lebih kecil.");
         o.notaPhoto = photo;
+        o.receiptPhotoUri = photo;
       }
-      o.notaConfirmed = actual === o.estimatePrice;
-      if (o.status === "DIKERJAKAN" || o.status === "MENUJU_LOKASI") o.status = "MENUJU_ALAMAT";
+      stopQueueTimer(o);
+      const delta = actual - o.estimatedItemPrice;
+      o.receiptDeltaStatus = delta === 0 ? "APPROVED" : "PENDING_APPROVAL";
+      o.notaConfirmed = delta === 0;
+      setStatusV2(o, delta === 0 ? "TO_DROPOFF" : "RECEIPT_REVIEW");
       await saveOrder(o);
       return ok({ order: orderOut(o, me) });
     }
@@ -287,7 +530,22 @@ module.exports = async (req, res) => {
       if (me.role !== "customer") return fail("Hanya customer.");
       const o = await getJSON(O(clean(body.orderId, 40)));
       if (!o || o.customerId !== me.id) return fail("Order tidak ditemukan.", 404);
+      normalizeOrder(o);
       o.notaConfirmed = true;
+      o.receiptDeltaStatus = "APPROVED";
+      if (o.statusV2 === "RECEIPT_REVIEW") setStatusV2(o, "TO_DROPOFF");
+      await saveOrder(o);
+      return ok({ order: orderOut(o, me) });
+    }
+
+    if (action === "rejectNota") {
+      if (me.role !== "customer") return fail("Hanya customer.");
+      const o = await getJSON(O(clean(body.orderId, 40)));
+      if (!o || o.customerId !== me.id) return fail("Order tidak ditemukan.", 404);
+      normalizeOrder(o);
+      o.notaConfirmed = false;
+      o.receiptDeltaStatus = "REJECTED";
+      if (o.statusV2 === "RECEIPT_REVIEW") setStatusV2(o, "BUYING");
       await saveOrder(o);
       return ok({ order: orderOut(o, me) });
     }
@@ -332,16 +590,23 @@ module.exports = async (req, res) => {
 
     if (action === "earnings") {
       if (me.role !== "driver") return fail("Hanya driver.");
-      const orders = (await loadOrders()).filter((o) => o.driverId === me.id && o.status === "SELESAI");
+      const orders = (await loadOrders()).filter((o) => o.driverId === me.id && o.statusV2 === "COMPLETED");
       const startOfDay = new Date(now() + 7 * 3600 * 1000); startOfDay.setUTCHours(0, 0, 0, 0);
       const dayStart = startOfDay.getTime() - 7 * 3600 * 1000;
       const today = orders.filter((o) => o.updated >= dayStart);
       const sum = (list, f) => list.reduce((a, o) => a + f(o), 0);
+      const svc = (o) => o.serviceFee || 0;
+      const que = (o) => o.queueFee || 0;
+      const rei = (o) => o.actualReceiptPrice ?? o.actualPrice ?? 0;
       return ok({
-        todayFee: sum(today, (o) => o.serviceFee || 0),
+        todayServiceFee: sum(today, svc), todayQueueFee: sum(today, que),
+        todayReimburse: sum(today, rei),
+        todayFee: sum(today, (o) => svc(o) + que(o)),
         todayCount: today.length,
-        totalFee: sum(orders, (o) => o.serviceFee || 0),
-        totalReimburse: sum(orders, (o) => o.actualPrice || 0),
+        totalServiceFee: sum(orders, svc), totalQueueFee: sum(orders, que),
+        totalFee: sum(orders, (o) => svc(o) + que(o)),
+        totalReimburse: sum(orders, rei),
+        totalReceived: sum(orders, (o) => svc(o) + que(o) + rei(o)),
         totalCount: orders.length,
         orders: orders.map((o) => orderOut(o, me)),
       });
