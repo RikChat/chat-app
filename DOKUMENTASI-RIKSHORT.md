@@ -53,7 +53,7 @@ Order PENDING lewat 24 jam otomatis menjadi EXPIRED saat dibaca.
 
 Objek `config`:
 `{adsTarget, vipPrice, vipDays, adCooldownSec, adDailyCap, adMinSeconds, maintenance, adPageUrl, paymentInstructions}`
-Default: adsTarget 50, vipPrice 25000, vipDays 30, adCooldownSec 60,
+Default: adsTarget 50, vipPrice 25000, vipDays 30 (hanya VIP iklan/manual), adCooldownSec 60,
 adDailyCap 20, adMinSeconds 15, maintenance false,
 adPageUrl https://riktech.vercel.app/iklan-rikshort.html.
 Validasi `admin/config_save`: vipPrice 20000–30000, adsTarget 1–1000,
@@ -145,3 +145,8 @@ order REJECTED (bila masih PENDING). Verifikasi manual admin lewat
    diterima.
 5. Halaman iklan sengaja bersih: label "Iklan", kredit
    "RikTech IT Solutions", tanpa ajakan untuk mengklik iklan.
+
+
+## VIP permanen berbayar
+
+Order pembayaran yang diverifikasi admin (atau webhook sah) memberi VIP permanen: `vipPermanent=true`, `vipExpiresAt=null`, metode `PAID`, sekali bayar (default Rp25.000), bukan bulanan. Cabut VIP manual admin tetap mencabutnya. Jalur 50 iklan dan pemberian manual tetap bermasa aktif `vipDays` hari dari config.

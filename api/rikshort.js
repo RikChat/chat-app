@@ -52,14 +52,23 @@ const DEFAULT_CONFIG = {
   maintenance: false,
   adPageUrl: "https://riktech.vercel.app/iklan-rikshort.html",
   paymentInstructions:
+    "Sekali bayar untuk VIP permanen, bukan bulanan. " +
     "Lakukan pembayaran sesuai nominal ke metode pembayaran yang diumumkan admin, " +
     "lalu kirim bukti pembayaran ke admin untuk diverifikasi. " +
-    "VIP aktif setelah pembayaran diverifikasi admin.",
+    "VIP permanen aktif setelah pembayaran diverifikasi admin.",
 };
 
 async function getConfig() {
   const saved = await getJSON(K.config);
-  return { ...DEFAULT_CONFIG, ...(saved && typeof saved === "object" ? saved : {}) };
+  const config = { ...DEFAULT_CONFIG, ...(saved && typeof saved === "object" ? saved : {}) };
+  // VIP berbayar permanen: instruksi lama yang tersimpan tidak boleh
+  // memberi kesan bulanan/30 hari.
+  if (!/permanen/i.test(config.paymentInstructions || "")) {
+    config.paymentInstructions =
+      "Sekali bayar untuk VIP permanen, bukan bulanan. " +
+      (config.paymentInstructions || DEFAULT_CONFIG.paymentInstructions);
+  }
+  return config;
 }
 
 function hashPassword(password, salt) {
@@ -75,7 +84,9 @@ const normEmail = (s) => clean(s, 120).toLowerCase();
 const emailValid = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const isHttpUrl = (s) => /^https?:\/\/[^\s]+$/i.test(String(s || ""));
 
-const vipActive = (u) => !!(u && u.vipExpiresAt && u.vipExpiresAt > now());
+// VIP berbayar bersifat permanen (vipPermanent), tidak pernah kedaluwarsa
+// oleh waktu. VIP iklan/manual tetap memakai vipExpiresAt.
+const vipActive = (u) => !!(u && (u.vipPermanent || (u.vipExpiresAt && u.vipExpiresAt > now())));
 
 function userOut(u, config) {
   return {
@@ -84,7 +95,8 @@ function userOut(u, config) {
     email: u.email,
     role: u.role === "ADMIN" ? "ADMIN" : "USER",
     vipActive: vipActive(u),
-    vipExpiresAt: u.vipExpiresAt || null,
+    vipPermanent: !!u.vipPermanent,
+    vipExpiresAt: u.vipPermanent ? null : (u.vipExpiresAt || null),
     vipMethod: u.vipMethod || "",
     adsCount: u.adsCount || 0,
     adsTarget: config.adsTarget,
@@ -158,6 +170,7 @@ function videoOut(v, viewer) {
     published: !!v.published,
     likes: likedBy.length,
     liked: likedBy.includes(viewer.id),
+    bookmarks: bookmarkedBy.length,
     bookmarked: bookmarkedBy.includes(viewer.id),
     created: v.created,
   };
@@ -168,7 +181,8 @@ function orderOut(o, config) {
   return {
     id: o.id,
     amount: o.amount,
-    days: o.days,
+    permanent: true,
+    days: 0,
     status: o.status,
     created: o.created,
     expiresAt: o.expiresAt || null,
@@ -184,9 +198,16 @@ async function expireOrderIfNeeded(o) {
   return o;
 }
 function grantVip(u, days, method) {
+  // Pemberian berdurasi (iklan/manual) tidak boleh menurunkan VIP permanen.
+  if (u.vipPermanent) return;
   const base = vipActive(u) ? u.vipExpiresAt : now();
   u.vipExpiresAt = base + days * DAY_MS;
   u.vipMethod = method;
+}
+function grantPermanentVip(u) {
+  u.vipPermanent = true;
+  u.vipExpiresAt = null;
+  u.vipMethod = "PAID";
 }
 
 module.exports = async (req, res) => {
@@ -207,7 +228,7 @@ module.exports = async (req, res) => {
     res.status(status || 400).json({ ok: false, error, ...(extra || {}) });
 
   try {
-    if (action === "ping") return ok({ version: 1 });
+    if (action === "ping") return ok({ version: 2, paidVipPermanent: true });
     if (!process.env.RIKSTORE_KEY) return fail("Penyimpanan belum terhubung.", 500);
 
     const config = await getConfig();
@@ -234,7 +255,7 @@ module.exports = async (req, res) => {
         order.verifiedVia = "WEBHOOK";
         await setJSON(K.order(order.id), order);
         const buyer = await getJSON(K.user(order.userId));
-        if (buyer) { grantVip(buyer, order.days, "PAID"); await saveUser(buyer); }
+        if (buyer) { grantPermanentVip(buyer); await saveUser(buyer); }
         return ok({ order: orderOut(order, config) });
       }
       if (["FAILED", "REJECTED", "EXPIRED", "CANCELLED", "CANCELED", "DENY"].includes(st)) {
@@ -260,7 +281,7 @@ module.exports = async (req, res) => {
       const salt = rid(16);
       const user = {
         id: rid(10), name, email, salt, passHash: hashPassword(password, salt),
-        role: "USER", vipExpiresAt: null, vipMethod: "",
+        role: "USER", vipPermanent: false, vipExpiresAt: null, vipMethod: "",
         adsCount: 0, adsRewardedForCount: null,
         lastAdCompleteAt: 0, adDayKey: "", adDayCount: 0,
         banned: false, created: now(),
@@ -287,7 +308,7 @@ module.exports = async (req, res) => {
           user = {
             id: rid(10), name: "Admin RikShort Wenak", email, salt,
             passHash: hashPassword(password, salt), role: "ADMIN",
-            vipExpiresAt: null, vipMethod: "", adsCount: 0, adsRewardedForCount: null,
+            vipPermanent: false, vipExpiresAt: null, vipMethod: "", adsCount: 0, adsRewardedForCount: null,
             lastAdCompleteAt: 0, adDayKey: "", adDayCount: 0,
             banned: false, created: now(),
           };
@@ -420,7 +441,9 @@ module.exports = async (req, res) => {
       // Capai target -> VIP sekali per siklus. Count dipertahankan; setelah
       // VIP kedaluwarsa tidak auto-reaktif — admin reset iklan untuk siklus baru.
       if (me.adsCount >= config.adsTarget && me.adsRewardedForCount == null) {
-        if (vipActive(me)) {
+        if (me.vipPermanent) {
+          // Sudah VIP permanen berbayar: tidak diubah/diturunkan.
+        } else if (vipActive(me)) {
           // Sudah VIP (bayar/manual): masa aktif diperpanjang, metode tetap.
           me.vipExpiresAt += config.vipDays * DAY_MS;
         } else {
@@ -447,7 +470,8 @@ module.exports = async (req, res) => {
         id: "RS" + rid(6).toUpperCase(),
         userId: me.id,
         amount: config.vipPrice,
-        days: config.vipDays,
+        permanent: true,
+        days: 0,
         status: "PENDING",
         created: now(),
         expiresAt: now() + ORDER_TTL_MS,
@@ -563,6 +587,7 @@ module.exports = async (req, res) => {
           if (days < 1 || days > 3650) return fail("Hari VIP harus 1-3650.");
           grantVip(target, days, "MANUAL");
         } else if (op === "vip_revoke") {
+          target.vipPermanent = false;
           target.vipExpiresAt = null;
           target.vipMethod = "";
         } else if (op === "ads_reset") {
@@ -616,7 +641,7 @@ module.exports = async (req, res) => {
           order.verifiedVia = "ADMIN";
           await setJSON(K.order(order.id), order);
           const buyer = await getJSON(K.user(order.userId));
-          if (buyer) { grantVip(buyer, order.days, "PAID"); await saveUser(buyer); }
+          if (buyer) { grantPermanentVip(buyer); await saveUser(buyer); }
           return ok({ order: orderOut(order, config) });
         }
         if (order.status === "PAID") return fail("Order sudah lunas, tidak dapat ditolak.", 409);
@@ -642,7 +667,7 @@ module.exports = async (req, res) => {
         const err =
           intField("adsTarget", 1, 1000, "Target iklan") ||
           intField("vipPrice", 20000, 30000, "Harga VIP") ||
-          intField("vipDays", 1, 365, "Durasi VIP (hari)") ||
+          intField("vipDays", 1, 365, "Durasi VIP iklan/manual (hari)") ||
           intField("adCooldownSec", 0, 3600, "Cooldown iklan (detik)") ||
           intField("adDailyCap", 1, 500, "Batas iklan harian") ||
           intField("adMinSeconds", 0, 300, "Durasi minimum iklan (detik)");
