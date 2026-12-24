@@ -234,7 +234,7 @@ module.exports = async (req, res) => {
     res.status(status || 400).json({ ok: false, error, ...(extra || {}) });
 
   try {
-    if (action === "ping") return ok({ version: 3, paidVipPermanent: true, adminReset: true });
+    if (action === "ping") return ok({ version: 4, paidVipPermanent: true, adminReset: true, upload: true });
     if (!process.env.RIKSTORE_KEY) return fail("Penyimpanan belum terhubung.", 500);
 
     const config = await getConfig();
@@ -562,6 +562,92 @@ module.exports = async (req, res) => {
     // ---- admin ----
     if (action.startsWith("admin/")) {
       if (!isAdmin) return fail("Akses ditolak: khusus admin.", 403);
+
+      // ---- upload video/foto langsung ke Vercel Blob ----
+      // Aplikasi tidak pernah menerima BLOB_READ_WRITE_TOKEN. Backend
+      // menerbitkan client token terbatas (pathname rikshort/..., tipe
+      // konten persis, ukuran maksimum, kedaluwarsa 60 menit) memakai
+      // generateClientTokenFromReadWriteToken dari @vercel/blob/client,
+      // lalu aplikasi PUT file langsung ke https://vercel.com/api/blob/
+      // (protokol client upload resmi). URL hasil upload bersifat publik:
+      // siapa pun yang tahu tautannya bisa membukanya, jadi feed tetap
+      // tidak mengirim URL video VIP ke non-VIP.
+      if (action === "admin/upload_token") {
+        const kind = clean(body.kind, 10).toLowerCase();
+        const contentType = clean(body.contentType, 100).toLowerCase();
+        const size = Math.floor(Number(body.size));
+        const limits = { video: 200 * 1024 * 1024, image: 10 * 1024 * 1024 };
+        if (!limits[kind]) return fail("Jenis upload harus video atau image.");
+        if (!contentType.startsWith(kind + "/")) {
+          return fail("Tipe konten harus " + kind + "/* untuk upload " + kind + ".");
+        }
+        if (!Number.isFinite(size) || size <= 0) return fail("Ukuran file tidak valid.");
+        if (size > limits[kind]) {
+          return fail(
+            "File terlalu besar: maksimal " + Math.round(limits[kind] / 1024 / 1024) +
+            " MB untuk " + (kind === "video" ? "video" : "foto") + ".",
+            413
+          );
+        }
+        const rwToken = process.env.BLOB_READ_WRITE_TOKEN || "";
+        if (!rwToken) return fail("Penyimpanan upload belum terhubung di server.", 500);
+        let base = clean(body.filename, 120).split(/[\\/]/).pop() || "";
+        base = base.replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+        if (!base || base.startsWith(".")) base = kind === "video" ? "video.mp4" : "foto.jpg";
+        if (!/\.[a-zA-Z0-9]{2,5}$/.test(base)) {
+          const ext = contentType.split("/")[1].replace(/[^a-z0-9]/g, "").slice(0, 5);
+          base += "." + (ext || (kind === "video" ? "mp4" : "jpg"));
+        }
+        const folder = kind === "video" ? "rikshort/videos/" : "rikshort/thumbs/";
+        const pathname = folder + now() + "-" + rid(6) + "-" + base;
+        let generateClientTokenFromReadWriteToken;
+        try {
+          ({ generateClientTokenFromReadWriteToken } = require("@vercel/blob/client"));
+        } catch (e) {
+          console.error("rikshort blob client tidak tersedia:", e && e.message);
+          return fail("Modul upload tidak tersedia di server.", 500);
+        }
+        const validUntil = now() + 60 * 60 * 1000;
+        const clientToken = await generateClientTokenFromReadWriteToken({
+          token: rwToken,
+          pathname,
+          maximumSizeInBytes: limits[kind],
+          allowedContentTypes: [contentType],
+          validUntil,
+          addRandomSuffix: true,
+          allowOverwrite: false,
+          cacheControlMaxAge: 365 * 24 * 3600,
+        });
+        const storeId = (rwToken.split("_")[3] || "").replace(/^store_/, "");
+        return ok({
+          clientToken, pathname, storeId, contentType,
+          maximumSizeInBytes: limits[kind], validUntil,
+        });
+      }
+
+      // Hapus blob hasil upload (mis. file tes / video yang diganti).
+      // Hanya URL Blob publik di bawah prefix rikshort/ yang boleh dihapus.
+      if (action === "admin/upload_delete") {
+        const url = clean(body.url, 1000);
+        let parsed;
+        try { parsed = new URL(url); } catch { return fail("URL tidak valid."); }
+        if (parsed.protocol !== "https:" ||
+            !parsed.hostname.endsWith(".public.blob.vercel-storage.com") ||
+            !parsed.pathname.startsWith("/rikshort/")) {
+          return fail("Hanya file upload RikShort yang dapat dihapus.", 403);
+        }
+        const rwToken = process.env.BLOB_READ_WRITE_TOKEN || "";
+        if (!rwToken) return fail("Penyimpanan upload belum terhubung di server.", 500);
+        let del;
+        try {
+          ({ del } = require("@vercel/blob"));
+        } catch (e) {
+          console.error("rikshort blob tidak tersedia:", e && e.message);
+          return fail("Modul upload tidak tersedia di server.", 500);
+        }
+        await del(url, { token: rwToken });
+        return ok({ deleted: parsed.pathname });
+      }
 
       if (action === "admin/dashboard") {
         const [users, videos, orders] = await Promise.all([loadUsers(), loadVideos(), loadOrders()]);

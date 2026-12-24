@@ -16,7 +16,7 @@ Token sesi dikirim di body (`token`), berlaku 90 hari, disimpan ter-hash
 
 | Action | Auth | Keterangan |
 |---|---|---|
-| `ping` | – | `{ok, version:1}` |
+| `ping` | – | `{ok, version:4, paidVipPermanent, adminReset, upload}` |
 | `config` | – | `{ok, config}` — config publik |
 | `register` `{name,email,password}` | – | `{ok, token, user}`; password min. 6 |
 | `login` `{email,password}` | – | `{ok, token, user}`; akun banned ditolak |
@@ -28,6 +28,8 @@ Token sesi dikirim di body (`token`), berlaku 90 hari, disimpan ter-hash
 | `ads/complete` `{sessionId, idempotencyKey}` | user | validasi durasi min., cooldown, batas harian, idempotency → `{ok, adsCount, adsTarget, user}` (+ `duplicate:true` bila key sama dikirim ulang) |
 | `vip/order_create` | user | `{ok, order}`; order PENDING yang belum kedaluwarsa (24 jam) dikembalikan apa adanya |
 | `vip/orders` | user | `{ok, orders}` milik user, terbaru dulu |
+| `admin/upload_token` `{kind, filename, contentType, size}` | admin | client token Vercel Blob terbatas 60 menit; kind `video` maks 200 MB / `image` maks 10 MB, pathname `rikshort/videos/...` atau `rikshort/thumbs/...` |
+| `admin/upload_delete` `{url}` | admin | hapus blob publik di bawah prefix `rikshort/` saja |
 | `admin/dashboard` | admin | `{ok, stats}` |
 | `admin/videos` | admin | semua video termasuk draft, `url` selalu ada |
 | `admin/video_save` `{video:{...}}` | admin | `id` kosong = baru; `{ok, video}` |
@@ -164,3 +166,23 @@ admin lama lewat `rikshort:session-epoch:<userId>`. Halaman reset:
 `https://riktech.vercel.app/rikshort-reset.html?token=...` (repo jasa).
 Token diterbitkan operator; tautan hanya dikirim ke pemilik lewat chat
 pribadi, tidak pernah di-commit.
+
+
+## Upload video/foto (Vercel Blob)
+
+Panel admin aplikasi punya tombol **Upload Video dari Galeri** (maks
+200 MB) dan **Upload Foto Thumbnail** (maks 10 MB). Alurnya protokol
+client upload resmi `@vercel/blob`: aplikasi meminta
+`admin/upload_token` (khusus role ADMIN, divalidasi server), backend
+menerbitkan client token terbatas — pathname di bawah `rikshort/`, tipe
+konten persis, ukuran maksimum, kedaluwarsa 60 menit — memakai
+`generateClientTokenFromReadWriteToken` dengan env
+`BLOB_READ_WRITE_TOKEN` yang **tidak pernah dikirim ke aplikasi**. File
+lalu di-PUT aplikasi langsung ke `https://vercel.com/api/blob/` dengan
+progress persen nyata; URL hasil upload terisi otomatis ke form video.
+Tempel URL manual tetap bisa.
+
+Catatan jujur: URL Blob hasil upload bersifat **publik** — siapa pun yang
+tahu tautannya bisa membukanya. Feed tetap tidak mengirim URL video VIP
+ke non-VIP, tetapi tautan yang tersebar di luar aplikasi hanya bisa
+ditarik dengan menghapus file-nya (`admin/upload_delete`).
