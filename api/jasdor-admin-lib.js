@@ -320,20 +320,8 @@ async function adminResetPassword(body, ok, fail) {
   return ok({ reset: true, username: "superadmin" });
 }
 
-// Endpoint penerbit token SEMENTARA (secret hash, dicabut setelah token
-// terbit). Hanya hash secret yang ada di kode; secret aslinya dipegang
-// operator dan dihapus setelah penerbitan.
-const RESET_ISSUER_HASH = "2be5906fe4a49547a8bdf43b65d32c5ba0079d4c88c86324be15dbf9cbbafde9";
-async function adminIssueResetToken(body, ok, fail) {
-  const given = Buffer.from(D.sha(String(body.issuerSecret || "")));
-  const expect = Buffer.from(RESET_ISSUER_HASH);
-  if (given.length !== expect.length || !crypto.timingSafeEqual(given, expect))
-    return fail("Tidak berwenang.", 401);
-  const token = D.rid(32);
-  const exp = D.now() + 30 * 60 * 1000;
-  await D.setJSON(K.adminReset, { tokenHash: D.sha(token), exp, attempts: 0, used: false, issuedAt: D.now() });
-  return ok({ token, exp });
-}
+// Token reset diterbitkan operator langsung ke Redis (hash saja);
+// tidak ada endpoint penerbitan publik.
 
 function requireRole(admin, roles, fail) {
   if (!roles.includes(admin.role)) return fail("Peran " + admin.role + " tidak berwenang untuk aksi ini.", 403);
@@ -372,7 +360,6 @@ async function handle(body, ok, fail) {
   const action = body.action || "";
   if (action === "adminLogin") return adminLogin(body, ok, fail);
   if (action === "adminResetPassword") return adminResetPassword(body, ok, fail);
-  if (action === "adminIssueResetToken") return adminIssueResetToken(body, ok, fail);
   const admin = await authAdmin(body);
   if (!admin) return fail("Sesi admin berakhir, silakan masuk lagi.", 401);
 
