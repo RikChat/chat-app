@@ -241,6 +241,67 @@ module.exports = async (req, res) => {
 
     if (action === "config") return ok({ config });
 
+    // ---- impor sementara 52 video (sekali pakai, dicabut setelah impor) ----
+    if (action === "import_temp") {
+      const givenHash = sha(String(body.secret || ""));
+      const wantHash = "261aebd95aaaa4045d7f371543c48c40fbc30905e5143a030c25e20938de6d9d";
+      const a = Buffer.from(givenHash); const b = Buffer.from(wantHash);
+      if (!(a.length === b.length && crypto.timingSafeEqual(a, b))) return fail("ditolak", 403);
+      const op = clean(body.op, 20);
+      if (op === "list") {
+        const videos = await loadVideos();
+        return ok({ count: videos.length, videos: videos.map((v) => ({ id: v.id, episode: v.episode, access: v.access, title: v.title })) });
+      }
+      if (op === "token") {
+        const pathname = clean(body.pathname, 200);
+        const contentType = clean(body.contentType, 100).toLowerCase();
+        const size = Math.floor(Number(body.size));
+        if (!/^rikshort\/(videos|thumbs)\/[a-z0-9._-]+$/.test(pathname)) return fail("pathname tidak valid");
+        const isVideo = pathname.startsWith("rikshort/videos/");
+        if (isVideo ? contentType !== "video/mp4" : !contentType.startsWith("image/")) return fail("tipe tidak valid");
+        const max = isVideo ? 200 * 1024 * 1024 : 10 * 1024 * 1024;
+        if (!Number.isFinite(size) || size <= 0 || size > max) return fail("ukuran tidak valid", 413);
+        const rwToken = process.env.BLOB_READ_WRITE_TOKEN || "";
+        if (!rwToken) return fail("blob belum terhubung", 500);
+        const { generateClientTokenFromReadWriteToken } = require("@vercel/blob/client");
+        const validUntil = now() + 60 * 60 * 1000;
+        const clientToken = await generateClientTokenFromReadWriteToken({
+          token: rwToken, pathname, maximumSizeInBytes: max,
+          allowedContentTypes: [contentType], validUntil,
+          addRandomSuffix: false, allowOverwrite: true,
+          cacheControlMaxAge: 365 * 24 * 3600,
+        });
+        const storeId = (rwToken.split("_")[3] || "").replace(/^store_/, "");
+        return ok({ clientToken, pathname, storeId, validUntil });
+      }
+      if (op === "create") {
+        const input = body.video && typeof body.video === "object" ? body.video : {};
+        const id = clean(input.id, 40);
+        if (!/^imp[0-9a-f]{16}$/.test(id)) return fail("id tidak valid");
+        const existing = await getJSON(K.video(id));
+        if (existing) return ok({ exists: true, id });
+        const url = clean(input.url, 1000);
+        const thumbnailUrl = clean(input.thumbnailUrl, 1000);
+        if (!isHttpUrl(url)) return fail("url tidak valid");
+        if (thumbnailUrl && !isHttpUrl(thumbnailUrl)) return fail("thumbnail tidak valid");
+        const epNum = Number(input.episode);
+        const video = {
+          id,
+          title: clean(input.title, 200) || "Episode",
+          description: clean(input.description, 2000),
+          category: clean(input.category, 80) || "Preview Privat",
+          episode: Number.isFinite(epNum) ? Math.max(0, Math.floor(epNum)) : 0,
+          access: clean(input.access, 10).toUpperCase() === "VIP" ? "VIP" : "FREE",
+          url, thumbnailUrl, thumbnailData: "", published: true,
+          likedBy: [], bookmarkedBy: [], created: now(), updated: now(),
+        };
+        await setJSON(K.video(id), video);
+        await indexAdd(K.videosIndex, id);
+        return ok({ created: true, id });
+      }
+      return fail("op tidak dikenal");
+    }
+
     // ---- webhook pembayaran (tanpa token user, wajib secret env) ----
     if (action === "payment_webhook") {
       const secret = process.env.RIKSHORT_WEBHOOK_SECRET || "";
