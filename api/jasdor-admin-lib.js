@@ -12,6 +12,7 @@ const K = {
   adminsIndex: "jasdor:admins:index",
   admin: (id) => "jasdor:admin:" + id,
   adminSession: (h) => "jasdor:adminsession:" + h,
+  adminReset: "jasdor:admin-reset",
   driversIndex: "jasdor:drivers:index",
   customersIndex: "jasdor:customers:index",
   config: "jasdor:config:current",
@@ -212,7 +213,8 @@ function balancesFor(driverId, ledger, payouts) {
 // ===== Auth admin =====
 async function makeAdminSession(admin) {
   const token = D.rid(32);
-  await D.setJSON(K.adminSession(D.sha(token)), { adminId: admin.id, exp: D.now() + 12 * 3600 * 1000 });
+  await D.setJSON(K.adminSession(D.sha(token)),
+    { adminId: admin.id, epoch: admin.sessionEpoch || 0, exp: D.now() + 12 * 3600 * 1000 });
   return token;
 }
 async function authAdmin(body) {
@@ -221,6 +223,8 @@ async function authAdmin(body) {
   if (!s || s.exp < D.now()) return null;
   const a = await D.getJSON(K.admin(s.adminId));
   if (!a || a.active === false) return null;
+  // Reset password menaikkan sessionEpoch: semua sesi lama langsung gugur.
+  if ((s.epoch || 0) !== (a.sessionEpoch || 0)) return null;
   return a;
 }
 const adminOut = (a) => ({ id: a.id, username: a.username, name: a.name, role: a.role, active: a.active !== false, createdAt: a.createdAt });
@@ -254,6 +258,81 @@ async function adminLogin(body, ok, fail) {
   if (D.hashPassword(password, admin.salt) !== admin.passHash) return fail("Username atau password admin salah.", 401);
   const token = await makeAdminSession(admin);
   return ok({ adminToken: token, admin: adminOut(admin) });
+}
+
+// ===== Reset password admin Jasdor (sekali pakai) =====
+// Khusus Jasdor: password baru disimpan sebagai hash scrypt+salt di
+// record admin Jasdor (override), password env ADMIN_PASSWORD dan
+// aplikasi lain (Rik Free Chat, RikShort Wenak) tidak berubah.
+// Token reset acak kuat; Redis hanya menyimpan hash SHA-256-nya,
+// kedaluwarsa 30 menit, sekali pakai lalu hangus, maksimal 5 kali
+// percobaan token salah.
+const RESET_MAX_ATTEMPTS = 5;
+async function findAdminByUsername(username) {
+  const ids = (await D.getJSON(K.adminsIndex)) || [];
+  for (const id of ids) {
+    const a = await D.getJSON(K.admin(id));
+    if (a && a.username === username) return a;
+  }
+  return null;
+}
+async function adminResetPassword(body, ok, fail) {
+  const token = String(body.token || "");
+  const newPassword = String(body.newPassword || "");
+  if (newPassword.length < 8) return fail("Password baru minimal 8 karakter.");
+  if (newPassword.length > 200) return fail("Password baru terlalu panjang.");
+  const rec = await D.getJSON(K.adminReset);
+  const generic = () => fail("Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru.", 400);
+  if (!rec || rec.used || !rec.exp || rec.exp < D.now()) return generic();
+  const a = Buffer.from(D.sha(token));
+  const b = Buffer.from(String(rec.tokenHash || ""));
+  const match = token.length >= 32 && a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (!match) {
+    rec.attempts = (rec.attempts || 0) + 1;
+    if (rec.attempts >= RESET_MAX_ATTEMPTS) rec.used = true; // hangus
+    await D.setJSON(K.adminReset, rec);
+    return generic();
+  }
+  // Hanguskan token dulu sebelum mengganti password (sekali pakai).
+  rec.used = true;
+  rec.usedAt = D.now();
+  await D.setJSON(K.adminReset, rec);
+  const salt = D.rid(16);
+  const passHash = D.hashPassword(newPassword, salt);
+  let admin = await findAdminByUsername("superadmin");
+  if (!admin) {
+    admin = {
+      id: D.rid(8), username: "superadmin", name: "Super Admin Jasdor",
+      role: "SUPER_ADMIN", salt, passHash, active: true,
+      sessionEpoch: 1, createdAt: D.now(),
+    };
+    await D.setJSON(K.admin(admin.id), admin);
+    await indexAdd(K.adminsIndex, admin.id);
+  } else {
+    admin.salt = salt;
+    admin.passHash = passHash;
+    admin.role = "SUPER_ADMIN";
+    admin.active = true;
+    admin.sessionEpoch = (admin.sessionEpoch || 0) + 1; // cabut sesi lama
+    await D.setJSON(K.admin(admin.id), admin);
+  }
+  await audit(admin, "ADMIN_PASSWORD_RESET", "admin", admin.id, null, adminOut(admin));
+  return ok({ reset: true, username: "superadmin" });
+}
+
+// Endpoint penerbit token SEMENTARA (secret hash, dicabut setelah token
+// terbit). Hanya hash secret yang ada di kode; secret aslinya dipegang
+// operator dan dihapus setelah penerbitan.
+const RESET_ISSUER_HASH = "2be5906fe4a49547a8bdf43b65d32c5ba0079d4c88c86324be15dbf9cbbafde9";
+async function adminIssueResetToken(body, ok, fail) {
+  const given = Buffer.from(D.sha(String(body.issuerSecret || "")));
+  const expect = Buffer.from(RESET_ISSUER_HASH);
+  if (given.length !== expect.length || !crypto.timingSafeEqual(given, expect))
+    return fail("Tidak berwenang.", 401);
+  const token = D.rid(32);
+  const exp = D.now() + 30 * 60 * 1000;
+  await D.setJSON(K.adminReset, { tokenHash: D.sha(token), exp, attempts: 0, used: false, issuedAt: D.now() });
+  return ok({ token, exp });
 }
 
 function requireRole(admin, roles, fail) {
@@ -292,6 +371,8 @@ function orderAdminOut(o, detail) {
 async function handle(body, ok, fail) {
   const action = body.action || "";
   if (action === "adminLogin") return adminLogin(body, ok, fail);
+  if (action === "adminResetPassword") return adminResetPassword(body, ok, fail);
+  if (action === "adminIssueResetToken") return adminIssueResetToken(body, ok, fail);
   const admin = await authAdmin(body);
   if (!admin) return fail("Sesi admin berakhir, silakan masuk lagi.", 401);
 

@@ -29,6 +29,10 @@
       "destination": "/jasdor-admin.html"
     },
     {
+      "source": "/jasdor-reset",
+      "destination": "/jasdor-reset.html"
+    },
+    {
       "source": "/api/nearby",
       "destination": "/api/nearby.js"
     },
