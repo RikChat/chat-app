@@ -280,24 +280,10 @@ module.exports = async (req, res) => {
     // percobaan token salah. Password baru disimpan sebagai hash
     // scrypt+salt khusus RikShort (override), menggantikan env
     // ADMIN_PASSWORD hanya untuk aplikasi ini.
-    const RESET_TTL_MS = 30 * 60 * 1000;
     const RESET_MAX_ATTEMPTS = 5;
 
-    if (action === "admin_reset_issue") {
-      // Penerbitan token hanya oleh operator dengan secret sekali pakai;
-      // yang tertanam di kode hanya hash secret-nya. Endpoint ini dicabut
-      // setelah token final diterbitkan.
-      const ISSUE_SECRET_HASH = "2f5ddf4ff11fb9882ca85f4a86f459a36b2aa89ef609dd1e3e14201df5d9c7d7";
-      const given = String(body.issueSecret || "");
-      const a = Buffer.from(sha(given));
-      const b = Buffer.from(ISSUE_SECRET_HASH);
-      if (!given || !crypto.timingSafeEqual(a, b)) return fail("tidak diizinkan", 403);
-      const token = rid(32);
-      const exp = now() + RESET_TTL_MS;
-      await setJSON(K.adminReset, { tokenHash: sha(token), exp, attempts: 0, used: false, created: now() });
-      return ok({ token, expiresAt: exp });
-    }
-
+    // Token reset diterbitkan operator langsung ke Redis (hash saja);
+    // tidak ada endpoint penerbitan publik.
     if (action === "admin_reset_password") {
       const token = String(body.token || "");
       const newPassword = String(body.newPassword || "");
