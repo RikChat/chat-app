@@ -17,6 +17,9 @@
     },
     "api/jasdor.js": {
       "maxDuration": 60
+    },
+    "api/rikshort.js": {
+      "maxDuration": 60
     }
   },
   "installCommand": "npm install",
@@ -40,6 +43,14 @@
     {
       "source": "/api/jasdor/(.*)",
       "destination": "/api/jasdor.js"
+    },
+    {
+      "source": "/api/rikshort",
+      "destination": "/api/rikshort.js"
+    },
+    {
+      "source": "/api/rikshort/(.*)",
+      "destination": "/api/rikshort.js"
     },
     {
       "destination": "/api/index.js",
