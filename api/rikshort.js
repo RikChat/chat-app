@@ -40,6 +40,9 @@ const K = {
   order: (id) => "rikshort:order:" + id,
   adSession: (id) => "rikshort:adsession:" + id,
   idem: (userId, key) => "rikshort:idem:" + sha(userId + ":" + key),
+  adminReset: "rikshort:admin-reset",
+  adminPassword: "rikshort:admin-password",
+  sessionEpoch: (userId) => "rikshort:session-epoch:" + userId,
 };
 
 const DEFAULT_CONFIG = {
@@ -131,13 +134,16 @@ async function saveUser(u) { await setJSON(K.user(u.id), u); }
 
 async function makeSession(userId) {
   const token = rid(32);
-  await setJSON(K.session(token), { userId, exp: now() + 90 * DAY_MS });
+  await setJSON(K.session(token), { userId, iat: now(), exp: now() + 90 * DAY_MS });
   return token;
 }
 async function authUser(body) {
   if (!body.token) return null;
   const s = await getJSON(K.session(body.token));
   if (!s || s.exp < now()) return null;
+  // Epoch sesi: reset password admin mencabut semua sesi lama user itu.
+  const epoch = await getJSON(K.sessionEpoch(s.userId));
+  if (epoch && epoch.at && (s.iat || 0) < epoch.at) return null;
   return getJSON(K.user(s.userId));
 }
 
@@ -228,7 +234,7 @@ module.exports = async (req, res) => {
     res.status(status || 400).json({ ok: false, error, ...(extra || {}) });
 
   try {
-    if (action === "ping") return ok({ version: 2, paidVipPermanent: true });
+    if (action === "ping") return ok({ version: 3, paidVipPermanent: true, adminReset: true });
     if (!process.env.RIKSTORE_KEY) return fail("Penyimpanan belum terhubung.", 500);
 
     const config = await getConfig();
@@ -268,6 +274,78 @@ module.exports = async (req, res) => {
       return fail("status webhook tidak dikenal: " + st);
     }
 
+    // ---- reset password admin RikShort (sekali pakai) ----
+    // Token acak kuat; yang disimpan di Redis hanya hash SHA-256-nya,
+    // kedaluwarsa 30 menit, sekali pakai lalu hangus, maksimal 5 kali
+    // percobaan token salah. Password baru disimpan sebagai hash
+    // scrypt+salt khusus RikShort (override), menggantikan env
+    // ADMIN_PASSWORD hanya untuk aplikasi ini.
+    const RESET_TTL_MS = 30 * 60 * 1000;
+    const RESET_MAX_ATTEMPTS = 5;
+
+    if (action === "admin_reset_issue") {
+      // Penerbitan token hanya oleh operator dengan secret sekali pakai;
+      // yang tertanam di kode hanya hash secret-nya. Endpoint ini dicabut
+      // setelah token final diterbitkan.
+      const ISSUE_SECRET_HASH = "2f5ddf4ff11fb9882ca85f4a86f459a36b2aa89ef609dd1e3e14201df5d9c7d7";
+      const given = String(body.issueSecret || "");
+      const a = Buffer.from(sha(given));
+      const b = Buffer.from(ISSUE_SECRET_HASH);
+      if (!given || !crypto.timingSafeEqual(a, b)) return fail("tidak diizinkan", 403);
+      const token = rid(32);
+      const exp = now() + RESET_TTL_MS;
+      await setJSON(K.adminReset, { tokenHash: sha(token), exp, attempts: 0, used: false, created: now() });
+      return ok({ token, expiresAt: exp });
+    }
+
+    if (action === "admin_reset_password") {
+      const token = String(body.token || "");
+      const newPassword = String(body.newPassword || "");
+      if (newPassword.length < 8) return fail("Password baru minimal 8 karakter.");
+      if (newPassword.length > 200) return fail("Password baru terlalu panjang.");
+      const rec = await getJSON(K.adminReset);
+      const generic = () => fail("Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru.", 400);
+      if (!rec || rec.used || !rec.exp || rec.exp < now()) return generic();
+      const a = Buffer.from(sha(token));
+      const b = Buffer.from(String(rec.tokenHash || ""));
+      const match = token.length >= 32 && a.length === b.length && crypto.timingSafeEqual(a, b);
+      if (!match) {
+        rec.attempts = (rec.attempts || 0) + 1;
+        if (rec.attempts >= RESET_MAX_ATTEMPTS) rec.used = true; // hangus
+        await setJSON(K.adminReset, rec);
+        return generic();
+      }
+      // Hanguskan token dulu sebelum mengganti password (sekali pakai).
+      rec.used = true;
+      rec.usedAt = now();
+      await setJSON(K.adminReset, rec);
+      const salt = rid(16);
+      const passHash = hashPassword(newPassword, salt);
+      await setJSON(K.adminPassword, { salt, passHash, updated: now() });
+      // Samakan record user admin (buat bila belum pernah login).
+      let admin = await findUserByEmail(ADMIN_EMAIL);
+      if (!admin) {
+        admin = {
+          id: rid(10), name: "Admin RikShort Wenak", email: ADMIN_EMAIL, salt, passHash,
+          role: "ADMIN", vipPermanent: false, vipExpiresAt: null, vipMethod: "",
+          adsCount: 0, adsRewardedForCount: null, lastAdCompleteAt: 0,
+          adDayKey: "", adDayCount: 0, banned: false, created: now(),
+        };
+        await saveUser(admin);
+        await setJSON(K.email(ADMIN_EMAIL), { userId: admin.id });
+        await indexAdd(K.usersIndex, admin.id);
+      } else {
+        admin.salt = salt;
+        admin.passHash = passHash;
+        admin.role = "ADMIN";
+        admin.banned = false;
+        await saveUser(admin);
+      }
+      // Cabut semua sesi admin lama.
+      await setJSON(K.sessionEpoch(admin.id), { at: now() });
+      return ok({ reset: true, email: ADMIN_EMAIL });
+    }
+
     // ---- register / login ----
     if (action === "register") {
       const name = clean(body.name, 60);
@@ -299,10 +377,16 @@ module.exports = async (req, res) => {
       if (!email || !password) return fail("Email dan password wajib diisi.");
       let user = await findUserByEmail(email);
       if (email === ADMIN_EMAIL) {
-        // Seed admin: hanya password dari env ADMIN_PASSWORD yang diterima
-        // untuk email admin. User dibuat otomatis pada login pertama yang cocok.
-        const envPass = process.env.ADMIN_PASSWORD || "";
-        if (!envPass || password !== envPass) return fail("Email atau password salah.", 401);
+        // Password admin khusus RikShort hasil reset (override Redis) bila
+        // ada; selain itu seed dari env ADMIN_PASSWORD. Setelah override
+        // terpasang, password env lama tidak lagi berlaku di RikShort.
+        const override = await getJSON(K.adminPassword);
+        if (override && override.salt && override.passHash) {
+          if (!passwordOk(override, password)) return fail("Email atau password salah.", 401);
+        } else {
+          const envPass = process.env.ADMIN_PASSWORD || "";
+          if (!envPass || password !== envPass) return fail("Email atau password salah.", 401);
+        }
         if (!user) {
           const salt = rid(16);
           user = {

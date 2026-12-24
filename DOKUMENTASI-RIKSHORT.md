@@ -150,3 +150,17 @@ order REJECTED (bila masih PENDING). Verifikasi manual admin lewat
 ## VIP permanen berbayar
 
 Order pembayaran yang diverifikasi admin (atau webhook sah) memberi VIP permanen: `vipPermanent=true`, `vipExpiresAt=null`, metode `PAID`, sekali bayar (default Rp25.000), bukan bulanan. Cabut VIP manual admin tetap mencabutnya. Jalur 50 iklan dan pemberian manual tetap bermasa aktif `vipDays` hari dari config.
+
+## Reset password admin
+
+`admin_reset_password` menerima token setup sekali pakai + password baru
+(minimal 8 karakter). Hanya hash SHA-256 token yang disimpan di Redis
+(`rikshort:admin-reset`), kedaluwarsa 30 menit, sekali pakai lalu hangus,
+maksimal 5 percobaan token salah. Password baru disimpan sebagai hash
+scrypt+salt di `rikshort:admin-password` dan menjadi password
+`admin@rikshortwenak.app` menggantikan env `ADMIN_PASSWORD` khusus
+RikShort (password aplikasi lain tidak berubah). Reset mencabut semua sesi
+admin lama lewat `rikshort:session-epoch:<userId>`. Halaman reset:
+`https://riktech.vercel.app/rikshort-reset.html?token=...` (repo jasa).
+Token diterbitkan operator; tautan hanya dikirim ke pemilik lewat chat
+pribadi, tidak pernah di-commit.
