@@ -50,6 +50,19 @@ terminateAllCalls()
 
 const app: Application = express()
 
+// SapaRik sudah dihapus (25 Des 2026, hemat CPU Vercel). APK lama yang
+// masih terinstall tetap polling endpoint ini; tolak paling awal sebelum
+// sesi/DB disentuh supaya biayanya praktis nol. Endpoint notifikasi lain
+// (push subscription Rik Free Chat) tetap jalan.
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.path === "/x/notifications/events") {
+    res.setHeader("Cache-Control", "no-store")
+    res.status(410).json({ ok: false, code: 410, msg: "GONE" })
+    return
+  }
+  next()
+})
+
 app.use(cookieSession)
 
 // Respons API bersifat personal (sesi login, chat, story). Jangan pernah
@@ -77,7 +90,6 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
           req.path === "/x/posts" ||
           req.path === "/x/account/state" ||
           req.path.startsWith("/x/channels") ||
-          req.path === "/x/notifications/events" ||
           req.path.startsWith("/file/story/"))) ||
       req.path.startsWith("/x/room/sendMessage/") ||
       req.path.startsWith("/x/notifications/") ||
@@ -162,14 +174,6 @@ app.get("/x/version", (_req: Request, res: Response) => {
 
 app.get("/app", (req: Request, res: Response) => {
   res.render("app")
-  return
-})
-
-// SapaRik: aplikasi chat kedua (feed momen) di server/akun yang sama
-// dengan Rik Free Chat, permukaan dan paket Android terpisah.
-app.get("/saparik", (req: Request, res: Response) => {
-  res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate")
-  res.sendFile(path.join(projectRoot, "public", "saparik.html"))
   return
 })
 

@@ -69,9 +69,9 @@ export function togglePostLike(uid: string, postid: string): IRepTempB {
   zenderGlobal(uid, "postupdate", { postid })
   if (liked && pdb.u !== uid) {
     void notifyUser(pdb.u, {
-      title: db.ref.u[uid]?.dname || "SapaRik",
+      title: db.ref.u[uid]?.dname || "Rik Free Chat",
       body: "Menyukai momen Anda.",
-      url: "/saparik",
+      url: "/app",
       tag: `post-like-${postid}`,
       kind: "post"
     }).catch((err) => console.error("notifikasi like momen gagal:", err))

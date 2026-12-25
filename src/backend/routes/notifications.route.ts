@@ -1,7 +1,7 @@
 import express, { Request, Response, Router } from "express"
 import { rep } from "../main/helper"
 import { cdUser, isUser } from "../main/middlewares"
-import { addPushSubscription, notificationEvents, notifyUser, removePushSubscription, vapidPublicKey } from "../main/notifications"
+import { addPushSubscription, notifyUser, removePushSubscription, vapidPublicKey } from "../main/notifications"
 
 const router: Router = express.Router()
 
@@ -21,11 +21,8 @@ router.post("/unsubscribe", express.json({ limit: "100KB" }), (req: Request, res
   res.status(ok ? 200 : 400).json(rep({ code: ok ? 200 : 400, data: { subscribed: false } }))
 })
 
-router.get("/events", (req: Request, res: Response) => {
-  const since = Number(req.query.since || 0)
-  const events = notificationEvents(req.user?.id as string, Number.isFinite(since) ? since : 0)
-  res.json(rep({ code: 200, data: { events, serverTime: Date.now() } }))
-})
+// GET /events (polling APK SapaRik) sudah dihapus; request ke sana
+// ditolak 410 oleh middleware paling awal di server.ts.
 
 router.post("/test", express.json({ limit: "10KB" }), async (req: Request, res: Response) => {
   const event = await notifyUser(
