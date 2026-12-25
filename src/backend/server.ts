@@ -152,7 +152,11 @@ app.get("/x/version", (_req: Request, res: Response) => {
   } catch {
     version = ""
   }
-  res.setHeader("Cache-Control", "no-store")
+  // Versi bundle bersifat publik (tanpa data sesi/personal): izinkan
+  // cache CDN 60 detik supaya polling update tidak membakar CPU.
+  res.removeHeader("Pragma")
+  res.removeHeader("Expires")
+  res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120")
   res.json({ ok: true, version })
 })
 

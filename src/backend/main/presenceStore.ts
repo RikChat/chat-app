@@ -6,7 +6,9 @@ export interface PresenceInfo {
   lastSeen?: number
 }
 
-export const ONLINE_WINDOW_MS = 50000
+// 90 detik: heartbeat frontend tiap 30 detik, jadi user tidak flicker
+// offline di antara heartbeat (hemat CPU Vercel).
+export const ONLINE_WINDOW_MS = 90000
 
 const store = new Map<string, { ts: number; offline?: boolean }>()
 

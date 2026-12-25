@@ -23,10 +23,12 @@ router.use(isUser)
 
 router.get("/user/:imgsrc", async (req: Request, res: Response) => {
   const { imgsrc } = req.params as { [key: string]: string }
+  // Nama file unik per upload (uid + timestamp), jadi aman di-cache
+  // browser 7 hari immutable; tetap private karena di belakang login.
   const data = userImageData(imgsrc)
   if (data) {
     res.setHeader("Content-Type", data.type)
-    res.setHeader("Cache-Control", "private, max-age=86400")
+    res.setHeader("Cache-Control", "private, max-age=604800, immutable")
     res.send(data.buffer)
     return
   }
@@ -39,7 +41,7 @@ router.get("/user/:imgsrc", async (req: Request, res: Response) => {
       const match = stored.imgData.match(/^data:([^;]+);base64,(.+)$/)
       if (match) {
         res.setHeader("Content-Type", match[1])
-        res.setHeader("Cache-Control", "private, max-age=86400")
+        res.setHeader("Cache-Control", "private, max-age=604800, immutable")
         res.send(Buffer.from(match[2], "base64"))
         return
       }
@@ -47,6 +49,7 @@ router.get("/user/:imgsrc", async (req: Request, res: Response) => {
   }
   const file = userFile(imgsrc)
   if (file) {
+    res.setHeader("Cache-Control", "private, max-age=604800, immutable")
     res.sendFile(file, { root: "./" })
     return
   }

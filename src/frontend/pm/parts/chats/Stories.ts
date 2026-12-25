@@ -346,7 +346,7 @@ export default class Stories {
 
   start(): void {
     void this.load()
-    this.refreshTimer = window.setInterval(() => void this.load(), 60000)
+    this.refreshTimer = window.setInterval(() => void this.load(), 180000)
   }
 
   destroy(): void {

@@ -5,7 +5,7 @@ import { ONLINE_WINDOW_MS, PresenceInfo, presenceLeave, presenceOf, presenceSeed
 
 // Presence lintas instance Vercel: tiap user punya file kecil sendiri di
 // Blob privat (chat-app/presence/<uid>.json) berisi heartbeat terakhir.
-// Heartbeat frontend tiap 20 detik; online bila heartbeat < 50 detik.
+// Heartbeat frontend tiap 30 detik; online bila heartbeat < 90 detik.
 // Broadcast WebSocket memberi update instan ke teman se-instance,
 // polling frontend menutup instance lain.
 const WRITE_THROTTLE_MS = 10000

@@ -42,12 +42,17 @@ function showUpdateAlert(version: string): void {
   })
 }
 
+let lastCheckAt = 0
 async function checkUpdate(): Promise<void> {
   if (document.hidden) return
+  // Throttle: pemicu focus/visibility tidak boleh menembak server
+  // lebih sering dari sekali per 60 detik (hemat CPU Vercel).
+  if (Date.now() - lastCheckAt < 60000) return
+  lastCheckAt = Date.now()
   const current = currentVersion()
   if (!current) return
   try {
-    const response = await fetch(`/x/version?t=${Date.now()}`, { cache: "no-store" })
+    const response = await fetch("/x/version")
     if (!response.ok) return
     const data = (await response.json()) as { version?: string }
     if (data.version && data.version !== current && sessionStorage.getItem("rik_update_dismissed") !== data.version) {
@@ -60,7 +65,7 @@ async function checkUpdate(): Promise<void> {
 
 export function startUpdateChecker(): void {
   window.setTimeout(() => void checkUpdate(), 4000)
-  window.setInterval(() => void checkUpdate(), 60000)
+  window.setInterval(() => void checkUpdate(), 300000)
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) void checkUpdate()
   })

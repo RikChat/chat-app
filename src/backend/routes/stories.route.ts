@@ -10,6 +10,12 @@ router.use(isUser)
 
 router.get("/broadcast/latest", (_req: Request, res: Response) => {
   const result = rep(latestBroadcast())
+  // Isi broadcast adalah pengumuman global admin yang sama untuk semua
+  // pengguna (tanpa data personal/sesi), jadi aman di-cache CDN 60
+  // detik untuk menghemat CPU. Route tetap di belakang login isUser.
+  res.removeHeader("Pragma")
+  res.removeHeader("Expires")
+  res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=120")
   res.status(result.code).json(result)
 })
 

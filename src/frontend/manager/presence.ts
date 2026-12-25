@@ -4,8 +4,8 @@ import xhr from "../helper/xhr"
 import db from "./db"
 
 // Status online sungguhan di frontend:
-// - heartbeat ke server tiap 20 detik (tab terbuka = online),
-// - polling status teman tiap 15 detik, keduanya jeda saat tersembunyi,
+// - heartbeat ke server tiap 30 detik (tab terbuka = online),
+// - polling status teman tiap 30 detik, keduanya jeda saat tersembunyi,
 // - event WebSocket "presence" untuk update instan se-instance.
 // Titik hijau = online, abu-abu = offline.
 export interface PresenceInfo {
@@ -142,10 +142,11 @@ export function startPresence(): void {
   started = true
   void heartbeat()
   void poll()
-  // Jendela online server 50 dtk: heartbeat 20 dtk aman, status 15 dtk
-  // cukup (event WebSocket memberi update instan se-instance).
-  heartbeatTimer = window.setInterval(() => void heartbeat(), 20000)
-  pollTimer = window.setInterval(() => void poll(), 15000)
+  // Jendela online server 90 dtk: heartbeat 30 dtk aman dari flicker
+  // offline, status 30 dtk cukup (event WebSocket memberi update
+  // instan se-instance). Interval dilonggarkan demi hemat CPU Vercel.
+  heartbeatTimer = window.setInterval(() => void heartbeat(), 30000)
+  pollTimer = window.setInterval(() => void poll(), 30000)
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       void heartbeat()
